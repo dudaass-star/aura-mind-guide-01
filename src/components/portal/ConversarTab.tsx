@@ -7,6 +7,7 @@ import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, Bell, BookOpen, Calendar
 import { trackMovement } from "@/lib/movement-analytics";
 import { Button } from "@/components/ui/button";
 import { SupportDialog } from "@/components/portal/SupportDialog";
+import { isNativeApp } from "@/lib/native-platform";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
@@ -1424,7 +1425,7 @@ export function ConversarTab({
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary"><Bell className="h-4 w-4" /></span>
                 <span>Notificações e lembretes</span>
               </DropdownMenuItem>}
-              {!isDemo && <DropdownMenuItem onSelect={() => setSupportOpen(true)} className="gap-3 rounded-xl px-3 py-3 font-body text-[15px] focus:bg-foreground/5">
+              {(!isDemo || isNativeApp()) && <DropdownMenuItem onSelect={() => setSupportOpen(true)} className="gap-3 rounded-xl px-3 py-3 font-body text-[15px] focus:bg-foreground/5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary"><CircleHelp className="h-4 w-4" /></span>
                 <span>Ajuda e suporte</span>
               </DropdownMenuItem>}
@@ -1439,7 +1440,7 @@ export function ConversarTab({
                 onShowIosGuide={() => setShowIosInstallGuide(true)}
               />
               <DropdownMenuSeparator className="my-1.5 bg-border/50" />
-              {!isDemo && <DropdownMenuItem onSelect={() => { window.location.href = "mailto:suporte@olaaura.com.br?subject=" + encodeURIComponent("Excluir minha conta e meus dados") + "&body=" + encodeURIComponent("Olá, quero excluir minha conta da Olá Aura e todos os meus dados."); }} className="gap-3 rounded-xl px-3 py-2.5 font-body text-sm text-muted-foreground focus:bg-foreground/5">
+              {(!isDemo || isNativeApp()) && <DropdownMenuItem onSelect={() => { window.location.href = "mailto:suporte@olaaura.com.br?subject=" + encodeURIComponent("Excluir minha conta e meus dados") + "&body=" + encodeURIComponent("Olá, quero excluir minha conta da Olá Aura e todos os meus dados."); }} className="gap-3 rounded-xl px-3 py-2.5 font-body text-sm text-muted-foreground focus:bg-foreground/5">
                 <Trash2 className="ml-2 h-4 w-4" />
                 <span>Excluir minha conta</span>
               </DropdownMenuItem>}
@@ -1454,7 +1455,7 @@ export function ConversarTab({
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
-          {!isDemo && <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} onManageSubscription={() => setManageOpen(true)} onOpenSessions={() => { setChatOpen(false); onNavigate?.("sessoes"); }} />}
+          {(!isDemo || isNativeApp()) && <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} onManageSubscription={() => setManageOpen(true)} onOpenSessions={() => { setChatOpen(false); onNavigate?.("sessoes"); }} />}
           {!isDemo && <ManageSubscriptionDialog
             open={manageOpen}
             onOpenChange={setManageOpen}
