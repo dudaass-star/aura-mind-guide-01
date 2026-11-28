@@ -24,7 +24,7 @@ const GoogleIcon = () => (
 
 // Conta de revisão das lojas (Google Play / App Store): o revisor não recebe e-mail,
 // então entra com o código de acesso fixo informado na ficha (senha da conta demo).
-const STORE_REVIEW_EMAIL = "revisor@olaaura.com.br";
+const STORE_REVIEW_EMAIL = "suporte@olaaura.com.br";
 
 export default function PortalLogin() {
   const { session, loading } = usePortalAuth();
