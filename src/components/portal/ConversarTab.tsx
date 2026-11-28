@@ -1439,6 +1439,10 @@ export function ConversarTab({
                 onShowIosGuide={() => setShowIosInstallGuide(true)}
               />
               <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+              {!isDemo && <DropdownMenuItem onSelect={() => { window.location.href = "mailto:suporte@olaaura.com.br?subject=" + encodeURIComponent("Excluir minha conta e meus dados") + "&body=" + encodeURIComponent("Olá, quero excluir minha conta da Olá Aura e todos os meus dados."); }} className="gap-3 rounded-xl px-3 py-2.5 font-body text-sm text-muted-foreground focus:bg-foreground/5">
+                <Trash2 className="ml-2 h-4 w-4" />
+                <span>Excluir minha conta</span>
+              </DropdownMenuItem>}
               <DropdownMenuItem onSelect={onSignOut} className="gap-3 rounded-xl px-3 py-2.5 font-body text-sm text-muted-foreground focus:bg-foreground/5">
                 <LogOut className="ml-2 h-4 w-4" />
                 <span>Sair da conta</span>

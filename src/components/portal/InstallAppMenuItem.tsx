@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { isNativeApp } from "@/lib/native-platform";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -8,6 +9,8 @@ type InstallPromptEvent = Event & {
 };
 
 export function isAppStandalone() {
+  // App da loja já está instalado: nunca convidar a instalar.
+  if (isNativeApp()) return true;
   return window.matchMedia("(display-mode: standalone)").matches
     || ("standalone" in window.navigator && Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone));
 }

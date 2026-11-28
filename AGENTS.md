@@ -69,3 +69,4 @@
 - The plan-change dialog loads Nunito from the installed font package; local font files avoid failed external font requests and inconsistent fallback typography.
 - Capacitor appId `br.com.olaaura.app` is fixed; store builds bundle `dist`, live reload only via `CAP_LIVE_RELOAD=1`.
 - Support cancels route by the customer's real provider, not the action label; Asaas is no longer the PIX rail.
+- Store app: payments open the site externally (`src/lib/native-platform.ts`); stores forbid in-app digital payments.

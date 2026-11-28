@@ -23,6 +23,7 @@ import { DEGUSTACAO_EVENT, DEGUSTACAO_START_EVENT, isPushReady, openDegustacaoPl
 import { rememberPushAttribution, reportPushPresence } from "@/lib/push-notifications";
 import { readPortalCache, writePortalCache } from "@/lib/portal-cache";
 import { isAppStandalone } from "@/components/portal/InstallAppMenuItem";
+import { isNativeApp, openInExternalBrowser } from "@/lib/native-platform";
 import { PixRenewalBanner } from "@/components/portal/PixRenewalBanner";
 import { PortalBottomNav, type NavTarget } from "@/components/portal/PortalBottomNav";
 
@@ -333,6 +334,8 @@ const UserPortal = () => {
   });
   useEffect(() => {
     const handler = (event: Event) => {
+      // App da loja: o checkout abre no site (ver efeito nativo abaixo).
+      if (isNativeApp()) return;
       const reason = ((event as CustomEvent).detail?.reason || "manual") as DegustacaoReason;
       setDegustacaoPlans({ open: true, reason });
     };
@@ -379,6 +382,17 @@ const UserPortal = () => {
     return () => window.clearTimeout(t);
   }, [isDegustacao, degustacaoState?.courtesyStatus, userId]); // eslint-disable-line react-hooks/exhaustive-deps
   // Troca de plano genérica vira o modal da degustação para quem ainda não tem plano.
+  // App da loja: contratação/troca de plano acontece no site, fora do app.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    if (changePlanOpen) { setChangePlanOpen(false); openInExternalBrowser("/meu-espaco"); }
+  }, [changePlanOpen]);
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const handler = () => openInExternalBrowser("/meu-espaco?open_plans=true");
+    window.addEventListener(DEGUSTACAO_EVENT, handler, true);
+    return () => window.removeEventListener(DEGUSTACAO_EVENT, handler, true);
+  }, []);
   useEffect(() => {
     if ((isDegustacao || isCanceled) && changePlanOpen) {
       setChangePlanOpen(false);
@@ -512,6 +526,8 @@ const UserPortal = () => {
 
   const handleOpenBillingPortal = async () => {
     if (portalLoading) return;
+    // App da loja: pagamento só no site, no navegador do aparelho.
+    if (isNativeApp()) { openInExternalBrowser("/meu-espaco"); return; }
     // Assinatura encerrada não tem o que atualizar no gateway: reativa no App.
     if (isCanceled) { openDegustacaoPlans("reactivate"); return; }
     // PIX Automático Bacen (Inter): não existe cartão para atualizar. O que
