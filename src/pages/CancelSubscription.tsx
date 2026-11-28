@@ -21,6 +21,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
+import { isNativeApp, openInExternalBrowser, SITE_URL } from "@/lib/native-platform";
 import { retentionOffers, type RetentionTier } from "@/lib/retention-flow";
 import logoOlaAura from "@/assets/logo-ola-aura-horizontal.png";
 
@@ -256,7 +257,9 @@ const CancelSubscription = () => {
         // PIX Automático: a oferta aceita vira um QR novo (mandato no valor da
         // oferta), então mandamos o cliente direto pra tela de pagamento.
         if (data.redirect_url) {
-          window.location.href = data.redirect_url as string;
+          // App da loja: a autorização do pagamento acontece no navegador.
+          if (isNativeApp()) openInExternalBrowser(data.redirect_url as string);
+          else window.location.href = data.redirect_url as string;
           return;
         }
         setStatus("success");
@@ -309,7 +312,8 @@ const CancelSubscription = () => {
       });
       if (error) throw error;
       if (data?.success && data.url) {
-        window.location.href = data.url;
+        if (isNativeApp()) openInExternalBrowser(data.url);
+        else window.location.href = data.url;
         return;
       }
       toast.error(data?.message || "Não consegui abrir sua reativação agora.");
@@ -796,7 +800,7 @@ const CancelSubscription = () => {
                     </a>
                   )}
                   {needsNewCard && (
-                    <a href="/checkout" className="block">
+                    <a href={isNativeApp() ? `${SITE_URL}/meu-espaco` : "/checkout"} className="block">
                       <Button className="w-full">
                         Atualizar forma de pagamento
                       </Button>
