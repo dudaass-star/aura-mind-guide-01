@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/native-platform";
 import { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -278,7 +279,8 @@ export default function PortalLogin() {
 
             {step === "email" && (
               <>
-                <Button
+                {/* App da loja: Google bloqueia login dentro do app; usa-se o código por e-mail. */}
+                {!isNativeApp() && <Button
                   type="button"
                   className="w-full h-12 mb-4 font-body font-medium shadow-sm border border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#F2F2F2]"
                   onClick={handleGoogle}
@@ -286,7 +288,7 @@ export default function PortalLogin() {
                 >
                   {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
                   <span className="ml-2">{googleLoading ? "Entrando…" : isMovementEntry ? "Participar com Google" : "Continuar com Google"}</span>
-                </Button>
+                </Button>}
 
                 <form onSubmit={handleSendOtp} className="space-y-3">
                   <label className="block">

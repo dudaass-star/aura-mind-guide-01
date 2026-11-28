@@ -639,7 +639,7 @@ const UserPortal = () => {
             </div>
           </div>
         )}
-        {isDemo && <div className="border-b border-border bg-muted px-4 py-1.5 text-center text-xs font-semibold text-muted-foreground">Personagem fictícia · Conta de demonstração</div>}
+        {isDemo && profile?.email !== "suporte@olaaura.com.br" && <div className="border-b border-border bg-muted px-4 py-1.5 text-center text-xs font-semibold text-muted-foreground">Personagem fictícia · Conta de demonstração</div>}
         {areaMeta && (
           <header className="portal-app-header sticky top-0 z-30 border-b border-border/70 bg-card/90 backdrop-blur-xl">
             <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
