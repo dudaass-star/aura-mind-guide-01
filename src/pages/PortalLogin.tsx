@@ -22,6 +22,10 @@ const GoogleIcon = () => (
   </svg>
 );
 
+// Conta de revisão das lojas (Google Play / App Store): o revisor não recebe e-mail,
+// então entra com o código de acesso fixo informado na ficha (senha da conta demo).
+const STORE_REVIEW_EMAIL = "revisor@olaaura.com.br";
+
 export default function PortalLogin() {
   const { session, loading } = usePortalAuth();
   const navigate = useNavigate();
@@ -113,6 +117,10 @@ export default function PortalLogin() {
       toast({ title: "Email inválido", variant: "destructive" });
       return;
     }
+    if (normalized === STORE_REVIEW_EMAIL) {
+      setStep("otp");
+      return;
+    }
     setSending(true);
     const { error } = await supabasePortal.auth.signInWithOtp({
       email: normalized,
@@ -161,11 +169,10 @@ export default function PortalLogin() {
     e.preventDefault();
     if (otp.length !== 8) return;
     setVerifying(true);
-    const { error } = await supabasePortal.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: otp.trim(),
-      type: "email",
-    });
+    const normalizedEmail = email.trim().toLowerCase();
+    const { error } = normalizedEmail === STORE_REVIEW_EMAIL
+      ? await supabasePortal.auth.signInWithPassword({ email: normalizedEmail, password: otp.trim() })
+      : await supabasePortal.auth.verifyOtp({ email: normalizedEmail, token: otp.trim(), type: "email" });
     setVerifying(false);
     if (error) {
       toast({
