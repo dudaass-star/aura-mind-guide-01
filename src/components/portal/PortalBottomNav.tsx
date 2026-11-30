@@ -2,11 +2,11 @@ import { useState } from "react";
 import { BookOpen, ChevronRight, CalendarDays, Compass, Headphones, HeartHandshake, Home, MessageCircle, Moon, Sparkles, Sun, UserRound } from "lucide-react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
-import prayerImage from "@/assets/prayer-night.jpg";
+import prayerImage from "@/assets/prayer-night-painting.webp.asset.json";
 import meditationImage from "@/assets/meditation-breath.jpg";
 
 const FEATURED_MEDIA: Partial<Record<string, { image: string; tag: string }>> = {
-  oracoes: { image: prayerImage, tag: "Voz da AURA" },
+  oracoes: { image: prayerImage.url, tag: "Voz da AURA" },
   meditacoes: { image: meditationImage, tag: "3 a 10 min" },
 };
 
