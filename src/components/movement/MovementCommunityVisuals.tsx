@@ -29,11 +29,11 @@ export const MOVEMENT_PURPOSE_PILLARS = [
 export const MOVEMENT_PURPOSE_CLOSING = "Você faz parte de algo que está tocando vidas.";
 
 export function MovementCollectiveProgress(_props: { snapshot?: unknown }) {
-  return <section aria-label="O que nos move juntos" className="overflow-hidden rounded-2xl bg-foreground px-6 py-10 text-background sm:px-10">
-    <p className="text-xs font-bold uppercase text-background/60">Uma causa compartilhada</p>
+  return <section aria-label="O que nos move juntos" className="overflow-hidden rounded-2xl border border-[hsl(153_15%_85%)] bg-[hsl(40_30%_98%)] px-6 py-10 text-[hsl(220_30%_14%)] shadow-lg sm:px-10">
+    <p className="text-xs font-bold uppercase text-[hsl(153_20%_32%)]">Uma causa compartilhada</p>
     <h3 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">O que nos move juntos</h3>
-    <div className="mt-8 space-y-10">{MOVEMENT_PURPOSE_PILLARS.map(({ icon: Icon, title, text }, i) => <div key={title} className="animate-fade-in" style={{ animationDelay: `${i * 150}ms` }}><Icon className="h-7 w-7 text-primary" aria-hidden="true" /><p className="mt-3 font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</p><p className="mt-3 text-sm leading-relaxed text-background/75 sm:text-base">{text}</p></div>)}</div>
-    <p className="mt-10 border-t border-background/20 pt-8 font-display text-2xl font-semibold leading-tight text-primary sm:text-3xl">{MOVEMENT_PURPOSE_CLOSING}</p>
+    <div className="mt-8 space-y-10">{MOVEMENT_PURPOSE_PILLARS.map(({ icon: Icon, title, text }, i) => <div key={title} className="animate-fade-in" style={{ animationDelay: `${i * 150}ms` }}><Icon className="h-7 w-7 text-[hsl(153_25%_38%)]" aria-hidden="true" /><p className="mt-3 font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</p><p className="mt-3 text-sm leading-relaxed text-[hsl(220_12%_38%)] sm:text-base">{text}</p></div>)}</div>
+    <p className="mt-10 border-t border-[hsl(153_15%_85%)] pt-8 font-display text-2xl font-semibold leading-tight text-[hsl(153_25%_32%)] sm:text-3xl">{MOVEMENT_PURPOSE_CLOSING}</p>
   </section>;
 }
 

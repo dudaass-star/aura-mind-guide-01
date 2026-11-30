@@ -159,11 +159,11 @@ export function MovementDashboard({ userId, suggestedName = "", embedded = false
     <div ref={trackingRef} data-movement-event="introduction_viewed" className="space-y-10 pb-6">
       <section className="relative overflow-hidden rounded-2xl shadow-xl">
         <img src={movementGroupImage} alt="Pessoas se abraçando com camisetas da Olá Aura" className="h-[300px] w-full object-cover sm:h-[360px]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/55 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-6 text-primary-foreground sm:p-8">
+        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(222_42%_8%/0.92)] via-[hsl(222_42%_8%/0.5)] to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wide"><HeartHandshake className="h-3.5 w-3.5" /> Movimento Olá Aura</span>
           <h2 className="mt-3 max-w-xl font-display text-2xl font-semibold leading-tight sm:text-3xl">Ninguém deveria enfrentar tudo sozinho.</h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-foreground/85">Aqui você presenteia quem você ama com um primeiro encontro gratuito de 45 minutos com a Aura.</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">Aqui você presenteia quem você ama com um primeiro encontro gratuito de 45 minutos com a Aura.</p>
         </div>
       </section>
 
