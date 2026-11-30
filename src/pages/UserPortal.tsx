@@ -660,7 +660,6 @@ const UserPortal = () => {
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{areaMeta.eyebrow}</p>
                 <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground">{areaMeta.label}</h1>
               </div>
-              <img src={logoOlaAura} alt="Olá AURA" className="h-7 w-auto opacity-75" />
             </div>
           </header>
         )}

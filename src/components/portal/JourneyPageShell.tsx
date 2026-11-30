@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logoOlaAura from "@/assets/logo-ola-aura.png";
 
 type JourneyPageShellProps = {
   children: ReactNode;
@@ -27,7 +26,6 @@ export function JourneyPageShell({ children, eyebrow, title, backHref = "/meu-es
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p>
             <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground">{title}</h1>
           </div>
-          <img src={logoOlaAura} alt="Olá AURA" className="h-7 w-auto opacity-75" />
         </div>
       </header>
       {children}
