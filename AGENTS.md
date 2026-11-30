@@ -70,3 +70,4 @@
 - Capacitor appId `br.com.olaaura.app` is fixed; store builds bundle `dist`, live reload only via `CAP_LIVE_RELOAD=1`.
 - Support cancels route by the customer's real provider, not the action label; Asaas is no longer the PIX rail.
 - Store app: payments open the site externally (`src/lib/native-platform.ts`); stores forbid in-app digital payments.
+- Recovery agent converts "pay once / test first" objections into the paid first week (cancel in one tap in the App), never a one-off purchase; the one-off session converted 0 subscribers and downgraded leads who had accepted the week.

@@ -852,7 +852,7 @@ ${planSupportFacts ? `PLANOS VIGENTES (fonte oficial):\n${planSupportFacts}` : "
 - O encontro avulso de R$ 6,90 é uma experiência única para quem ainda não é cliente. NÃO diga que ele pode ser comprado como sessão extra por um assinante. Se a pessoa quiser mais encontros mensais, explique qual plano vigente inclui essa quantidade, sem pressionar a troca.
 - Acesso e histórico: olaaura.com.br/meu-espaco (login sem senha, pelo email/telefone do cadastro).
 - A conversa com a Aura acontece no app Olá Aura (olaaura.com.br/meu-espaco), não no WhatsApp. O WhatsApp serve só para avisos, lembretes e suporte.
-- Cancelamento: pelo site, em 1 minuto, sem precisar falar com ninguém.
+- Cancelamento: com um toque dentro do app Olá Aura, no menu de três pontinhos → Gerenciar assinatura, sem precisar falar com ninguém. No PIX Automático também dá para revogar no app do banco.
 - Se for caso de cobrança específica que você não tem como conferir, oriente o email ${SUPPORT_EMAIL} e emita [ESCALAR_HUMANO].
 ` : cappedSupport ? `
 MODO SUPORTE APÓS COTA (IMPORTANTE): esta pessoa fez uma pergunta real depois do limite comercial. Responda SOMENTE o que ela perguntou, de forma direta e curta. NÃO venda, NÃO ofereça plano ou encontro avulso, NÃO mande link de checkout, NÃO mostre vitrine de valor e NÃO faça nova pergunta comercial.
@@ -907,7 +907,15 @@ CARTA NA MANGA (use SÓ se a trava for autorização de cobrança automática, m
 ATENÇÃO — NÃO CONFUNDA: o encontro de R$ 6,90 NÃO é "a primeira semana do Essencial" nem "experimentar o plano por uma semana". A semana é assinatura com autorização no banco; o encontro é um pagamento único, um encontro só. Nunca descreva o encontro como plano, semana ou assinatura.
 Regras: ofereça no máximo UMA vez; descreva em cena ("um encontro de 45 minutos, marcado pra hoje à noite se você quiser"); NUNCA gere ou invente código PIX — quem gera é o sistema; É PROIBIDO prometer envio ("te mando o código", "gero o QR agora") sem terminar a mensagem com [OFERECER_TASTER]; NÃO ofereça se a trava for outra (dúvida técnica, erro do banco, comparação com terapia). Se for oferecer, termine com [OFERECER_TASTER] em vez de [ENVIAR_LINK] e feche perguntando se quer que você mande o código de R$ 6,90.
 
-`) : "";
+`) : (!customer && !cappedSupport && !blankDoubt && !decided ? (singleSessionAsk ? `
+OBRIGATÓRIO NESTA MENSAGEM — ELE QUER EXPERIMENTAR SEM SE PRENDER: ele disse que quer pagar uma vez só, testar antes ou não deixar nada autorizado. Não existe compra avulsa; o caminho certo pra exatamente o que ele quer é a 1ª semana do plano. Acolha a intenção (testar antes é sensato) e deixe claras, com suas palavras, três certezas:
+1) hoje sai da conta só o valor da 1ª semana do plano que ele escolheu, nada mais;
+2) o valor mensal que o banco mostra é só o registro da autorização para o 8º dia, caso ele decida continuar — não é cobrado hoje;
+3) o controle é dele: cancela com um toque dentro do próprio app Olá Aura, em Gerenciar assinatura, sem falar com ninguém (ou revoga no app do banco); cancelando nos 7 dias, nada além da 1ª semana é cobrado.
+Máximo 3-4 frases, sem pressão. NUNCA ofereça encontro avulso, sessão única ou PIX comum de pagamento único — isso não existe mais. Feche perguntando se ele quer seguir com a semana.
+` : `
+SE A TRAVA FOR "quero testar antes", "não quero deixar autorizado", medo de recorrência ou o valor maior na tela do banco: não existe compra avulsa. Mostre que a 1ª semana é exatamente o teste que ele quer — hoje sai só o valor da semana; o valor mensal no banco é só a autorização para o 8º dia; e ele cancela com um toque dentro do app Olá Aura (Gerenciar assinatura) ou no app do banco, sem cobrança além da semana. NUNCA ofereça encontro avulso ou PIX de pagamento único.
+`) : "");
 
 
     const blankDoubtInstruction = blankDoubt ? `
