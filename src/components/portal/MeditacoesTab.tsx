@@ -147,7 +147,7 @@ export function MeditacoesTab({ userId, isActive = true, isDegustacao = false }:
   }, [withAudio, heardSet, userId]);
 
   if (isLoading || audioLoading) return <PortalLoadingInline />;
-  if (isError || audioError) return <div className="space-y-3 py-8 text-center"><p className="text-sm text-muted-foreground">Não foi possível carregar as meditações.</p><Button variant="outline" onClick={() => { void refetch(); void refetchAudios(); }}>Tentar novamente</Button></div>;
+  if (isError || audioError) return <div className="space-y-3 py-8 text-center"><p className="text-sm text-muted-foreground">Não foi possível carregar as meditações.</p><Button variant="ghost" className="meditation-moment" onClick={() => { void refetch(); void refetchAudios(); }}>Tentar novamente</Button></div>;
 
   if (withAudio.length === 0) {
     return (
@@ -185,7 +185,7 @@ export function MeditacoesTab({ userId, isActive = true, isDegustacao = false }:
   const card = (m: MeditationTrack) => <Button key={m.id} variant="ghost" className="h-auto w-full justify-start gap-3 whitespace-normal rounded-lg border border-border bg-card p-3 text-left" onClick={() => setSelected(m)} aria-label={`Ouvir ${m.title}`}>
     <img src={imageFor(m)} alt="" loading="lazy" width={1024} height={1024} className="h-16 w-16 shrink-0 rounded-md object-cover" />
     <span className="min-w-0 flex-1 space-y-1"><span className="block text-sm font-semibold leading-snug text-foreground">{m.title}</span><span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">{CATEGORY_LABELS[(m.category || "geral").toLowerCase()] || m.category} · {Math.round((m.duration_seconds || 0) / 60)} min{heardSet.has(m.id) && <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="h-3 w-3" /> já ouvi</span>}</span></span>
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><Play className="h-4 w-4" fill="currentColor" /></span>
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[hsl(270_38%_92%)] text-[hsl(270_31%_42%)]"><Play className="h-4 w-4" fill="currentColor" /></span>
   </Button>;
 
   return <section className="meditations-theme space-y-7">
@@ -196,11 +196,11 @@ export function MeditacoesTab({ userId, isActive = true, isDegustacao = false }:
       <div className="meditation-feature-copy max-w-lg space-y-2"><p className="text-xs font-semibold">Sua pausa de hoje · {Math.round((featured.duration_seconds || 0) / 60)} min</p><h3 className="font-display text-2xl leading-tight sm:text-3xl">{featured.title}</h3>{featured.description && <p className="text-sm leading-relaxed">{featured.description}</p>}</div>
       <Button className="mt-4 w-fit max-w-full whitespace-normal" size="lg" onClick={() => setSelected(featured)}><Play fill="currentColor" /> Começar minha pausa</Button>
     </div>}
-    <section aria-label="Escolha pelo momento" className="space-y-3"><h3 className="text-base font-semibold text-foreground">Como você quer se sentir?</h3><div className="flex flex-wrap gap-2">{moments.map((moment) => <Button key={moment.category} size="sm" variant={category === moment.category ? "default" : "outline"} aria-pressed={category === moment.category} onClick={() => { setCategory(category === moment.category ? "all" : moment.category); setQuery(""); setDuration("all"); }}><moment.icon />{moment.label}</Button>)}</div></section>
+    <section aria-label="Escolha pelo momento" className="space-y-3"><h3 className="text-base font-semibold text-foreground">Como você quer se sentir?</h3><div className="flex flex-wrap gap-2">{moments.map((moment) => <Button key={moment.category} size="sm" variant="ghost" className={category === moment.category ? "meditation-moment meditation-moment-active" : "meditation-moment"} aria-pressed={category === moment.category} onClick={() => { setCategory(category === moment.category ? "all" : moment.category); setQuery(""); setDuration("all"); }}><moment.icon />{moment.label}</Button>)}</div></section>
     {suggested.length > 0 && category === "all" && !query && duration === "all" && <section className="space-y-3" aria-label="Sugeridas pra você"><h3 className="flex items-center gap-2 text-base font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Sugeridas pra você</h3><div className="grid gap-2 sm:grid-cols-2">{suggested.filter((m) => m.id !== featured?.id).map(card)}</div></section>}
     <section className="space-y-4" aria-label="Biblioteca de meditações">
       <div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold text-foreground">Sua biblioteca</h3><span className="text-xs text-muted-foreground">{filtered.length} práticas</span></div>
-      <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Buscar meditação" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar meditação..." className="bg-card pl-9" /></div>
+      <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[hsl(220_12%_42%)]" /><Input aria-label="Buscar meditação" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar meditação..." className="bg-card pl-9" /></div>
       <div className="grid grid-cols-2 gap-2">
         <Select value={category} onValueChange={setCategory}><SelectTrigger aria-label="Categoria" className="min-w-0 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas categorias</SelectItem>{allCategories.map((c) => <SelectItem key={c} value={c}>{CATEGORY_LABELS[c] || c}</SelectItem>)}</SelectContent></Select>
         <Select value={duration} onValueChange={setDuration}><SelectTrigger aria-label="Duração" className="min-w-0 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Qualquer duração</SelectItem><SelectItem value="short">Até 5 min</SelectItem><SelectItem value="medium">5–12 min</SelectItem><SelectItem value="long">Mais de 12 min</SelectItem></SelectContent></Select>

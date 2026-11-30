@@ -1625,3 +1625,10 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Pílulas de momento em Meditações: legíveis sobre o navy do App */
+.portal-app-theme .meditation-moment { border: 1px solid hsl(0 0% 100% / 0.18); background: hsl(0 0% 100% / 0.06); color: hsl(40 25% 96%); border-radius: 9999px; }
+.portal-app-theme .meditation-moment:hover { background: hsl(0 0% 100% / 0.12); color: hsl(40 25% 98%); }
+.portal-app-theme .meditation-moment-active, .portal-app-theme .meditation-moment-active:hover { border-color: hsl(270 40% 62%); background: hsl(270 31% 45%); color: hsl(0 0% 100%); }
+.portal-app-theme .meditations-theme input.bg-card, .portal-app-theme .meditations-theme button[role="combobox"].bg-card { color: hsl(220 30% 14%); }
+.portal-app-theme .meditations-theme input.bg-card::placeholder { color: hsl(220 12% 45%); }
