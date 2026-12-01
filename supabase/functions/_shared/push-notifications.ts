@@ -1,3 +1,5 @@
+import { readWinbackContext } from "./winback-context.ts";
+
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
 
 type PushOptions = {
@@ -14,7 +16,9 @@ export async function sendPushToUser(supabase: any, userId: string, options: Pus
   if (!lovableKey || !firebaseKey) return { sent: 0, reason: "not_configured" };
 
   const { data: entitled } = await supabase.rpc("has_portal_entitlement", { _user_id: userId });
-  if (!entitled) return { sent: 0, reason: "not_entitled" };
+  if (/^winback_(d3|d14|d30|weekly)$/.test(options.type)) {
+    if (!(await readWinbackContext(supabase, userId))) return { sent: 0, reason: "not_entitled" };
+  } else if (!entitled) return { sent: 0, reason: "not_entitled" };
   const { data: devices, error } = await supabase.from("push_devices")
     .select("id,token,is_foreground,last_seen_at")
     .eq("user_id", userId)

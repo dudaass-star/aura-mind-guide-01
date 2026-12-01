@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
     // Oferta de retenção: o mandato novo nasce já no valor reduzido (no PIX não
     // existe cupom). Só a Woovi suporta hoje.
     const requestedOffer = retentionOffer?.tier || body.offer;
-    const offer = ["discount_30", "lite", "base"].includes(String(requestedOffer))
+    const offer = ["full", "discount_30", "lite", "base"].includes(String(requestedOffer))
       ? String(requestedOffer)
       : null;
 

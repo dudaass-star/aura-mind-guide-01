@@ -20,7 +20,7 @@ export interface SupportRetentionOffer {
 }
 
 export const SUPPORT_OFFER_COLUMNS = "id,profile_user_id,profile_id,tier,gateway,plan,billing_cycle,amount_cents,status,origin,created_at,expires_at,sent_at,delivered_at,metadata";
-const TIERS = new Set(["discount_30", "lite", "base"]);
+const TIERS = new Set(["full", "discount_30", "lite", "base"]);
 const CLOSED = new Set(["failed", "declined", "paid", "applied"]);
 
 export function offerWasPromised(offer: SupportRetentionOffer): boolean {

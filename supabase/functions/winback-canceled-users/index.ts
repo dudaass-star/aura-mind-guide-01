@@ -1,204 +1,104 @@
-// Cron diário (10h BRT) que envia winback proativo para usuários cancelados
-// em três janelas após o cancelamento: D+3, D+14 e D+30.
-//
-// Guardrails:
-// - Quiet hours 22h-08h BRT (não envia fora dessa janela)
-// - Pula se houver mensagem recente do usuário (<24h)
-// - Idempotência via profiles.winback_d{3,14,30}_sent_at
-// - Usa sendProactive com categoria 'reconnect' (template aprovado aura_reconnect_v2)
-
-// ATENÇÃO: usar esm.sh para o client. O specifier `npm:@supabase/supabase-js@2.45.0`
-// quebrava o boot da função (BOOT_ERROR) e por isso nenhum winback saiu até 07/08/2026.
+// Recuperação somente após o cancelamento definitivo e o fim do acesso pago.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
+import { routeNotification } from '../_shared/notification-router.ts';
 import { sendProactive } from '../_shared/whatsapp-provider.ts';
-import { buildMessage } from './messages.ts';
+import { readWinbackContext } from '../_shared/winback-context.ts';
+import { canFallback, winbackMessage } from '../_shared/winback-policy.ts';
 import { createRetentionOffer, recordRetentionOfferEvent } from '../_shared/retention-offers.ts';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-type Stage = 'd3' | 'd14' | 'd30';
-
-interface Candidate {
-  id: string;
-  user_id: string;
-  phone: string | null;
-  name: string | null;
-  canceled_at: string;
-  payment_failed_at: string | null;
-  last_user_message_at: string | null;
-  winback_d3_sent_at: string | null;
-  winback_d14_sent_at: string | null;
-  winback_d30_sent_at: string | null;
-}
-
-function getBrtHour(): number {
-  const now = new Date();
-  const utcHour = now.getUTCHours();
-  return (utcHour - 3 + 24) % 24;
-}
-
-function pickStage(c: Candidate): Stage | null {
-  const canceledAt = new Date(c.canceled_at).getTime();
-  const ageDays = (Date.now() - canceledAt) / (24 * 60 * 60 * 1000);
-
-  // Ordem de prioridade: enviar a mais recente janela ainda não enviada
-  if (ageDays >= 30 && !c.winback_d30_sent_at) return 'd30';
-  if (ageDays >= 14 && ageDays < 30 && !c.winback_d14_sent_at) return 'd14';
-  if (ageDays >= 3 && ageDays < 14 && !c.winback_d3_sent_at) return 'd3';
-  return null;
-}
-
-Deno.serve(async (req) => {
+import { PIX_PLAN_PRICES } from '../_shared/pix-plan-prices.ts';
+import { offerValueCents, retentionBillingCycle } from '../_shared/retention-prices.ts';
+const input = z.object({ mode: z.enum(['daily', 'weekly']).default('daily'), dry_run: z.boolean().default(false), only_user_id: z.string().uuid().optional(), triggered_at: z.string().optional() }).strict();
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-  // Modo seco: lista elegíveis e o degrau de cada um, sem enviar nada.
-  let dryRun = false;
-  let onlyUserId: string | null = null;
+  const url = Deno.env.get('SUPABASE_URL'); const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !service) return json({ error: 'Serviço indisponível' }, 503);
+  const parsed = input.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return json({ error: 'Dados inválidos' }, 400);
+  const { mode, dry_run, only_user_id } = parsed.data;
+  if (req.headers.get('Authorization') !== `Bearer ${service}`) {
+    const authDb = createClient(url, service);
+    const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
+    const { data: claims, error: claimsError } = await authDb.auth.getClaims(jwt);
+    const sub = claims?.claims?.sub;
+    if (claimsError || typeof sub !== 'string' || !dry_run) return json({ error: 'Acesso não autorizado' }, 401);
+    const { data: admin, error } = await authDb.rpc('has_role', { _user_id: sub, _role: 'admin' });
+    if (error || !admin) return json({ error: 'Acesso não autorizado' }, 403);
+  }
+  const now = new Date(); const brt = new Date(now.getTime() - 3 * 3600000);
+  if (!dry_run && (brt.getUTCHours() < 8 || brt.getUTCHours() >= 22)) return json({ skipped: 'quiet_hours' });
+  if (mode === 'weekly' && !dry_run && (brt.getUTCDay() !== 0 || brt.getUTCHours() !== 20)) return json({ skipped: 'outside_weekly_window' });
+  const db = createClient(url, service);
+  const results: { stage?: string; outcome: string }[] = [];
   try {
-    const body = await req.json();
-    dryRun = body?.dry_run === true;
-    onlyUserId = typeof body?.only_user_id === 'string' ? body.only_user_id : null;
-  } catch { /* sem body */ }
-
-  // Quiet hours: só roda entre 08h e 22h BRT
-  const brtHour = getBrtHour();
-  if (!dryRun && (brtHour < 8 || brtHour >= 22)) {
-    console.log(`⏸️ Winback skipped — outside business hours (BRT ${brtHour}h)`);
-    return new Response(JSON.stringify({ skipped: 'quiet_hours', brt_hour: brtHour }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  const nowIso = new Date().toISOString();
-
-  // 1) Fecha quem pediu cancelamento e já chegou ao fim do período pago.
-  //    Sem isso o perfil ficava em `canceling` para sempre e nunca entrava aqui.
-  if (!dryRun) {
-    const { data: vencidos } = await supabase
-      .from('profiles')
-      .select('id,canceled_at,plan_expires_at')
-      .eq('status', 'canceling')
-      .lte('plan_expires_at', nowIso)
-      .limit(500);
-    for (const v of vencidos || []) {
-      await supabase.from('profiles')
-        .update({ status: 'canceled', canceled_at: v.canceled_at || v.plan_expires_at })
-        .eq('id', v.id)
-        .eq('status', 'canceling');
+    // Preserva a conclusão de cancelamentos pedidos com período pago encerrado.
+    if (!dry_run && mode === 'daily') {
+      const { data: expired, error } = await db.from('profiles').select('id,canceled_at,plan_expires_at').eq('status', 'canceling').lte('plan_expires_at', now.toISOString()).limit(500);
+      if (error) throw error;
+      for (const p of expired || []) await db.from('profiles').update({ status: 'canceled', canceled_at: p.canceled_at || p.plan_expires_at }).eq('id', p.id).eq('status', 'canceling');
     }
-  }
-
-  // 2) Candidatos: cancelados cujo ACESSO terminou nos últimos 35 dias.
-  //    A data de referência é a mais recente entre o pedido de cancelamento,
-  //    a falha de pagamento e o fim do acesso — assim ninguém recebe "senti
-  //    sua falta" enquanto ainda usa o app.
-  const cutoff = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: rawCandidates, error: candErr } = await supabase
-    .from('profiles')
-    .select('id,user_id,phone,name,canceled_at,payment_failed_at,plan_expires_at,last_user_message_at,winback_d3_sent_at,winback_d14_sent_at,winback_d30_sent_at')
-    .eq('status', 'canceled')
-    .or(`canceled_at.gte.${cutoff},payment_failed_at.gte.${cutoff},plan_expires_at.gte.${cutoff}`)
-    .not('phone', 'is', null);
-
-  const candidates = (rawCandidates || [])
-    .filter((c: any) => !c.plan_expires_at || Date.parse(c.plan_expires_at) <= Date.now())
-    .map((c: any) => {
-      const ref = [c.canceled_at, c.payment_failed_at, c.plan_expires_at]
-        .filter(Boolean)
-        .map((d: string) => Date.parse(d))
-        .filter((t: number) => Number.isFinite(t) && t <= Date.now());
-      return ref.length ? { ...c, canceled_at: new Date(Math.max(...ref)).toISOString() } : null;
-    })
-    .filter((c: any) => c && Date.parse(c.canceled_at) >= Date.parse(cutoff));
-
-  if (candErr) {
-    console.error('❌ Failed to fetch candidates:', candErr);
-    return new Response(JSON.stringify({ error: candErr.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  const results: Array<{ user_id: string; name?: string | null; stage: Stage; success: boolean; reason?: string }> = [];
-  const oneDayMs = 24 * 60 * 60 * 1000;
-
-  for (const c of (candidates || []) as Candidate[]) {
-    if (onlyUserId && c.user_id !== onlyUserId) continue;
-    const stage = pickStage(c);
-    if (!stage) continue;
-
-    // Pula se usuário interagiu nas últimas 24h (provavelmente já recebeu reativo)
-    if (c.last_user_message_at && Date.now() - new Date(c.last_user_message_at).getTime() < oneDayMs) {
-      results.push({ user_id: c.user_id, stage, success: false, reason: 'recent_interaction' });
-      continue;
-    }
-
-    if (dryRun) {
-      results.push({ user_id: c.user_id, name: c.name, stage, success: false, reason: 'dry_run' });
-      continue;
-    }
-
-    try {
-      // /checkout é caminho morto: o checkout canônico é o V2.
-       const { data: profile } = await supabase.from('profiles')
-         .select('id,email,card_gateway,plan,billing_cycle')
-         .eq('user_id', c.user_id).maybeSingle();
-       const tier = stage === 'd3' ? 'base' : stage === 'd14' ? 'discount_30' : 'lite';
-       const offer = await createRetentionOffer(supabase, {
-         profileUserId: c.user_id,
-         profileId: profile?.id || null,
-         phone: c.phone,
-         email: profile?.email || null,
-         origin: `winback_${stage}`,
-         reason: c.payment_failed_at ? 'payment_failed' : 'canceled',
-         tier,
-         gateway: profile?.card_gateway || 'stripe',
-         channel: 'whatsapp',
-         plan: profile?.plan || null,
-         billingCycle: profile?.billing_cycle || null,
-         expiresInHours: stage === 'd30' ? 336 : 168,
-       });
-       const link = `https://olaaura.com.br/reativar?r=${offer.code}`;
-      const msg = buildMessage(stage, c.name || '', link, !!c.payment_failed_at);
-
-      const r = await sendProactive(c.phone!, msg, 'reconnect', c.user_id);
-
-      if (r.success) {
-         await recordRetentionOfferEvent(supabase, offer.id, 'sent', `winback_${stage}`);
-        const col = `winback_${stage}_sent_at`;
-        await supabase.from('profiles').update({ [col]: new Date().toISOString() }).eq('id', c.id);
-        await supabase.from('messages').insert({ user_id: c.user_id, role: 'assistant', content: msg });
-        results.push({ user_id: c.user_id, stage, success: true });
-        console.log(`✅ Winback ${stage} sent to ${c.user_id}`);
-      } else {
-         await recordRetentionOfferEvent(supabase, offer.id, 'failed', `winback_${stage}`, null, { error: r.error || 'send_failed' });
-        await supabase.from('failed_message_log').insert({
-          user_id: c.user_id,
-          phone: c.phone,
-          content: msg.substring(0, 2000),
-          error: r.error,
-          function_name: `winback-canceled-users:${stage}`,
-        });
-        results.push({ user_id: c.user_id, stage, success: false, reason: r.error });
+    let query = db.from('profiles').select('user_id').eq('status', 'canceled').is('winback_opted_out_at', null).order('id');
+    if (only_user_id) query = query.eq('user_id', only_user_id);
+    // Paginação explícita: não perde clientes após o limite padrão da API.
+    for (let offset = 0; offset < 10000; offset += 200) {
+      const { data: candidates, error } = await query.range(offset, offset + 199);
+      if (error) throw error;
+      if (!candidates?.length) break;
+      for (const c of candidates) {
+        if (!c.user_id) continue;
+        const ctx = await readWinbackContext(db, c.user_id);
+        if (!ctx || ctx.end === null) continue;
+        const p = ctx.profile; const age = (now.getTime() - ctx.end) / 86400000;
+        if (p.last_user_message_at && now.getTime() - Date.parse(p.last_user_message_at) < 86400000) continue;
+        if (!['essencial', 'direcao', 'transformacao'].includes(p.plan) || !['woovi', 'stripe'].includes(p.card_gateway)) continue;
+        if (mode === 'weekly' ? age < 31 : age < 3 || age > 35) continue;
+        const stage = mode === 'weekly' ? 'weekly' : ctx.stage;
+        const dayKey = brt.toISOString().slice(0, 10);
+        const idempotencyKey = `winback:${ctx.end}:${stage}${mode === 'weekly' ? ':' + dayKey : ''}`;
+        const { data: existing, error: deliveryError } = await db.from('notification_deliveries').select('id,status,selected_channel,metadata,updated_at').eq('idempotency_key', `${p.user_id}:${idempotencyKey}`).maybeSingle();
+        if (deliveryError) throw deliveryError;
+        if (existing && existing.status !== 'failed') continue;
+        if (mode === 'daily' && p[`winback_${stage}_sent_at`] && !existing) continue;
+        if (dry_run) { results.push({ stage, outcome: 'eligible_dry_run' }); continue; }
+        const billing = retentionBillingCycle(ctx.tier, p.card_gateway === 'stripe' ? 'monthly' : p.billing_cycle || 'monthly');
+        const full = PIX_PLAN_PRICES[p.plan]?.[billing];
+        if (!full) continue;
+        const offer = await createRetentionOffer(db, { profileUserId: p.user_id, profileId: p.id, phone: p.phone, email: p.email, gateway: p.card_gateway, tier: ctx.tier, plan: p.plan, billingCycle: billing, amountCents: offerValueCents(ctx.tier, full), origin: `winback_${stage}`, reason: ctx.segment, channel: 'app', expiresInHours: 168 });
+        const msg = winbackMessage(ctx.stage, ctx.segment, ctx.tier, p.name || '', `https://olaaura.com.br/reativar?r=${offer.code}`);
+        const result = await routeNotification(db, { userId: p.user_id, phone: p.phone || undefined, idempotencyKey, category: 'engagement', type: `winback_${stage}` as 'winback_d3' | 'winback_d14' | 'winback_d30' | 'winback_weekly', path: '/meu-espaco?tab=conversar&open=1', whatsappText: msg, whatsappCategory: 'reconnect', fallback: mode === 'weekly' ? 'none' : 'whatsapp', expiresAt: new Date(now.getTime() + 7 * 86400000).toISOString() });
+        if (result.success && ['push', 'whatsapp'].includes(result.channel)) {
+          await recordRetentionOfferEvent(db, offer.id, 'sent', `winback_${stage}`);
+          if (mode === 'daily') await db.from('profiles').update({ [`winback_${stage}_sent_at`]: now.toISOString() }).eq('id', p.id);
+        }
+        results.push({ stage, outcome: result.reason || result.channel });
       }
-    } catch (e) {
-      console.error(`❌ winback ${stage} for ${c.user_id}:`, e);
-      results.push({ user_id: c.user_id, stage, success: false, reason: (e as Error).message });
+      if (candidates.length < 200) break;
     }
-
-    // Pequeno delay entre envios para evitar burst
-    await new Promise((res) => setTimeout(res, 500));
-  }
-
-  return new Response(JSON.stringify({ processed: results.length, results }), {
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+    // A alternativa usa a mesma oferta, apenas após 48h e sem abertura/interação.
+    if (mode === 'daily') {
+      const { data: deliveries, error } = await db.from('notification_deliveries').select('id,user_id,metadata,status,updated_at').eq('selected_channel', 'push').eq('status', 'sent').in('notification_type', ['winback_d3', 'winback_d14', 'winback_d30']).lte('updated_at', new Date(now.getTime() - 48 * 3600000).toISOString()).limit(500);
+      if (error) throw error;
+      for (const d of deliveries || []) {
+        if (only_user_id && d.user_id !== only_user_id) continue;
+        const m = d.metadata as Record<string, string> | null;
+        if (!m?.fallback_text || m.fallback_sent_at || !m.offer_sent_at) continue;
+        const ctx = await readWinbackContext(db, d.user_id);
+        if (!ctx || !ctx.profile.phone || !canFallback(m.offer_sent_at, false, ctx.profile.last_user_message_at, now.getTime())) continue;
+        if (now.getTime() - Date.parse(m.offer_sent_at) >= 7 * 86400000) continue;
+        const { count, error: eventError } = await db.from('push_notification_events').select('id', { count: 'exact', head: true }).eq('delivery_id', d.id).eq('event_type', 'opened');
+        if (eventError) throw eventError;
+        if (count) continue;
+        if (dry_run) { results.push({ outcome: 'fallback_dry_run' }); continue; }
+        const claimedMetadata = { ...m, fallback_sent_at: now.toISOString() };
+        const { data: claimed } = await db.from('notification_deliveries').update({ metadata: claimedMetadata }).eq('id', d.id).eq('status', 'sent').eq('updated_at', d.updated_at).select('id').maybeSingle();
+        if (!claimed) continue;
+        const result = await sendProactive(ctx.profile.phone, m.fallback_text, 'reconnect', d.user_id);
+        if (!result.success) await db.from('notification_deliveries').update({ metadata: { ...m, fallback_error: true } }).eq('id', d.id);
+        results.push({ outcome: result.success ? 'fallback_sent' : 'fallback_failed' });
+      }
+    }
+    return json({ dry_run, processed: results.length, results });
+  } catch { return json({ error: 'Falha ao verificar recuperação. Nenhum acesso foi ampliado.' }, 500); }
 });

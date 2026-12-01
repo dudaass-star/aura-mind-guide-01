@@ -92,6 +92,13 @@
       "when": 1795462615317,
       "tag": "0012_remove_public_blog_cover_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796146735381,
+      "tag": "0013_winback_contact_preferences",
+      "breakpoints": true
     }
   ]
 }

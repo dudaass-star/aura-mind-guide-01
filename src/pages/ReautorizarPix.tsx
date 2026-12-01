@@ -123,7 +123,7 @@ export default function ReautorizarPix() {
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {offer
             ? "Um escaneamento resolve: o pagamento abaixo já é o do novo valor combinado e reativa a renovação automática. Você pode usar qualquer conta sua."
-            : "Sua autorização de cobrança automática por PIX foi cancelada no app do banco. Um escaneamento resolve: o pagamento abaixo já é o do próximo ciclo e restabelece a renovação automática ao mesmo tempo."}
+            : "Para retomar, confirme o pagamento do próximo ciclo e autorize a renovação automática por PIX. Seu acesso volta depois da confirmação."}
         </p>
 
         {confirmed ? (

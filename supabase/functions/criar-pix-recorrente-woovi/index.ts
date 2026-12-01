@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
     // cliente ganha um QR NOVO, então pode pagar de outra conta — a atual é
     // justamente a que ficou sem saldo.
     const offerTier = mode === "offer" ? String(body.offer || "discount_30") : null;
-    if (offerTier && !["discount_30", "lite", "base"].includes(offerTier)) return json({ error: "Oferta inválida" }, 400);
+    if (offerTier && !["full", "discount_30", "lite", "base"].includes(offerTier)) return json({ error: "Oferta inválida" }, 400);
     const retentionOfferId = mode === "offer" && /^[0-9a-f-]{36}$/i.test(String(body.retentionOfferId || ""))
       ? String(body.retentionOfferId)
       : null;

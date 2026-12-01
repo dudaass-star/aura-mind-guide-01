@@ -597,6 +597,13 @@ Deno.serve(async (req) => {
 
     // Recuperação determinística do Meu Espaço. O próprio inbound confirma o número
     // cadastrado e abre a janela necessária para responder com o link de uso único.
+    // Opt-out explícito, antes do rate-limit reativo e sem oferta de retenção.
+    if (profile.status === 'canceled' && /^(parar|pare|stop|sair|não quero receber (mais )?(mensagens|avisos|convites)|nao quero receber (mais )?(mensagens|avisos|convites))[.!\s]*$/i.test((messageText || '').trim())) {
+      const { error } = await supabase.from('profiles').update({ winback_opted_out_at: new Date().toISOString() }).eq('user_id', profile.user_id);
+      if (error) throw error;
+      await sendMessage(cleanPhone, 'Tudo certo. Você não receberá mais os convites de retorno da Olá Aura.', undefined, profile.user_id);
+      return new Response(JSON.stringify({ success: true, action: 'winback_opted_out' }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     const portalAccessIntent = isPortalAccessIntent(messageText || '');
     if (portalAccessIntent) {
       const internalSecret = Deno.env.get('INTERNAL_WEBHOOK_SECRET');

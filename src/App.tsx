@@ -19,6 +19,7 @@ const IndexV5 = lazy(() => import("./pages/IndexV5"));
 const Quiz = lazy(() => import("./pages/Quiz"));
 const CheckoutV2 = lazy(() => import("./pages/CheckoutV2"));
 const ThankYou = lazy(() => import("./pages/ThankYou"));
+const Reactivation = lazy(() => import("./pages/Reactivation"));
 const CancelSubscription = lazy(() => import("./pages/CancelSubscription"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
@@ -128,7 +129,7 @@ const App = () => (
             <Route path="/obrigado" element={<ThankYou />} />
             <Route path="/cancelar" element={<CancelSubscription />} />
             {/* Link do winback: mesma tela da oferta, com endereço que não fala em cancelar. */}
-            <Route path="/reativar" element={<CancelSubscription />} />
+            <Route path="/reativar" element={<Reactivation />} />
             <Route path="/termos" element={<TermsOfService />} />
             <Route path="/privacidade" element={<PrivacyPolicy />} />
             <Route path="/experimentar" element={<StartTrial />} />

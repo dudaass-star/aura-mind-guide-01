@@ -1,3 +1,4 @@
+import { RetentionOfferDialog } from "./RetentionOfferDialog";
 import { TimeWheelPicker } from "@/components/portal/TimeWheelPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openDegustacaoPlans } from "@/lib/degustacao";
@@ -133,6 +134,8 @@ export function SessoesTab({
   const today = brtParts(new Date(Date.now() + 30 * 60_000)).date;
   const currentMonth = monthKeyFromDate(new Date());
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const canceledAccess = profile?.status === "canceled";
+  const [retentionOpen, setRetentionOpen] = useState(false);
   const [schedulerOpen, setSchedulerOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [preparationOpen, setPreparationOpen] = useState(false);
@@ -192,7 +195,7 @@ export function SessoesTab({
   const nextPaidSession = activeSessions.find((session) => !session.quota_exempt);
   // Plano Orações: 1 encontro cortesia agendável pela aba enquanto ainda não foi usado.
   const isOracoesPlan = String(profile?.plan || "").toLowerCase() === "oracoes" && !isDegustacao;
-  const canSchedule = isDegustacao ? !nextPaidSession : isOracoesPlan ? !courtesySession : planLimit > 0 && monthUsed < planLimit;
+  const canSchedule = canceledAccess || (isDegustacao ? !nextPaidSession : isOracoesPlan ? !courtesySession : planLimit > 0 && monthUsed < planLimit);
   const degustacaoStatus = !courtesySession ? "1 sessão gratuita disponível" : courtesySession.status === "completed" ? (nextPaidSession ? "1º encontro de cortesia concluído • Próximo encontro agendado" : "1º encontro de cortesia concluído • Marque seu próximo encontro") : (nextPaidSession ? "1º encontro de cortesia marcado • Próximo encontro agendado" : "1º encontro de cortesia marcado");
 
 
@@ -250,6 +253,7 @@ export function SessoesTab({
   };
 
   const openScheduler = (session?: PortalSession) => {
+    if (canceledAccess) { setRetentionOpen(true); return; }
     setEditing(Boolean(session));
     setSelectedSession(session || null);
     if (session) {
@@ -309,6 +313,7 @@ export function SessoesTab({
     } catch (error) {
       const code = error instanceof Error ? error.message : "session_update_failed";
       track("action_failed", { action, code });
+      if (code === "access_not_available" && canceledAccess) { setRetentionOpen(true); return; }
       if (code === "plan_required") openDegustacaoPlans("session");
       toast({ title: "Não foi possível concluir", description: ERROR_MESSAGES[code] || ERROR_MESSAGES.session_update_failed, variant: "destructive" });
     } finally {
@@ -317,6 +322,7 @@ export function SessoesTab({
   };
 
   const enterSession = async (session: PortalSession) => {
+    if (canceledAccess) { setRetentionOpen(true); return; }
     setSaving(true);
     try {
       if (session.status === "scheduled") await invoke({ action: "start", sessionId: session.id });
@@ -325,6 +331,7 @@ export function SessoesTab({
       onOpenConversation("Vamos começar nossa sessão.");
     } catch (error) {
       const code = error instanceof Error ? error.message : "session_update_failed";
+      if (code === "access_not_available" && canceledAccess) { setRetentionOpen(true); return; }
       if (code === "plan_required") openDegustacaoPlans("session");
       toast({ title: "Ainda não foi possível entrar", description: ERROR_MESSAGES[code] || ERROR_MESSAGES.session_update_failed, variant: "destructive" });
     } finally {
@@ -355,6 +362,7 @@ export function SessoesTab({
 
   return (
     <div className="portal-area-page space-y-6">
+      <RetentionOfferDialog open={retentionOpen} onOpenChange={setRetentionOpen} />
       <section className="flex items-center justify-between border-b border-border pb-4">
         <Button type="button" variant="ghost" size="icon" onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))} disabled={selectedMonth === currentMonth} aria-label="Mês anterior"><ChevronLeft /></Button>
         <div className="text-center"><p className="text-[10px] font-bold uppercase text-muted-foreground">Sua agenda</p><h2 className="mt-1 font-display text-lg font-semibold">{monthLabel(selectedMonth)}</h2></div>

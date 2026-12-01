@@ -336,3 +336,12 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [ ] Executar a primeira geração na nuvem e testar em Android real — aguarda configuração dos segredos de assinatura e variáveis no GitHub pelo titular.
 - [x] Adicionar alternativa PIX Woovi → cartão na confirmação, reaproveitando migração do plano/ciclo atuais; conta autenticada no cartão conferida e PIX simulado em celular/computador, com retorno e bloqueio de clique repetido. Dezesseis testes passaram; sem cobrança ou migração financeira real. PIX legado e tiers de retenção sem opção por incompatibilidade existente. Aguarda publicação.
 - [x] Padronizar Nunito, destacar seleção e limitar escolha a Mensal/Anual com economia e total anual; conferido na conta autenticada em celular e computador até a confirmação, sem efetivar cobrança. Doze testes passaram; aguarda publicação.
+
+## Reconexão de cancelados aprovada
+- [x] Implementar elegibilidade pós-acesso, segmentação sem confundir falha antiga com cancelamento voluntário, push-first e alternativa após 48h.
+- [x] Separar reativação de cancelamento e integrar conversa/agendamento, preservando pagamento externo no App de loja.
+- [x] Implementar D+3/D+14/D+30, modo semanal de domingos e interrupção autenticada de contatos; sem envio real nos testes.
+- [ ] Ativar agendador autenticado diário/semanal: acesso ao segredo do agendador recusado pela plataforma; rotina antiga sem Authorization agora é recusada, impedindo envios de configuração antiga.
+- [x] 31 testes passaram e telas móvel/computador conferidas sem transbordamento; identidade autenticada sem cadastro corretamente recusada, ofertas e opt-out simulados, funções implantadas e compilação OK.
+- [ ] Validar fluxo com cadastro cancelado isolado e pagamento/entrega reais: escrita de cadastro fictício recusada, teste de tela não comprova cobrança nem push real.
+- [ ] Desconto temporário PIX: restauração automática após três meses não existe; não expor como permanente. D+14 PIX mantém valor normal até resolução.

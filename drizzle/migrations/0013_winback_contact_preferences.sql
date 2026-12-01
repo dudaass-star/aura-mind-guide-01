@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS winback_opted_out_at timestamptz;
+COMMENT ON COLUMN public.profiles.winback_opted_out_at IS 'Pedido de interrupção dos convites de reconexão; não altera mensagens de serviço.';

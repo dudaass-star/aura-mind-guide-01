@@ -1,3 +1,5 @@
+import { readWinbackContext } from "./winback-context.ts";
+import { winbackCopy, weeklyCopy } from "./winback-policy.ts";
 import { sendPushToUser } from "./push-notifications.ts";
 import { sendProactive } from "./whatsapp-provider.ts";
 import type { TemplateCategory } from "./whatsapp-official.ts";
@@ -41,6 +43,10 @@ const SAFE_PUSH_COPY = {
   first14_journey: () => ({ title: "Um caminho para continuar", body: "Conheça as Jornadas e escolha um tema que faça sentido agora." }),
   first14_session: () => ({ title: "Um encontro com mais tempo", body: "Conheça as sessões disponíveis no seu plano." }),
   first14_practice: () => ({ title: "Uma pausa no seu ritmo", body: "Há práticas em áudio disponíveis no aplicativo." }),
+  winback_d3: () => ({ title: "Olá Aura", body: "Seu espaço continua aqui." }),
+  winback_d14: () => ({ title: "Olá Aura", body: "Um convite para retomar." }),
+  winback_d30: () => ({ title: "Olá Aura", body: "Plano Lite por R$ 19,90/mês." }),
+  winback_weekly: () => ({ title: "Olá Aura", body: "Um espaço para você." }),
   first14_progress: () => ({ title: "Seu percurso começa a ganhar forma", body: "Veja o que já ficou registrado na sua experiência com a AURA." }),
 } as const;
 
@@ -97,6 +103,9 @@ async function scheduleDelivery(
 }
 
 export async function routeNotification(supabase: any, request: NotificationRequest): Promise<RoutedNotificationResult> {
+  const winback = request.type.startsWith("winback_");
+  const context = winback ? await readWinbackContext(supabase, request.userId) : null;
+  if (winback && !context) return { success: true, channel: "none", reason: "winback_ineligible" };
   const priority = request.priority || "normal";
   const scopedIdempotencyKey = `${request.userId}:${request.idempotencyKey}`;
   const personalization = await evaluateNotificationPersonalization(supabase, {
@@ -216,7 +225,7 @@ export async function routeNotification(supabase: any, request: NotificationRequ
   }
 
   const timingContext = { userId: request.userId, category: request.category, priority };
-  if (!request.scheduledDeliveryId && isNonUrgentNotification(timingContext)) {
+  if (!winback && !request.scheduledDeliveryId && isNonUrgentNotification(timingContext)) {
     const scheduledFor = nextPreferredDeliveryAt(personalization.preferredHourBrt, request.userId);
     const waitMs = scheduledFor.getTime() - Date.now();
     if (waitMs > 5 * 60_000) {
@@ -230,7 +239,9 @@ export async function routeNotification(supabase: any, request: NotificationRequ
   const mayNotifyNow = !silentHours || request.priority === "high";
   // Lembretes de sessão de alta prioridade preservam a entrega no horário agendado.
   if (mayNotifyNow) {
-    const safeCopy = SAFE_PUSH_COPY[request.type](request.firstName);
+    const safeCopy = context ? { title: "Olá Aura", body: request.type === "winback_weekly"
+      ? weeklyCopy[Math.floor((Date.now() - (context.end || Date.now())) / (7 * 86400000)) % weeklyCopy.length]
+      : winbackCopy(context.stage, context.segment, context.tier) } : SAFE_PUSH_COPY[request.type](request.firstName);
     const push = await sendPushToUser(supabase, request.userId, {
       title: safeCopy.title,
       body: safeCopy.body,
@@ -242,7 +253,9 @@ export async function routeNotification(supabase: any, request: NotificationRequ
       await supabase.from("notification_deliveries").update({
         selected_channel: "push",
         status: "sent",
-        metadata: { privacy_safe: true, devices_sent: push.sent },
+        metadata: { privacy_safe: true, devices_sent: push.sent,
+          ...(winback && request.fallback !== "none" ? { fallback_text: request.whatsappText, fallback_due_at: new Date(Date.now() + 48 * 3600000).toISOString(), offer_sent_at: new Date().toISOString() } : {}),
+        },
       }).eq("id", delivery.id);
       await supabase.from("push_notification_events").insert({
         user_id: request.userId,

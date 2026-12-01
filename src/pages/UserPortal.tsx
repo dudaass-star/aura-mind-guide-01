@@ -352,9 +352,9 @@ const UserPortal = () => {
   }, []);
   // Toque no aviso de 5 minutos: abre direto a ativação do plano.
   useEffect(() => {
-    if (!isDegustacao || searchParams.get("open_plans") !== "true") return;
+    if ((!isDegustacao && !isCanceled) || searchParams.get("open_plans") !== "true") return;
     openDegustacaoPlans("session_soon");
-  }, [isDegustacao, searchParams]);
+  }, [isDegustacao, isCanceled, searchParams]);
   // Chegou na hora do encontro marcado: abre a ativação sozinha, sem caçar botão.
   useEffect(() => {
     const nextAt = degustacaoState?.nextAt;

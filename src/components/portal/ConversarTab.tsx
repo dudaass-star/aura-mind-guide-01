@@ -1,3 +1,4 @@
+import { RetentionOfferDialog } from "./RetentionOfferDialog";
 import { clearResumeIntent, consumeResumeIntent, readResumeIntent, readResumeLabel } from "@/lib/chat-resume-intent";
 import { MovementGiftPrompt } from "@/components/movement/MovementGiftPrompt";
 import { canOfferGift, readGiftState } from "@/lib/movement-gift-cadence";
@@ -427,7 +428,10 @@ export function ConversarTab({
   const [responseNotice, setResponseNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(cachedMessages.length === 0);
   const [sending, setSending] = useState(false);
-  const [accessBlocked, setAccessBlocked] = useState(false);
+  const canceledAccess = profileStatus === "canceled" && !isActive && !isDemo;
+  const [retentionOpen, setRetentionOpen] = useState(false);
+  const [accessBlocked, setAccessBlocked] = useState(canceledAccess);
+  useEffect(() => { setAccessBlocked(canceledAccess); }, [canceledAccess]);
   const [responding, setResponding] = useState(false);
   const [connected, setConnected] = useState(true);
   const [hasOlder, setHasOlder] = useState(false);
@@ -1225,6 +1229,7 @@ export function ConversarTab({
 
   const send = async (event?: FormEvent, overrideText?: string) => {
     event?.preventDefault();
+    if (canceledAccess || accessBlocked) { setRetentionOpen(true); return; }
     const text = (overrideText ?? draft).trim();
     if (!text || sending) return;
     // Degustação: qualquer mensagem antes do encontro pode iniciá-lo no servidor
@@ -1694,10 +1699,11 @@ export function ConversarTab({
         </Button>
       )}
 
-         {accessBlocked && !isDemo ? (
+         {(accessBlocked || canceledAccess) && !isDemo ? (
          <div className="shrink-0 border-t border-border/60 bg-card/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-center" role="alert">
-           <p className="font-body text-sm text-foreground">Seu período de acesso terminou. Para continuar conversando com a AURA, renove seu plano.</p>
-           <Button type="button" className="mt-3 w-full rounded-full" onClick={onOpenBilling}>Renovar meu plano</Button>
+           <p className="font-body text-sm text-foreground">Seu acesso terminou. Confira as condições para retomar suas conversas com a AURA.</p>
+           <Button type="button" className="mt-3 w-full rounded-full" onClick={() => canceledAccess ? setRetentionOpen(true) : onOpenBilling()}>Retomar meu plano</Button>
+           <RetentionOfferDialog open={retentionOpen} onOpenChange={setRetentionOpen} />
          </div>
          ) : (
          <form onSubmit={send} className={cn("portal-chat-composer shrink-0 border-t border-border/30 bg-card/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-2.5 backdrop-blur-xl transition-colors duration-500", activeSession && "portal-session-composer")}>

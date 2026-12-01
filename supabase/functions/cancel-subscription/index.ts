@@ -176,6 +176,9 @@ serve(async (req) => {
 
     logStep("Phone resolved", { phoneClean, viaToken: !phone && !!token });
 
+    // Código individual resolve o próprio titular, nunca por aproximação de telefone.
+    if (retentionOffer?.profile_user_id) authenticatedUserId = retentionOffer.profile_user_id;
+
     // Descobre o perfil (user_id, gateway, nome) tentando cada variação de telefone
     let profile: {
       id: string;
@@ -248,8 +251,8 @@ serve(async (req) => {
 
     // Oferta prometida no WhatsApp (link /cancelar?t=<token>&offer=<tier>).
     const effectiveOffer = retentionOffer?.tier || offer;
-    const offeredTier: "discount_30" | "lite" | "base" | null =
-      effectiveOffer === "discount_30" || effectiveOffer === "lite" || effectiveOffer === "base" ? effectiveOffer : null;
+    const offeredTier: "full" | "discount_30" | "lite" | "base" | null =
+      effectiveOffer === "full" || effectiveOffer === "discount_30" || effectiveOffer === "lite" || effectiveOffer === "base" ? effectiveOffer : null;
 
     // Sem assinatura no gateway (cancelada/expirada) + oferta prometida:
     // em vez de "Nenhuma assinatura ativa encontrada", devolve o estado de
@@ -287,6 +290,7 @@ serve(async (req) => {
 
     // Ação: gerar checkout de reativação no preço da oferta.
     if (action === "reactivate") {
+      if (retentionOffer && (profile?.status !== "canceled" || (profile.plan_expires_at && Date.parse(profile.plan_expires_at) > Date.now()) || ["paid", "applied", "declined", "failed"].includes(retentionOffer.status))) return jsonResponse({ success: false, message: "Esta opção não está disponível para seu acesso atual." }, 409);
       if (!offeredTier) {
         return jsonResponse({ success: false, message: "Oferta inválida." });
       }
@@ -311,7 +315,7 @@ serve(async (req) => {
       } else {
         const envKey = `STRIPE_PRICE_${planKey.toUpperCase()}_MONTHLY`;
         priceId = Deno.env.get(envKey) || Deno.env.get("STRIPE_PRICE_ESSENCIAL_MONTHLY") || null;
-        if (priceId) {
+        if (priceId && offeredTier === "discount_30") {
           const coupon = await stripe.coupons.create({
             percent_off: 30,
             duration: "repeating",
@@ -336,7 +340,7 @@ serve(async (req) => {
         customer_email: profile?.email || undefined,
         discounts,
         success_url: `${origin}/obrigado?reactivation=1`,
-        cancel_url: `${origin}/cancelar${token ? `?t=${token}&offer=${offeredTier}` : ""}`,
+        cancel_url: retention_code ? `https://olaaura.com.br/reativar?r=${encodeURIComponent(retention_code)}` : `${origin}/meu-espaco`,
         subscription_data: {
           metadata: {
             phone: phoneClean,
