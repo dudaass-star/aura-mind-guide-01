@@ -350,6 +350,8 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Atualizar reativação e PIX com marca oficial, Nunito, pérola e sálvia; três ofertas, navegação PIX, cópia e opt-out conferidos com dados fictícios em 320px, 390px, 536px e desktop. Ícone da prancha corrigido; 20 testes passaram. Sem pagamento real ou publicação.
 
 ## Verificação real da reativação
+- [x] Corrigir link de planos para assinante ativo: abertura/fechamento conferidos com sessão real e intenção consumida, sem cobrança; cinco testes cobrem ativo, degustação, encerrado, loja e demo. Aguarda publicação do App.
+- [x] Atualizar nomes e descrições de Lite/Base no Stripe para o cliente, sem alterar preços ou contratos.
 - [x] Conta isolada real: oferta Lite R$19,90 e desconto R$20,93, link sem login, checkout hospedado e opt-out conferidos sem interceptações. Cupom no provedor confirmado 30% forever; nenhuma compra concluída.
-- [ ] Corrigir apresentação do Lite no pagamento: nome e descrição internos visíveis; checkout hospedado usa identidade antiga e conversão automática por localização. Aguarda aprovação para alterar configuração do provedor.
+- [ ] Revisar identidade antiga do checkout hospedado e conversão automática por localização; nomes e descrições Lite/Base corrigidos, demais configurações não alteradas nesta tarefa.
 - [ ] Validar PIX e confirmação de acesso após pagamento: exige cadastro bancário legítimo de teste e pagamento controlado; não reutilizar CPF ou mandato de cliente.

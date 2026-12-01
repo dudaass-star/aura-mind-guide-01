@@ -24,6 +24,7 @@ import { rememberPushAttribution, reportPushPresence } from "@/lib/push-notifica
 import { readPortalCache, writePortalCache } from "@/lib/portal-cache";
 import { isAppStandalone } from "@/components/portal/InstallAppMenuItem";
 import { isNativeApp, openInExternalBrowser } from "@/lib/native-platform";
+import { portalPlanIntent } from "@/lib/portal-plan-intent";
 import { PixRenewalBanner } from "@/components/portal/PixRenewalBanner";
 import { PortalBottomNav, type NavTarget } from "@/components/portal/PortalBottomNav";
 
@@ -70,7 +71,7 @@ const APP_AREA_META: Record<Exclude<TabId, "conversar">, { label: string; eyebro
 
 const UserPortal = () => {
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab") as TabId | "memoria" | "percurso" | null;
   // Legacy: aba "memoria" foi absorvida em "sobre".
   const initialTab: TabId = rawTab === "memoria"
@@ -350,11 +351,18 @@ const UserPortal = () => {
       window.removeEventListener(DEGUSTACAO_START_EVENT, startHandler);
     };
   }, []);
-  // Toque no aviso de 5 minutos: abre direto a ativação do plano.
+  // Link de planos: aguarda identidade e perfil, escolhe o fluxo e consome a intenção.
   useEffect(() => {
-    if ((!isDegustacao && !isCanceled) || searchParams.get("open_plans") !== "true") return;
-    openDegustacaoPlans("session_soon");
-  }, [isDegustacao, isCanceled, searchParams]);
+    if (!userId || linkStatus !== "linked" || profileLoading || searchParams.get("open_plans") !== "true") return;
+    const intent = portalPlanIntent(profile?.status, isNativeApp());
+    if (!intent) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("open_plans");
+    setSearchParams(next, { replace: true });
+    if (intent === "external") openInExternalBrowser("/meu-espaco?open_plans=true");
+    else if (intent === "change") setChangePlanOpen(true);
+    else openDegustacaoPlans(intent);
+  }, [userId, linkStatus, profileLoading, profile?.status, searchParams, setSearchParams]);
   // Chegou na hora do encontro marcado: abre a ativação sozinha, sem caçar botão.
   useEffect(() => {
     const nextAt = degustacaoState?.nextAt;
