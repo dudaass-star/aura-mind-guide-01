@@ -1,6 +1,7 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
+import { waitForActiveServiceWorker } from "@/lib/push-service-worker";
 
 const appId = import.meta.env.VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_APP_ID;
 const vapidKey = import.meta.env.VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_VAPID_KEY;
@@ -47,7 +48,8 @@ export async function enablePushNotifications(): Promise<PushActivationResult> {
     }
     if (!(await isSupported())) return { status: "unsupported" };
     const query = new URLSearchParams(firebaseConfig).toString();
-    const serviceWorkerRegistration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`);
+    const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`);
+    const serviceWorkerRegistration = await waitForActiveServiceWorker(registration, () => navigator.serviceWorker.ready);
     const app = getApps()[0] ?? initializeApp(firebaseConfig);
     const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration });
     if (!token) return { status: "error" };
