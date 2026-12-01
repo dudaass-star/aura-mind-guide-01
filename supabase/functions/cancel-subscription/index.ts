@@ -1,3 +1,4 @@
+import { reactivationCoupon } from "../_shared/retention-prices.ts";
 import { validCancelRequest } from "./request.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -317,10 +318,7 @@ serve(async (req) => {
         priceId = Deno.env.get(envKey) || Deno.env.get("STRIPE_PRICE_ESSENCIAL_MONTHLY") || null;
         if (priceId && offeredTier === "discount_30") {
           const coupon = await stripe.coupons.create({
-            percent_off: 30,
-            duration: "repeating",
-            duration_in_months: 3,
-            name: "Reativação 30% off - 3 meses",
+            ...reactivationCoupon(retentionOffer),
             metadata: { phone: phoneClean, origin: "dunning_reactivation" },
           });
           discounts = [{ coupon: coupon.id }];

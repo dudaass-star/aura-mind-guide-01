@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3';
 import { readWinbackContext } from '../_shared/winback-context.ts';
 import { createRetentionOffer, findRetentionOfferByCode, recordRetentionOfferEvent } from '../_shared/retention-offers.ts';
 import { PIX_PLAN_PRICES } from '../_shared/pix-plan-prices.ts';
-import { offerValueCents, retentionBillingCycle } from '../_shared/retention-prices.ts';
+import { offerValueCents, retentionBillingCycle, reactivationDiscountDuration } from '../_shared/retention-prices.ts';
 const input = z.object({ action: z.enum(['current', 'stop']).default('current'), code: z.string().min(20).max(200).optional() }).strict();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 Deno.serve(async req => {
@@ -41,9 +41,9 @@ Deno.serve(async req => {
     if (offer && ['paid', 'applied', 'declined', 'failed'].includes(offer.status)) return json({ eligible: false });
     let code = parsed.data.code;
     if (!offer) {
-      const created = await createRetentionOffer(db, { profileUserId: userId, profileId: profile.id, phone: profile.phone, email: profile.email, gateway: profile.card_gateway, tier, plan: profile.plan, billingCycle: billing, amountCents: amount, origin: 'app_winback', channel: 'app', expiresInHours: 168 });
+      const created = await createRetentionOffer(db, { profileUserId: userId, profileId: profile.id, phone: profile.phone, email: profile.email, gateway: profile.card_gateway, tier, plan: profile.plan, billingCycle: billing, amountCents: amount, origin: 'app_winback', channel: 'app', metadata: tier === 'discount_30' ? { discount_duration: 'permanent' } : {}, expiresInHours: 168 });
       code = created.code;
     } else await recordRetentionOfferEvent(db, offer.id, 'opened', 'reactivation_page');
-    return json({ eligible: true, tier: offer?.tier || tier, amountCents: amount, billing: offer?.billing_cycle || billing, code, gateway: profile.card_gateway, plan: profile.plan });
+    return json({ eligible: true, tier: offer?.tier || tier, amountCents: amount, billing: offer?.billing_cycle || billing, code, discountDuration: offer ? reactivationDiscountDuration(offer) : 'permanent', gateway: profile.card_gateway, plan: profile.plan });
   } catch { return json({ error: 'Não conseguimos carregar sua opção de retorno. Tente novamente.' }, 500); }
 });

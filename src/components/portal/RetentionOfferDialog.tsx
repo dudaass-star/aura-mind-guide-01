@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabasePortal } from '@/integrations/supabase/portal-client';
 import { isNativeApp, openInExternalBrowser } from '@/lib/native-platform';
-type Offer = { eligible: boolean; tier: string; amountCents: number; billing: string; code: string; gateway: string; plan: string };
+type Offer = { eligible: boolean; tier: string; amountCents: number; billing: string; code: string; gateway: string; discountDuration?: string; plan: string };
 const money = (n: number) => (n / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export function ReactivationContent({ code, onActivated }: { code?: string; onActivated?: () => void }) {
   const navigate = useNavigate();
@@ -52,7 +52,7 @@ export function ReactivationContent({ code, onActivated }: { code?: string; onAc
       <div className="space-y-2 border-y border-border py-5">
         <h2 className="font-display text-xl">{offer.tier === 'lite' ? 'Plano Lite' : offer.tier === 'base' ? 'Plano Base' : `Plano ${offer.plan === 'direcao' ? 'Direção' : offer.plan === 'transformacao' ? 'Transformação' : 'Essencial'}`}</h2>
         <p className="font-display text-3xl text-primary">{money(offer.amountCents)}<span className="text-sm text-muted-foreground">{offer.billing === 'yearly' ? '/ano' : '/mês'}</span></p>
-        {offer.tier === 'discount_30' && <p className="text-sm text-muted-foreground">30% de desconto por 3 meses. Depois, seu plano volta ao valor normal.</p>}
+        {offer.tier === 'discount_30' && <p className="text-sm text-muted-foreground">{offer.discountDuration === 'permanent' ? '30% de desconto permanente nas renovações deste plano.' : '30% de desconto por 3 meses. Depois, seu plano volta ao valor normal.'}</p>}
         {offer.tier === 'lite' && <p className="text-sm text-muted-foreground">1 encontro por mês e 15 minutos de áudio da AURA, em um formato diferente do plano completo.</p>}
         {offer.tier === 'base' && <p className="text-sm text-muted-foreground">30 mensagens por mês, sem encontros e sem áudio da AURA.</p>}
         <p className="text-sm text-muted-foreground">Assinatura recorrente. O acesso volta após a confirmação do pagamento.</p>

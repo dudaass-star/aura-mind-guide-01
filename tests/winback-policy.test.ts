@@ -22,9 +22,9 @@ test('involuntário mantém valor integral D+3 e D+14; Lite só D+30', () => {
   expect(winbackTier('d14', 'involuntary', 'woovi')).toBe('full');
   expect(winbackTier('d30', 'involuntary', 'woovi')).toBe('lite');
 });
-test('voluntário recebe desconto temporário apenas no provedor que o suporta', () => {
+test('voluntário recebe desconto permanente no cartão e no PIX', () => {
   expect(winbackTier('d14', 'price', 'stripe')).toBe('discount_30');
-  expect(winbackTier('d14', 'price', 'woovi')).toBe('full');
+  expect(winbackTier('d14', 'price', 'woovi')).toBe('discount_30');
 });
 test('WhatsApp aguarda 48h e não duplica contato após abertura ou interação', () => {
   const sent = new Date(now - 48 * 3600000).toISOString();
@@ -32,4 +32,12 @@ test('WhatsApp aguarda 48h e não duplica contato após abertura ou interação'
   expect(canFallback(sent, true, null, now)).toBe(false);
   expect(canFallback(sent, false, new Date(now - 1000).toISOString(), now)).toBe(false);
   expect(canFallback(new Date(now - 47 * 3600000).toISOString(), false, null, now)).toBe(false);
+});
+
+test('tempo e retorno posterior recebem o mesmo desconto D+14 nos provedores disponíveis', () => {
+  for (const gateway of ['stripe', 'woovi']) {
+    expect(winbackTier('d14', 'time', gateway)).toBe('discount_30');
+    expect(winbackTier('d14', 'later', gateway)).toBe('discount_30');
+  }
+  expect(winbackTier('d14', 'price', 'asaas')).toBe('full');
 });

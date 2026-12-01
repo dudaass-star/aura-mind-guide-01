@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { canManageSubscription, retentionOffers } from "../src/lib/retention-flow";
 import { validCancelRequest } from "../supabase/functions/cancel-subscription/request";
-import { offerValueCents, retentionBillingCycle } from "../supabase/functions/_shared/retention-prices";
+import { offerValueCents, retentionBillingCycle, reactivationCoupon } from "../supabase/functions/_shared/retention-prices";
 
 test("custo: desconto, Lite e Base são ofertas distintas nessa ordem", () => {
   expect(retentionOffers("expensive", "stripe", true)).toEqual(["discount_30", "lite", "base"]);
@@ -39,4 +39,18 @@ test("Lite e Base são mensais mesmo para quem vinha do anual", () => {
   expect(retentionBillingCycle("lite", "yearly")).toBe("monthly");
   expect(retentionBillingCycle("base", "yearly")).toBe("monthly");
   expect(retentionBillingCycle(null, "yearly")).toBe("yearly");
+});
+test("desconto de recuperação reduz 29,90 para 20,93, não para preço de outro plano", () => {
+  expect(offerValueCents("discount_30", 2990)).toBe(2093);
+  expect(offerValueCents("discount_30", 4990)).toBe(3493);
+});
+test("novas ofertas permanentes no cartão não têm limite de três meses", () => {
+  const coupon = reactivationCoupon({ metadata: { discount_duration: "permanent" } });
+  expect(coupon.percent_off).toBe(30);
+  expect(coupon.duration).toBe("forever");
+  expect(coupon).not.toHaveProperty("duration_in_months");
+});
+test("ofertas antigas não mudam de duração silenciosamente", () => {
+  expect(reactivationCoupon({ metadata: {} }).duration).toBe("repeating");
+  expect(reactivationCoupon({ metadata: {} })).toHaveProperty("duration_in_months", 3);
 });

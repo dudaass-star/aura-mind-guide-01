@@ -1,5 +1,5 @@
 import { readWinbackContext } from "./winback-context.ts";
-import { winbackCopy, weeklyCopy } from "./winback-policy.ts";
+import { winbackPush, winbackTier, weeklyCopy } from "./winback-policy.ts";
 import { sendPushToUser } from "./push-notifications.ts";
 import { sendProactive } from "./whatsapp-provider.ts";
 import type { TemplateCategory } from "./whatsapp-official.ts";
@@ -239,9 +239,11 @@ export async function routeNotification(supabase: any, request: NotificationRequ
   const mayNotifyNow = !silentHours || request.priority === "high";
   // Lembretes de sessão de alta prioridade preservam a entrega no horário agendado.
   if (mayNotifyNow) {
-    const safeCopy = context ? { title: "Olá Aura", body: request.type === "winback_weekly"
-      ? weeklyCopy[Math.floor((Date.now() - (context.end || Date.now())) / (7 * 86400000)) % weeklyCopy.length]
-      : winbackCopy(context.stage, context.segment, context.tier) } : SAFE_PUSH_COPY[request.type](request.firstName);
+    const stage = request.type === "winback_d3" ? "d3" : request.type === "winback_d14" ? "d14" : "d30";
+    const safeCopy = context ? request.type === "winback_weekly"
+      ? { title: context.profile.name?.trim().split(/\s+/)[0] ? `${context.profile.name.trim().split(/\s+/)[0]}, um convite para você` : "Um convite para você", body: weeklyCopy[Math.floor((Date.now() - (context.end || Date.now())) / (7 * 86400000)) % weeklyCopy.length] }
+      : winbackPush(stage, context.segment, winbackTier(stage, context.segment, context.profile.card_gateway || ''), context.profile.name || '')
+      : SAFE_PUSH_COPY[request.type](request.firstName);
     const push = await sendPushToUser(supabase, request.userId, {
       title: safeCopy.title,
       body: safeCopy.body,

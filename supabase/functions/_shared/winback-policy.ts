@@ -29,8 +29,8 @@ export function winbackSegment(reason: string | null, paymentFailed: boolean): W
 export function winbackTier(stage: WinbackStage, segment: WinbackSegment, gateway: string): WinbackTier {
   if (segment === 'excluded') return 'full';
   if (stage === 'd30') return 'lite';
-  // O PIX não restaura automaticamente o valor depois de três meses.
-  if (stage === 'd14' && ['price', 'time', 'later'].includes(segment) && gateway === 'stripe') return 'discount_30';
+  // O desconto de recuperação é permanente nos provedores com reativação implementada.
+  if (stage === 'd14' && ['price', 'time', 'later'].includes(segment) && ['stripe', 'woovi'].includes(gateway)) return 'discount_30';
   return 'full';
 }
 export function canFallback(sentAt: string, opened: boolean, interactedAt: string | null, now = Date.now()) {
@@ -44,26 +44,43 @@ export const weeklyCopy = [
   'Suas escolhas também merecem um momento de atenção.',
   'Um convite para cuidar de você, no seu ritmo.',
 ];
-export function winbackCopy(stage: WinbackStage, segment: WinbackSegment, tier: WinbackTier) {
-  if (tier === 'lite') return 'Retome com o Plano Lite por R$ 19,90/mês.';
-  if (tier === 'discount_30') return 'Retome seu plano com 30% de desconto por 3 meses.';
-  if (segment === 'involuntary') return stage === 'd3'
-    ? 'Seu acesso terminou. Seu espaço na AURA continua aqui.'
-    : 'Quer continuar suas conversas com a AURA?';
-  if (segment === 'time') return 'No meio da rotina, também pode haver espaço para você.';
-  return 'Seu espaço na AURA continua aberto para você voltar.';
+export function winbackPush(stage: WinbackStage, segment: WinbackSegment, tier: WinbackTier, name = '') {
+  const first = name.trim().split(/\s+/)[0];
+  const title = (named: string, anonymous: string) => first ? `${first}, ${named}` : anonymous;
+  if (tier === 'lite') return {
+    title: title('quer voltar no seu ritmo?', 'Quer voltar no seu ritmo?'),
+    body: 'O Plano Lite está disponível para você por R$ 19,90/mês. Toque para ver o que inclui.',
+  };
+  if (tier === 'discount_30') return {
+    title: title('um convite especial', 'Um convite especial para você'),
+    body: 'Liberamos seu plano com 30% de desconto permanente. Toque para conferir.',
+  };
+  if (segment === 'involuntary') return {
+    title: title('sua renovação não foi concluída', 'Sua renovação não foi concluída'),
+    body: 'Toque para conferir e reativar seu plano para continuar suas conversas.',
+  };
+  return {
+    title: title('um convite para cuidar de você', 'Um convite para cuidar de você'),
+    body: segment === 'time' ? 'Entre tantos compromissos, seu cuidado também importa. Toque para conhecer suas opções de retorno.' : 'Seu espaço na Olá Aura continua aqui. Toque para conferir suas opções de retorno.',
+  };
 }
-export function winbackMessage(stage: WinbackStage, segment: WinbackSegment, tier: WinbackTier, name: string, link: string) {
+export function winbackCopy(stage: WinbackStage, segment: WinbackSegment, tier: WinbackTier) {
+  return winbackPush(stage, segment, tier).body;
+}
+export function winbackMessage(stage: WinbackStage, segment: WinbackSegment, tier: WinbackTier, name: string, link: string, amountCents?: number, fullCents?: number) {
   const first = name.trim().split(/\s+/)[0];
   const hi = first ? `Oi, ${first}! 💜` : 'Oi! 💜';
-  const context = segment === 'involuntary'
-    ? 'Sua assinatura foi encerrada depois que a renovação não foi concluída. Se quiser continuar com a AURA, você pode retomar seu acesso por aqui.'
+  const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  let context = segment === 'involuntary'
+    ? 'A renovação da sua assinatura da Olá Aura não foi concluída e o seu acesso foi encerrado. Se quiser continuar suas conversas e encontros com a AURA, você pode reativar seu plano por aqui:'
     : segment === 'time'
-      ? 'Entre tantos compromissos, ter um espaço para entender o que você sente e o que quer para sua vida também importa. A AURA continua aqui para ajudar você nesse cuidado, sem transformar isso em mais uma obrigação.'
-      : segment === 'price'
-        ? 'Você comentou que o valor não estava funcionando para você. Se quiser voltar, deixamos uma opção para você conferir com calma.'
-        : 'Se quiser voltar a conversar e olhar com mais clareza para suas escolhas, seu espaço na AURA continua aqui.';
-  const offer = tier === 'discount_30' ? '\n\nSeu plano está disponível com 30% de desconto por 3 meses. Depois, volta ao valor normal.'
-    : tier === 'lite' ? '\n\nO Plano Lite custa R$ 19,90/mês e inclui 1 encontro por mês e 15 minutos de áudio da AURA. É um formato diferente do plano completo.' : '';
-  return `${hi}\n\n${context}${offer}\n\nConfira as condições para retomar:\n${link}\n\nSe preferir não receber estes convites, responda “parar”.`;
+      ? 'Entre tantos compromissos, ter um espaço para entender o que você sente e o que quer para sua vida também importa. A AURA continua aqui para ajudar você nesse cuidado, sem transformar isso em mais uma obrigação. Confira suas opções para voltar:'
+      : 'Se quiser voltar a conversar e olhar com mais clareza para suas escolhas, seu espaço na Olá Aura continua aqui. Confira suas opções de retorno:';
+  if (tier === 'discount_30') {
+    const price = amountCents != null && fullCents != null ? ` De ${money(fullCents)} por ${money(amountCents)} a cada ciclo.` : '';
+    context = `Queremos que você continue cuidando de você. Liberamos seu plano na Olá Aura com 30% de desconto permanente.${price} Você pode conferir os detalhes e reativar por aqui:`;
+  } else if (tier === 'lite') {
+    context = 'Se você quer voltar para a Olá Aura com um valor menor, o Plano Lite está disponível por R$ 19,90 por mês. Inclui 1 encontro mensal e 15 minutos de áudio da AURA, em um formato diferente do plano completo. Confira o que está incluído e reative quando quiser:';
+  }
+  return `${hi}\n\n${context}\n${link}\n\nSe preferir não receber estes convites, responda “parar”.`;
 }
