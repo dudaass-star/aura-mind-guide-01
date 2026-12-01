@@ -355,3 +355,4 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Conta isolada real: oferta Lite R$19,90 e desconto R$20,93, link sem login, checkout hospedado e opt-out conferidos sem interceptações. Cupom no provedor confirmado 30% forever; nenhuma compra concluída.
 - [ ] Revisar identidade antiga do checkout hospedado e conversão automática por localização; nomes e descrições Lite/Base corrigidos, demais configurações não alteradas nesta tarefa.
 - [ ] Validar PIX e confirmação de acesso após pagamento: exige cadastro bancário legítimo de teste e pagamento controlado; não reutilizar CPF ou mandato de cliente.
+- [ ] Testar ponta a ponta, sem mockups, o recebimento real de push de recuperação, clique, destino, todas as telas e ações de reativação com conta cancelada isolada; registrar capturas e separar limites de aparelho físico e cobrança real.
