@@ -1,19 +1,19 @@
 /* Superfície clara exclusiva das páginas de retorno; não altera o App. */
 .reactivation-page {
-  --background: 150 16% 97%;
+  --background: 0 0% 100%;
   --foreground: 222 38% 16%;
   --card: 0 0% 100%;
   --card-foreground: 222 38% 16%;
-  --primary: 153 13% 31%;
+  --primary: 140 32% 40%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 150 24% 93%;
-  --secondary-foreground: 153 22% 24%;
-  --muted: 150 16% 95%;
-  --muted-foreground: 222 12% 42%;
-  --accent: 265 35% 94%;
+  --secondary: 145 32% 94%;
+  --secondary-foreground: 222 38% 16%;
+  --muted: 145 32% 94%;
+  --muted-foreground: 222 22% 38%;
+  --accent: 265 55% 95%;
   --accent-foreground: 222 38% 16%;
-  --border: 153 12% 84%;
-  --ring: 153 13% 31%;
+  --border: 153 16% 76%;
+  --ring: 140 32% 40%;
   --destructive: 0 65% 42%;
   --return-shadow: 0 12px 32px -24px hsl(222 38% 16% / .22);
   font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif;
@@ -34,6 +34,6 @@
   box-shadow: var(--return-shadow);
 }
 .reactivation-page .return-cta { min-height: 54px; font-size: 16px; font-weight: 800; border-radius: 8px; }
-.reactivation-page .return-cta:hover { background: hsl(153 16% 26%); }
+.reactivation-page .return-cta:hover { background: hsl(140 36% 34%); }
 .reactivation-page .return-logo { width: 156px; height: auto; }
 .reactivation-page .return-qr { background: hsl(var(--card)); }
