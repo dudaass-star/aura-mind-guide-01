@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "240395482648",
+    "project_id": "ola-aura",
+    "storage_bucket": "ola-aura.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:240395482648:android:53b3c378dd3e8314dbf56d",
+        "android_client_info": {
+          "package_name": "br.com.olaaura.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVMM8Tc9lev7SdXhLM_5zzTmVHl9jexA0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

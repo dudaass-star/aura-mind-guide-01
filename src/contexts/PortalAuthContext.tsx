@@ -3,6 +3,8 @@ import { supabasePortal } from "@/integrations/supabase/portal-client";
 import { migrateDefaultSessionToPortal } from "./portalSessionBridge";
 import type { Session, User } from "@supabase/supabase-js";
 import { claimMovementReferral } from "@/lib/movement";
+import { isNativeApp } from "@/lib/native-platform";
+import { disablePushNotifications } from "@/lib/push-notifications";
 
 const LINK_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -124,6 +126,10 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = async () => {
+    // Desvincula o aparelho antes de apagar a sessão autenticada.
+    if (isNativeApp() && localStorage.getItem("aura-push-enabled") === "true") {
+      await disablePushNotifications();
+    }
     // scope: "local" garante limpeza imediata do storage do portal,
     // sem depender da resposta do servidor (evita ficar travado se o
     // token já estiver inválido).

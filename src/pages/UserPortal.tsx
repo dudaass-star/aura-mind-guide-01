@@ -20,7 +20,8 @@ import { DegustacaoScheduleNextDialog } from "@/components/portal/DegustacaoSche
 import { DegustacaoWelcomeDialog } from "@/components/portal/DegustacaoWelcomeDialog";
 import { DegustacaoPushGateDialog } from "@/components/portal/DegustacaoPushGateDialog";
 import { DEGUSTACAO_EVENT, DEGUSTACAO_START_EVENT, isPushReady, openDegustacaoPlans, type DegustacaoReason } from "@/lib/degustacao";
-import { rememberPushAttribution, reportPushPresence } from "@/lib/push-notifications";
+import { rememberPushAttribution, reportPushPresence, restoreNativePush } from "@/lib/push-notifications";
+import { App as CapApp } from "@capacitor/app";
 import { readPortalCache, writePortalCache } from "@/lib/portal-cache";
 import { isAppStandalone } from "@/components/portal/InstallAppMenuItem";
 import { isNativeApp, openInExternalBrowser } from "@/lib/native-platform";
@@ -101,6 +102,15 @@ const UserPortal = () => {
   const [degustacaoWelcomeOpen, setDegustacaoWelcomeOpen] = useState(() => searchParams.get("onboarding") === "degustacao");
 
   const userId = session?.user?.id;
+  useEffect(() => {
+    if (!userId || linkStatus !== "linked" || !isNativeApp()) return;
+    void restoreNativePush().catch(() => console.warn("Falha ao renovar notificações do aparelho"));
+    const listener = CapApp.addListener("appStateChange", ({ isActive }) => {
+      reportPushPresence(isActive);
+      if (isActive) void restoreNativePush().catch(() => console.warn("Falha ao renovar notificações do aparelho"));
+    });
+    return () => { void listener.then((handle) => handle.remove()); };
+  }, [userId, linkStatus]);
   const profileCache = useMemo(
     () => userId ? readPortalCache<any>(`aura-portal-profile:${userId}`, 7 * 24 * 60 * 60 * 1000) : null,
     [userId],

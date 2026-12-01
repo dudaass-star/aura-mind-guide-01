@@ -1,4 +1,5 @@
 import { supabasePortal } from "@/integrations/supabase/portal-client";
+import { getPushPermission } from "@/lib/push-notifications";
 
 // Degustação gratuita: 1 sessão cortesia + 1 oração + 1 meditação, sem plano.
 export type DegustacaoReason = "session_end" | "session_soon" | "session" | "chat" | "prayer" | "meditation" | "manual" | "reactivate";
@@ -14,8 +15,7 @@ export const DEGUSTACAO_START_EVENT = "aura:degustacao-start-request";
 /** Avisos do aparelho ativos e registrados. */
 export function isPushReady() {
   return typeof window !== "undefined"
-    && "Notification" in window
-    && Notification.permission === "granted"
+    && getPushPermission() === "granted"
     && localStorage.getItem("aura-push-enabled") === "true";
 }
 

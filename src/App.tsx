@@ -1,4 +1,5 @@
 import { NativeBackButton } from "@/components/NativeBackButton";
+import { NativePushBridge } from "@/components/NativePushBridge";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -113,6 +114,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <NativeBackButton />
+          <NativePushBridge />
           <ScrollToTop />
           <GA4RouteTracker />
           <MetaRouteTracker />

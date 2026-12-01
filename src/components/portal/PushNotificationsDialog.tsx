@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, ExternalLink, Loader2, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { disablePushNotifications, enablePushNotifications, getPushPermission, isIosPushInstallRequired, type PushActivationResult } from "@/lib/push-notifications";
+import { disablePushNotifications, enablePushNotifications, getPushPermission, isIosPushInstallRequired, refreshNativePushPermission, type PushActivationResult } from "@/lib/push-notifications";
+import { isNativeApp } from "@/lib/native-platform";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 
 type Props = {
@@ -23,12 +24,14 @@ const messages: Record<Exclude<PushActivationResult["status"], "registered">, st
 export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PushActivationResult | null>(null);
+  const [, refresh] = useState(0);
   const permission = typeof window === "undefined" ? "unsupported" : getPushPermission();
   const enabled = permission === "granted" && localStorage.getItem("aura-push-enabled") === "true";
 
   useEffect(() => {
     if (open) {
       setResult(null);
+      void refreshNativePushPermission().then(() => refresh((value) => value + 1)).catch(() => {});
       void supabasePortal.functions.invoke("register-push-device", { body: { action: "event", eventType: "invite_shown" } });
     }
   }, [open]);
@@ -47,9 +50,11 @@ export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }:
 
   const disable = async () => {
     setLoading(true);
-    await disablePushNotifications();
-    setLoading(false);
-    onOpenChange(false);
+    try {
+      await disablePushNotifications();
+      onOpenChange(false);
+    } catch { setResult({ status: "error" }); }
+    finally { setLoading(false); }
   };
 
   const status = result?.status;
@@ -73,7 +78,7 @@ export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }:
 
         {status && status !== "registered" && (
           <div className="rounded-lg border border-border bg-secondary/60 p-3 text-sm leading-relaxed text-foreground" role="status">
-            {messages[status]}
+            {status === "denied" && isNativeApp() ? "A permissão está bloqueada. Nas configurações do celular, abra Olá Aura e permita notificações." : messages[status]}
           </div>
         )}
         {status === "registered" && (

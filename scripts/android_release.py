@@ -3,6 +3,25 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+
+
+def prepare_firebase(root: Path):
+    """Copia só a configuração pública; o modelo Capacitor já aplica o plugin Google."""
+    source = root / 'native/android/google-services.json'
+    data = json.loads(source.read_text())
+    if 'private_key' in data or data.get('configuration_version') != '1':
+        raise ValueError('Configuração pública Firebase inválida.')
+    packages = [c.get('client_info', {}).get('android_client_info', {}).get('package_name')
+                for c in data.get('client', [])]
+    if 'br.com.olaaura.app' not in packages:
+        raise ValueError('Pacote Firebase diferente da identidade aprovada.')
+    app = root / 'android/app'
+    if "com.google.gms.google-services" not in (app / 'build.gradle').read_text():
+        raise ValueError('Modelo Android sem plugin Google Services.')
+    if "com.google.gms:google-services:" not in (root / 'android/build.gradle').read_text():
+        raise ValueError('Modelo Android sem dependência Google Services.')
+    shutil.copyfile(source, app / 'google-services.json')
 
 
 def version_values(code: str, name: str):
@@ -20,6 +39,7 @@ def prepare(root: Path, code: str, name: str):
     config = json.loads((assets / 'capacitor.config.json').read_text())
     if config.get('appId') != 'br.com.olaaura.app' or config.get('server', {}).get('url'):
         raise ValueError('Identidade aprovada e arquivos locais obrigatórios; nunca a prévia.')
+    prepare_firebase(root)
     gradle = app / 'build.gradle'
     text, matches = re.subn(r'versionCode \d+', f'versionCode {code}', gradle.read_text())
     if matches != 1:
@@ -44,6 +64,7 @@ android {
     manifest = app / 'src/main/AndroidManifest.xml'
     text = manifest.read_text().replace('android:allowBackup="true"', 'android:allowBackup="false"')
     text = text.replace('<application', '<application android:usesCleartextTraffic="false"', 1)
+    text = text.replace('</application>', '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="aura" />\n</application>')
     text = text.replace('</manifest>', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n</manifest>')
     manifest.write_text(text)
     index = assets / 'public/index.html'

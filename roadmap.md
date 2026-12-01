@@ -357,3 +357,8 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [ ] Validar PIX e confirmação de acesso após pagamento: exige cadastro bancário legítimo de teste e pagamento controlado; não reutilizar CPF ou mandato de cliente.
 - [ ] Testar ponta a ponta, sem mockups, o recebimento real de push de recuperação, clique, destino, todas as telas e ações de reativação com conta cancelada isolada; telas D+14, planos, checkout e link sem login verificados com capturas. Recebimento/clique de push e PIX continuam pendentes: os navegadores do sandbox recusam a inscrição real e não foi usado CPF/mandato pessoal; nenhum pagamento concluído.
 - [x] Corrigir a ativação do Web Push para aguardar o service worker ativo e declarar o remetente Firebase no manifesto; três testes passaram. A recusa posterior do navegador do sandbox impede comprovar entrega real nesta rodada.
+
+## Integração das notificações Android
+- [x] Integrar configuração pública Firebase e plugin nativo: permissão por toque, registro autenticado, renovação na reabertura, presença e desvinculação ao sair; preservar Web Push e abrir ofertas fora do App.
+- [x] Validar pacote Firebase e plugin Google Services na preparação do Android, com testes de registro, falhas e destinos.
+- [ ] Compilar primeiro AAB assinado e verificar recebimento/toque no Android real: dependem da assinatura configurada no GitHub e ambiente Android; não comprovados no navegador.
