@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Redesenhar a composição: conversa no início, superfície contínua, hierarquia editorial e planos amplos; 320px, 393px e desktop sem transbordamento, exemplos/alternância anual/destino de contratação verificados. Três testes passaram e build OK. Imagens gerenciadas conferidas com respostas reais do domínio oficial; V5 e preços preservados, sem publicação.
 - [x] Criar /v6 clara com tipografia chumbo, sálvia e demonstração da conversa; /v5 e contratação preservadas.
 - [x] Conferir navegação móvel, seleção da conversa, mensal/anual, plano/ciclo no checkout, vídeo/som/pausa e dúvidas; 320px, 393px, 536px e desktop sem transbordamento. Seis testes de preços passaram, build OK; mídia gerenciada validada com arquivos reais do domínio oficial porque localhost não serve essa mídia. Sem cobrança ou publicação.
 

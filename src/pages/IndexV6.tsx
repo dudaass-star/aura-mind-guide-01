@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowDown, ArrowRight, Check, Menu, X, MessageCircle, CalendarHeart, Heart, Volume2, VolumeX, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, MessageCircle, CalendarHeart, Heart, Volume2, VolumeX, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -35,7 +35,7 @@ function Cta({ source, label = `Começar por R$ ${entry.today}`, className = '' 
 
 function Header() {
   const [open, setOpen] = useState(false);
-  return <header className="sticky top-0 z-40 bg-background border-b border-border/50">
+  return <header className="sticky top-0 z-40 bg-background v6-header">
     <div className="v6-wrap flex h-20 items-center justify-between gap-3">
       <a href="#inicio" aria-label="Olá Aura — início"><img src={logo} alt="Olá Aura" className="w-36 h-auto" /></a>
       <nav aria-label="Principal" className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">{links.map(l => <a key={l.href} href={l.href} className="hover:text-foreground">{l.label}</a>)}</nav>
@@ -52,20 +52,15 @@ function Header() {
 function Conversation() {
   const [index, setIndex] = useState(0);
   const example = examples[index];
-  return <section id="conversa" className="v6-conversation-band v6-section">
-    <div className="v6-wrap">
-      <div className="text-center max-w-2xl mx-auto"><p className="v6-kicker">Uma conversa pode abrir outra perspectiva.</p><h2>Não fica só no desabafo.</h2><p className="v6-lede mt-4">A AURA escuta, faz perguntas e ajuda você a enxergar o que pode estar passando despercebido.</p></div>
-      <div role="group" aria-label="Escolha um exemplo de conversa" className="flex flex-wrap justify-center gap-2 mt-8">{examples.map((e, i) => <Button key={e.label} variant={i === index ? 'default' : 'outline'} className="rounded-full h-auto min-h-10 whitespace-normal text-sm px-4 py-2" aria-pressed={i === index} onClick={() => setIndex(i)}>{e.label}</Button>)}</div>
-      <div className="max-w-2xl mx-auto mt-10">
-        <div className="flex items-center gap-3 mb-7"><img src={portrait.url} alt="AURA" className="v6-portrait" /><div><p className="font-semibold">AURA</p><p className="text-sm text-muted-foreground">Presença, clareza e direção.</p></div></div>
-        <div key={index} className="v6-response min-h-[270px] sm:min-h-[230px]" aria-live="polite">
-          <p className="v6-user-bubble ml-auto max-w-[85%] px-5 py-4 text-base leading-relaxed">{example.user}</p>
-          <p className="mt-6 max-w-[92%] text-lg sm:text-xl leading-relaxed">{example.reply}</p>
-        </div>
-        <p className="text-xs text-muted-foreground mt-5">Diálogo ilustrativo. Cada conversa segue a sua história.</p>
-      </div>
+  return <div id="conversa" className="v6-stage">
+    <div className="v6-stage-top"><img src={portrait.url} alt="AURA" className="v6-portrait" /><div><p className="font-medium">Uma conversa com a AURA.</p><p className="text-sm text-muted-foreground">Outro olhar sobre o que você vive.</p></div><MessageCircle className="v6-stage-icon" aria-hidden="true" /></div>
+    <div role="group" aria-label="Escolha um exemplo de conversa" className="v6-examples">{examples.map((e, i) => <Button key={e.label} variant="ghost" className="v6-example" aria-pressed={i === index} onClick={() => setIndex(i)}>{e.label}<ArrowRight className="h-4 w-4 shrink-0" /></Button>)}</div>
+    <div key={index} className="v6-response" aria-live="polite">
+      <p className="v6-user-bubble">{example.user}</p>
+      <div className="v6-answer"><span className="v6-speaker">AURA</span><p>{example.reply}</p></div>
     </div>
-  </section>;
+    <div className="v6-stage-bottom"><p>Diálogo ilustrativo. Cada conversa segue a sua história.</p><Cta source="hero" label="Começar minha conversa" /></div>
+  </div>;
 }
 
 function AppFilm() {
@@ -89,11 +84,11 @@ function AppFilm() {
 function Pricing() {
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
   const plans: { id: PlanId; sessions: number; rhythm: string }[] = [{ id: 'essencial', sessions: 2, rhythm: 'Um encontro a cada duas semanas' }, { id: 'direcao', sessions: 4, rhythm: 'Um encontro por semana' }, { id: 'transformacao', sessions: 8, rhythm: 'Dois encontros por semana' }];
-  return <section id="planos" className="v6-section bg-secondary"><div className="v6-wrap">
+  return <section id="planos" className="v6-section"><div className="v6-wrap">
     <div className="max-w-2xl mx-auto text-center"><p className="v6-kicker">Cuidado que cabe na sua vida.</p><h2>Escolha o seu ritmo.</h2><p className="v6-lede mt-5">Conversas, encontros guiados, orações e meditações. A diferença é a frequência dos encontros.</p></div>
-    <div role="group" aria-label="Ciclo de assinatura" className="flex justify-center gap-2 mt-8">{(['monthly', 'yearly'] as const).map(c => <Button key={c} variant={c === cycle ? 'default' : 'outline'} aria-pressed={c === cycle} className="rounded-full" onClick={() => setCycle(c)}>{c === 'monthly' ? 'Mensal' : 'Anual · mais economia'}</Button>)}</div>
-    <div className="grid md:grid-cols-3 gap-5 mt-10">{plans.map(p => { const amount = PLAN_MONTHLY_EQUIVALENT[p.id][cycle]; const offer = offerForCheckout(p.id, cycle); return <article key={p.id} className={`bg-card rounded-lg border p-6 md:p-7 flex flex-col ${p.id === 'direcao' ? 'border-primary' : 'border-border'}`}>
-      <p className="text-sm text-primary mb-3">{p.id === 'direcao' ? 'Para acompanhar de perto' : p.id === 'essencial' ? 'Para começar' : 'Para aprofundar'}</p><h3 className="text-2xl">{PLAN_LABELS[p.id]}</h3>
+    <div role="group" aria-label="Ciclo de assinatura" className="v6-cycle">{(['monthly', 'yearly'] as const).map(c => <Button key={c} variant={c === cycle ? 'default' : 'outline'} aria-pressed={c === cycle} className="rounded-full" onClick={() => setCycle(c)}>{c === 'monthly' ? 'Mensal' : 'Anual · mais economia'}</Button>)}</div>
+    <div className="grid md:grid-cols-3 gap-5 mt-10">{plans.map(p => { const amount = PLAN_MONTHLY_EQUIVALENT[p.id][cycle]; const offer = offerForCheckout(p.id, cycle); return <article key={p.id} className={`v6-plan flex flex-col ${p.id === 'direcao' ? 'v6-plan-featured' : ''}`}>
+      <p className="v6-plan-label">{p.id === 'direcao' ? 'Para acompanhar de perto' : p.id === 'essencial' ? 'Para começar' : 'Para aprofundar'}</p><h3 className="text-2xl">{PLAN_LABELS[p.id]}</h3>
       <p className="mt-6"><span className="text-4xl font-medium">{fmtBRL(amount)}</span><span className="text-muted-foreground"> /mês</span></p>
       <p className="text-sm text-muted-foreground mt-2 min-h-10">{cycle === 'yearly' ? `${fmtBRL(annualPlanSavings(p.id).total)} cobrado anualmente` : `Primeiros 7 dias por R$ ${offer.today}`}</p>
       <ul className="space-y-3 mt-6 mb-8 flex-1">{[`${p.sessions} encontros guiados por mês (45 min)`, p.rhythm, 'Conversas por texto e áudio, 24h', 'Orações e meditações guiadas', 'Memória e resumos do seu percurso'].map(f => <li key={f} className="flex gap-2 text-sm leading-relaxed"><Check className="w-4 h-4 text-primary shrink-0 mt-1" />{f}</li>)}</ul>
@@ -132,26 +127,22 @@ export default function IndexV6() {
     <div className="theme-v6 min-h-screen antialiased pb-20 md:pb-0">
       <Header />
       <main>
-        <section id="inicio" className="pt-12 pb-12 md:pt-16 md:pb-14 text-center"><div className="v6-wrap">
-          <p className="v6-kicker">Seu espaço de cuidado e descoberta.</p><h1>Olá Aura.</h1>
-          <p className="text-2xl md:text-4xl leading-tight mt-6 font-medium">Entenda o que sente.<br className="sm:hidden" /> Mude sua vida.</p>
-          <p className="v6-lede max-w-xl mx-auto mt-5">Conversas que vão além do desabafo, encontros guiados e momentos para cuidar de você. Tudo em um só lugar.</p>
-          <div className="mt-7"><Cta source="hero" /></div>
-          <p className="mt-3 text-xs text-muted-foreground">7 dias no Essencial · depois R$ {entry.renewal}/mês · cancele quando quiser</p>
-          <a href="#conversa" className="inline-flex items-center gap-2 mt-7 text-sm text-muted-foreground">Conheça a conversa<ArrowDown className="w-4 h-4" /></a>
+        <section id="inicio" className="v6-hero"><div className="v6-wrap">
+          <h1>Entenda o que sente.<br /><span>Mude sua vida.</span></h1>
+          <p className="v6-hero-lede">Conversas que aprofundam. Encontros que abrem perspectivas.<br className="hidden md:block" /> Um espaço para você, com a Olá Aura.</p>
+          <Conversation />
+          <p className="v6-hero-terms">7 dias no Essencial por R$ {entry.today} · depois R$ {entry.renewal}/mês · cancele quando quiser</p>
         </div></section>
-        <Conversation />
-        <section className="border-b border-border"><div className="v6-wrap grid grid-cols-2 md:grid-cols-4 gap-6 py-10">{[['4,6★', 'nota média dos encontros'], ['91%', 'avaliam com 4 ou 5 estrelas'], ['45 min', 'para aprofundar um tema'], ['24h', 'para conversar no seu ritmo']].map(([value, label]) => <div key={value} className="text-center"><p className="text-3xl font-medium">{value}</p><p className="text-sm text-muted-foreground mt-2">{label}</p></div>)}</div></section>
-        <section id="como-funciona" className="v6-section"><div className="v6-wrap"><div className="max-w-2xl"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Traga o que acontece.<br />Descubra o que significa.</h2></div><div className="grid md:grid-cols-3 gap-8 mt-12">{[['01', 'Você conta.', 'Uma decisão, uma relação, um pensamento que se repete. Comece pelo que importa para você hoje.'], ['02', 'A AURA conecta.', 'Ela faz perguntas, percebe relações entre acontecimentos e oferece hipóteses para vocês explorarem.'], ['03', 'Você encontra direção.', 'A conversa abre possibilidades. Nos encontros, você aprofunda e leva um resumo para reler.']].map(([n, title, text]) => <div key={n} className="border-t border-border pt-5"><p className="text-sm text-primary">{n}</p><h3 className="text-2xl mt-4">{title}</h3><p className="v6-lede mt-3">{text}</p></div>)}</div></div></section>
+        <section className="v6-trust"><div className="v6-wrap">{[['4,6★', 'nota média dos encontros'], ['91%', 'avaliam com 4 ou 5 estrelas'], ['45 min', 'para aprofundar um tema'], ['24h', 'para conversar no seu ritmo']].map(([value, label]) => <div key={value}><p className="v6-trust-value">{value}</p><p className="text-sm text-muted-foreground mt-2">{label}</p></div>)}</div></section>
         <AppFilm />
-        <section id="encontros" className="v6-section bg-accent"><div className="v6-wrap grid md:grid-cols-2 gap-12 items-center"><div><p className="v6-kicker">Encontros guiados.</p><h2>45 minutos.<br />Um novo olhar.</h2><p className="v6-lede mt-6">Não fica só no que aconteceu. Vai para o que aquilo significa para você — e quais caminhos existem dali para frente.</p><p className="v6-lede mt-4">A AURA conduz com método. Ao final, o resumo fica no seu App para você voltar ao que fez sentido.</p><a href="#planos" className="inline-flex items-center gap-2 text-primary mt-6 font-medium">Encontre seu ritmo<ArrowRight className="h-4 w-4" /></a></div><SessionSummarySlides /></div></section>
-        <section id="oracoes" className="v6-section"><div className="v6-wrap"><div className="max-w-2xl mb-10"><p className="v6-kicker">Na voz da AURA.</p><h2>Para começar o dia.<br />Ou encontrar descanso.</h2><p className="v6-lede mt-5">Orações e meditações guiadas, com palavras que acompanham o áudio na tela.</p></div><div className="grid md:grid-cols-2 gap-5">{artworks.map(p => <div key={p.id} className="v6-artwork rounded-lg"><img src={p.image} alt={p.imageAlt} loading="lazy" /><div className="v6-artwork-copy"><p className="text-sm mb-2">{p.moment}</p><h3 className="text-3xl">{p.title}</h3></div></div>)}</div><div className="mt-8 text-center"><Cta source="demo" label="Conhecer a Olá Aura" /></div></div></section>
-        <section className="v6-section border-t border-border"><div className="v6-wrap grid md:grid-cols-2 gap-10 items-center"><img src={movement} alt="Pessoas reunidas pelo Movimento Olá Aura" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-lg" /><div><p className="v6-kicker">Movimento Olá Aura.</p><h2>Cuidar de si.<br />Fazer parte de algo maior.</h2><p className="v6-lede mt-5">Uma comunidade que acredita que apoio, compreensão e direção precisam chegar a mais gente.</p><Button asChild variant="outline" className="rounded-full mt-6"><Link to="/movimento">Conhecer o Movimento<ArrowRight /></Link></Button></div></div></section>
+        <section id="encontros" className="v6-section"><div className="v6-wrap grid md:grid-cols-2 gap-12 items-center"><div><p className="v6-kicker">Encontros guiados.</p><h2>45 minutos.<br />Um novo olhar.</h2><p className="v6-lede mt-6">Não fica só no que aconteceu. Vai para o que aquilo significa para você — e quais caminhos existem dali para frente.</p><p className="v6-lede mt-4">A AURA conduz com método. Ao final, o resumo fica no seu App para você voltar ao que fez sentido.</p><a href="#planos" className="inline-flex items-center gap-2 text-primary mt-6 font-medium">Encontre seu ritmo<ArrowRight className="h-4 w-4" /></a></div><div className="v6-summary"><SessionSummarySlides /></div></div></section>
+        <section id="oracoes" className="v6-section"><div className="v6-wrap"><div className="max-w-2xl mb-10"><p className="v6-kicker">Na voz da AURA.</p><h2>Para começar o dia.<br />Ou encontrar descanso.</h2><p className="v6-lede mt-5">Orações e meditações guiadas, com palavras que acompanham o áudio na tela.</p></div><div className="grid md:grid-cols-2 gap-5">{artworks.map(p => <div key={p.id} className="v6-artwork"><img src={p.image} alt={p.imageAlt} loading="lazy" /><div className="v6-artwork-copy"><p className="text-sm mb-2">{p.moment}</p><h3 className="text-3xl">{p.title}</h3></div></div>)}</div><div className="mt-8 text-center"><Cta source="demo" label="Conhecer a Olá Aura" /></div></div></section>
+        <section className="v6-section v6-movement"><div className="v6-wrap grid md:grid-cols-2 gap-10 items-center"><img src={movement} alt="Pessoas reunidas pelo Movimento Olá Aura" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-lg" /><div><p className="v6-kicker">Movimento Olá Aura.</p><h2>Cuidar de si.<br />Fazer parte de algo maior.</h2><p className="v6-lede mt-5">Uma comunidade que acredita que apoio, compreensão e direção precisam chegar a mais gente.</p><Button asChild variant="outline" className="rounded-full mt-6"><Link to="/movimento">Conhecer o Movimento<ArrowRight /></Link></Button></div></div></section>
         <Pricing />
         <Questions />
-        <section className="v6-section bg-accent text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>
+        <section className="v6-section text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>
       </main>
-      <footer className="py-12 border-t border-border"><div className="v6-wrap"><div className="flex flex-col md:flex-row gap-8 justify-between items-start"><img src={logo} alt="Olá Aura" className="w-36" /><nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link><Link to="/cancelar">Cancelar assinatura</Link><a href="mailto:suporte@olaaura.com.br">Fale conosco</a></nav></div><div className="mt-10 border-t border-border pt-6 flex flex-col md:flex-row justify-between gap-4 text-xs text-muted-foreground"><p>© {new Date().getFullYear()} Olá Aura.</p><p className="flex items-start gap-2 max-w-xl"><ShieldCheck className="w-4 h-4 shrink-0" />A AURA é uma inteligência artificial de acompanhamento emocional e não substitui atendimento psicológico profissional.</p></div></div></footer>
+      <footer className="v6-footer"><div className="v6-wrap"><div className="flex flex-col md:flex-row gap-8 justify-between items-start"><img src={logo} alt="Olá Aura" className="w-36" /><nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link><Link to="/cancelar">Cancelar assinatura</Link><a href="mailto:suporte@olaaura.com.br">Fale conosco</a></nav></div><div className="mt-10 pt-6 flex flex-col md:flex-row justify-between gap-4 text-xs text-muted-foreground"><p>© {new Date().getFullYear()} Olá Aura.</p><p className="flex items-start gap-2 max-w-xl"><ShieldCheck className="w-4 h-4 shrink-0" />A AURA é uma inteligência artificial de acompanhamento emocional e não substitui atendimento psicológico profissional.</p></div></div></footer>
       {sticky && <div className="v6-sticky fixed bottom-0 inset-x-0 z-40 bg-background border-t border-border px-5 pt-3 md:hidden"><Cta source="sticky" className="w-full" /></div>}
     </div>
   </>;
