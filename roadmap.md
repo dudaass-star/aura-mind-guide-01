@@ -345,3 +345,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] 31 testes passaram e telas móvel/computador conferidas sem transbordamento; identidade autenticada sem cadastro corretamente recusada, ofertas e opt-out simulados, funções implantadas e compilação OK.
 - [ ] Validar fluxo com cadastro cancelado isolado e pagamento/entrega reais: escrita de cadastro fictício recusada, teste de tela não comprova cobrança nem push real.
 - [x] Aplicar desconto permanente de 30% nas novas ofertas de recuperação Stripe/Woovi e textos objetivos com primeiro nome no push; condições antigas preservadas. 35 testes passaram, tela móvel/computador conferida com oferta fictícia e pagamento bloqueado na simulação; rotina hospedada autenticada em dry_run conferiu 11 elegíveis sem enviar mensagens. Funções implantadas; tela aguarda publicação. Entrega e pagamento reais continuam não validados.
+
+## Identidade das telas de reativação
+- [x] Atualizar reativação e PIX com marca oficial, Nunito, pérola e sálvia; três ofertas, navegação PIX, cópia e opt-out conferidos com dados fictícios em 320px, 390px, 536px e desktop. Ícone da prancha corrigido; 20 testes passaram. Sem pagamento real ou publicação.

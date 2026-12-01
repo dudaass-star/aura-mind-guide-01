@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Loader2, Copy, Check, ShieldCheck, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { ReactivationPageShell } from '@/components/portal/ReactivationPageShell';
 
 interface QrData {
   authorizationId: string;
@@ -106,7 +107,7 @@ export default function ReautorizarPix() {
   const planLabel = qr?.plan ? PLAN_LABELS[qr.plan] || qr.plan : "";
 
   return (
-    <div className="min-h-screen bg-background">
+    <ReactivationPageShell>
       <Helmet>
         <title>Reativar renovação automática por PIX | AURA</title>
         <meta
@@ -116,37 +117,37 @@ export default function ReautorizarPix() {
         <meta name="robots" content="noindex,nofollow" />
       </Helmet>
 
-      <main className="mx-auto max-w-lg px-5 py-10">
-        <h1 className="font-serif text-2xl text-foreground">
+      <div>
+        <h1 className="text-3xl font-extrabold leading-tight text-foreground">
           Reativar sua renovação automática
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           {offer
             ? "Um escaneamento resolve: o pagamento abaixo já é o do novo valor combinado e reativa a renovação automática. Você pode usar qualquer conta sua."
             : "Para retomar, confirme o pagamento do próximo ciclo e autorize a renovação automática por PIX. Seu acesso volta depois da confirmação."}
         </p>
 
         {confirmed ? (
-          <Card className="mt-6 border-primary/30 bg-primary/5 p-6 text-center">
+          <Card className="return-card mt-6 p-6 text-center">
             <ShieldCheck className="mx-auto h-10 w-10 text-primary" />
             <h2 className="mt-3 font-serif text-xl text-foreground">Tudo certo!</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Recebemos sua confirmação. Sua assinatura segue ativa e a renovação automática está
               restabelecida. A Aura continua com você, sem interrupção.
             </p>
-            <Button asChild className="mt-5">
+            <Button asChild className="return-cta mt-5 w-full">
               <a href="/meu-espaco">Voltar ao app Olá Aura</a>
             </Button>
           </Card>
         ) : qr ? (
-          <Card className="mt-6 p-6">
+          <Card className="return-card mt-6 p-5 sm:p-6">
             <div className="text-center">
               {planLabel && (
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <p className="text-base font-bold text-foreground">
                   Plano {planLabel}
                 </p>
               )}
-              <p className="mt-1 font-serif text-2xl text-foreground">
+              <p className="mt-1 text-3xl font-extrabold text-primary">
                 R$ {Number(qr.amount).toFixed(2).replace(".", ",")}
               </p>
               {qr.qrCodeImage && (
@@ -157,12 +158,12 @@ export default function ReautorizarPix() {
                       : `data:image/png;base64,${qr.qrCodeImage}`
                   }
                   alt="QR Code para reautorizar a cobrança automática por PIX"
-                  className="mx-auto mt-4 h-56 w-56 rounded-xl bg-white p-2"
+                  className="return-qr mx-auto mt-4 aspect-square w-56 max-w-full rounded-lg p-2"
                 />
               )}
             </div>
 
-            <Button variant="outline" className="mt-5 w-full" onClick={copiar}>
+            <Button className="return-cta mt-5 w-full" onClick={copiar}>
               {copied ? (
                 <>
                   <Check className="mr-2 h-4 w-4" /> Código copiado
@@ -174,7 +175,7 @@ export default function ReautorizarPix() {
               )}
             </Button>
 
-            <div className="mt-5 rounded-xl bg-muted/60 p-4">
+            <div className="mt-5 border-t border-border pt-5">
               <p className="text-sm font-medium text-foreground">
                 O app do banco vai pedir duas confirmações
               </p>
@@ -193,14 +194,14 @@ export default function ReautorizarPix() {
             </p>
           </Card>
         ) : (
-          <Card className="mt-6 p-6">
+          <Card className="return-card mt-6 p-6">
             {error && (
               <p className="mb-4 flex items-start gap-2 text-sm text-destructive">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 {error}
               </p>
             )}
-            <Button className="w-full" onClick={gerarQr} disabled={loading}>
+            <Button className="return-cta w-full" onClick={gerarQr} disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Gerando QR Code...
@@ -217,7 +218,7 @@ export default function ReautorizarPix() {
             </p>
           </Card>
         )}
-      </main>
-    </div>
+      </div>
+    </ReactivationPageShell>
   );
 }
