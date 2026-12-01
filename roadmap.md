@@ -6,8 +6,8 @@
 # Roadmap
 
 ## V6 editorial para comparação
-- [ ] Criar /v6 clara com tipografia chumbo, sálvia e demonstração da conversa; preservar /v5 e contratação existente.
-- [ ] Conferir navegação, planos, prévias e leitura em celular/computador antes de entregar; sem publicação automática.
+- [x] Criar /v6 clara com tipografia chumbo, sálvia e demonstração da conversa; /v5 e contratação preservadas.
+- [x] Conferir navegação móvel, seleção da conversa, mensal/anual, plano/ciclo no checkout, vídeo/som/pausa e dúvidas; 320px, 393px, 536px e desktop sem transbordamento. Seis testes de preços passaram, build OK; mídia gerenciada validada com arquivos reais do domínio oficial porque localhost não serve essa mídia. Sem cobrança ou publicação.
 
 ## Jornada demonstrativa para UGC e lojas
 - [x] Reconstruir somente a conta fictícia Marina: 138 mensagens, seis encontros de 45 minutos, dois por mês, com continuidade de setembro a novembro e sem dados de clientes.
