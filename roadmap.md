@@ -5,6 +5,10 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## V6 editorial para comparação
+- [ ] Criar /v6 clara com tipografia chumbo, sálvia e demonstração da conversa; preservar /v5 e contratação existente.
+- [ ] Conferir navegação, planos, prévias e leitura em celular/computador antes de entregar; sem publicação automática.
+
 ## Jornada demonstrativa para UGC e lojas
 - [x] Reconstruir somente a conta fictícia Marina: 138 mensagens, seis encontros de 45 minutos, dois por mês, com continuidade de setembro a novembro e sem dados de clientes.
 - [x] Alinhar Percurso, três reflexões guardadas pelo fluxo existente, seis evidências, quatro viradas, duas cartas/capítulos, três leituras semanais e retrato à mesma história; próximo encontro preparado para 06/12 às 19h BRT.
