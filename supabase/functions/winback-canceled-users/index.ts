@@ -9,6 +9,7 @@ import { canFallback, winbackMessage } from '../_shared/winback-policy.ts';
 import { createRetentionOffer, recordRetentionOfferEvent } from '../_shared/retention-offers.ts';
 import { PIX_PLAN_PRICES } from '../_shared/pix-plan-prices.ts';
 import { offerValueCents, retentionBillingCycle } from '../_shared/retention-prices.ts';
+import { isTrustedWinbackRequest } from './auth.ts';
 const input = z.object({ mode: z.enum(['daily', 'weekly']).default('daily'), dry_run: z.boolean().default(false), only_user_id: z.string().uuid().optional(), triggered_at: z.string().optional() }).strict();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 Deno.serve(async req => {
@@ -18,7 +19,7 @@ Deno.serve(async req => {
   const parsed = input.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return json({ error: 'Dados inválidos' }, 400);
   const { mode, dry_run, only_user_id } = parsed.data;
-  if (req.headers.get('Authorization') !== `Bearer ${service}`) {
+  if (!isTrustedWinbackRequest(req, service)) {
     const authDb = createClient(url, service);
     const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
     const { data: claims, error: claimsError } = await authDb.auth.getClaims(jwt);
