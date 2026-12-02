@@ -70,7 +70,7 @@
 .v6-rail-controls > div { display: none; }
 .theme-v6 main > .v6-film { background: hsl(var(--muted)); }
 .v6-product-film { position: relative; border-radius: 40px; overflow: hidden; background: hsl(var(--v6-lavender)); }
-.v6-product-film video { display: block; width: 100%; height: 610px; object-fit: contain; }
+.v6-product-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .v6-film-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 8px; }
 .v6-film-controls button { border-radius: 999px; background: hsl(var(--card)); color: hsl(var(--foreground)); }
 .v6-delivery-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 55px; margin-top: 50px; }
@@ -137,7 +137,7 @@
   .v6-rail-controls > div { display: flex; }
   .v6-rail-controls button { border-radius: 50%; }
   .v6-product-film { border-radius: 24px; }
-  .v6-product-film video { height: 440px; }
+  .v6-product-film video { height: auto; }
   .v6-film-controls { position: relative; bottom: auto; right: auto; justify-content: center; padding: 14px 8px; }
   .v6-film-controls button { font-size: 11px; }
   .v6-delivery-grid { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }

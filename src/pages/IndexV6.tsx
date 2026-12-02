@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, MessageCircle, CalendarHeart, Heart, Volume2, VolumeX, RotateCcw, ShieldCheck, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, MessageCircle, CalendarHeart, Heart, RotateCcw, ShieldCheck, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -19,7 +19,8 @@ import cyclesImage from '@/assets/v6-ciclos.webp.asset.json';
 import confidenceImage from '@/assets/v6-confianca.webp.asset.json';
 import pastImage from '@/assets/v6-passado.webp.asset.json';
 import movement from '@/assets/movimento-ola-aura.jpg';
-import tour from '@/assets/videos/tour_app_ola_aura.mp4.asset.json';
+import tour from '@/assets/videos/v6-app-introduction.mp4.asset.json';
+import filmPoster from '@/assets/videos/v6-app-introduction-poster.jpg.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -78,7 +79,6 @@ function Changes() {
 
 function AppFilm() {
   const video = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(true);
   useEffect(() => {
     const v = video.current; if (!v) return;
@@ -89,13 +89,11 @@ function AppFilm() {
     }, { threshold: .35 });
     observer.observe(v); return () => { observer.disconnect(); v.pause(); };
   }, []);
-  const toggleSound = () => { const v = video.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); if (!v.muted) { v.currentTime = 0; void v.play().catch(() => setPaused(true)); } };
   return <section id="app" className="v6-section v6-film"><div className="v6-wrap">
     <div className="v6-section-heading"><div><p className="v6-kicker">Conheça a Olá Aura.</p><h2>Não é só falar.<br />É se enxergar diferente.</h2></div><p className="v6-lede">A AURA aprofunda, conecta o que você conta e ajuda a perceber o que pode estar passando despercebido.</p></div>
-    <div className="v6-product-film v6-reveal"><video ref={video} src={tour.url} muted loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} aria-label="Apresentação do aplicativo Olá Aura" /><div className="v6-film-controls">
+    <div className="v6-product-film v6-reveal"><video ref={video} src={tour.url} poster={filmPoster.url} muted loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} aria-label="Apresentação do aplicativo Olá Aura" /><div className="v6-film-controls">
       <Button variant="secondary" size="icon" aria-label="Ver do início" title="Ver do início" onClick={() => { const v = video.current; if (v) { v.currentTime = 0; void v.play().catch(() => setPaused(true)); } }}><RotateCcw /></Button>
       <Button variant="secondary" size="icon" aria-label={paused ? 'Reproduzir apresentação' : 'Pausar apresentação'} title={paused ? 'Reproduzir' : 'Pausar'} onClick={() => { const v = video.current; if (!v) return; if (v.paused) void v.play().catch(() => setPaused(true)); else v.pause(); }}>{paused ? <Play /> : <Pause />}</Button>
-      <Button variant="secondary" aria-label={muted ? 'Ativar som' : 'Desativar som'} onClick={toggleSound}>{muted ? <VolumeX /> : <Volume2 />}{muted ? 'Ouvir a apresentação' : 'Som ativado'}</Button>
     </div></div>
     <div className="v6-delivery-grid">{[{ Icon: MessageCircle, title: 'Fale de verdade.', text: 'Converse por texto ou áudio quando precisar. Sem ter que fingir que está tudo bem.' }, { Icon: CalendarHeart, title: 'Vá além da superfície.', text: 'Encontros guiados de 45 minutos para olhar com profundidade para o que importa.' }, { Icon: Heart, title: 'Volte para você.', text: 'Orações e meditações na voz da AURA. Um momento de presença no meio do seu dia.' }].map(({ Icon, title, text }) => <div key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></div>)}</div>
     <div className="text-center mt-10"><Cta source="demo" label="Dê o primeiro passo por você" /></div>
