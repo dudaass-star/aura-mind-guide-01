@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCheck, Pause, Play, RotateCcw, Compass, Mic, CalendarDays, Check, ArrowRight } from 'lucide-react';
+import { CheckCheck, Pause, Play, RotateCcw, Compass, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, Bookmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/aura-naturalidade.mp3.asset.json';
@@ -99,9 +99,13 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
     <div className="v6-motion-composition">
       {scene === 'encontros' && <>
-        <Piece visible className="v6-motion-session"><Compass /><div><strong>Encontro com a AURA</strong><span>45 minutos · espaço para aprofundar</span></div></Piece>
-        <div className="v6-method"><Piece visible><span>01 / Início e acolhimento</span><p>O que você quer olhar hoje?</p></Piece><Piece visible={step >= 1}><span>02 / Origem e aprofundamento</span><p>Perceber o que se repete. Entender o que importa.</p></Piece><Piece visible={step >= 2}><span>03 / Direção e movimento</span><p>Explorar possibilidades para seguir.</p></Piece></div>
-        <Piece visible={step >= 3} className="v6-perspective"><span>Uma mudança possível de perspectiva</span><div><p>Preciso dizer sim para não decepcionar.</p><ArrowRight /><p>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>O próximo encontro pode partir daqui.</small></Piece>
+        <Piece visible className="v6-guided-heading"><span className="v6-guided-kicker"><Compass aria-hidden="true" />Estrutura Olá Aura</span><strong>Encontro Guiado<br />com a AURA</strong><p><b>45 minutos</b> com método.<br />Espaço para aprofundar de verdade.</p></Piece>
+        <div className="v6-method" aria-label="Fases do encontro guiado">
+          <Piece visible className="v6-method-card v6-method-welcome"><span className="v6-method-number">01</span><div><span className="v6-method-label">Início e acolhimento</span><p>O que merece sua atenção hoje?</p></div><HeartHandshake aria-hidden="true" /></Piece>
+          <Piece visible={step >= 1} className="v6-method-card v6-method-depth"><span className="v6-method-number">02</span><div><span className="v6-method-label">Investigação e aprofundamento</span><p>Conectar o que se repete.<br />Entender o que importa.</p></div><ScanSearch aria-hidden="true" /></Piece>
+          <Piece visible={step >= 2} className="v6-method-card v6-method-direction"><span className="v6-method-number">03</span><div><span className="v6-method-label">Direção e fechamento</span><p>Um novo olhar.<br />Caminhos para seguir.</p></div><Route aria-hidden="true" /></Piece>
+        </div>
+        <Piece visible={step >= 3} className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>
       </>}
       {scene === 'naturalidade' && <>
         <div className="v6-text-contrast"><span>Uma resposta em bloco</span><p>É importante estabelecer limites. Considere estas estratégias: 1. Identifique suas prioridades. 2. Comunique suas necessidades. 3. Pratique o autocuidado…</p></div>

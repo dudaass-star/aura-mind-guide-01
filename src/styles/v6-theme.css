@@ -13,6 +13,9 @@
   --v6-bubble: 150 22% 93%; --v6-sage: 151 30% 34%;
   --v6-chat-user: 153 27% 43%; --v6-chat-paper: 150 20% 98%;
   --v6-motion-shadow: 0 6px 14px hsl(var(--foreground) / .07);
+  --v6-method-shadow: 0 8px 18px hsl(var(--v6-sage) / .12);
+  --v6-session-stage: 149 61% 66%;
+  --v6-session-ink: 157 35% 18%;
   font-family: 'Figtree', Arial, sans-serif; color-scheme: light;
   color: hsl(var(--foreground)); background: hsl(var(--background)); letter-spacing: 0;
 }
@@ -231,13 +234,31 @@
 @media (prefers-reduced-motion: reduce) { .v6-stage-lines { animation: none; } .v6-opening-dialog { animation: none; } .v6-reveal, .v6-header > .v6-wrap, .v6-logo { transition: none; transform: none; } .v6-reveal:not(.v6-visible) { transform: none; } }
 
 /* Quatro valores com objetos e composições diferentes. */
-.v6-method { display: grid; gap: 20px; border-left: 2px solid hsl(var(--v6-sage) / .4); padding-left: 20px; }
-.v6-method span, .v6-perspective > span { font-size: 11px; text-transform: uppercase; color: hsl(var(--v6-sage)); font-weight: 700; }
-.v6-method p { font-size: 23px; line-height: 1.25; margin-top: 6px; }
-.v6-perspective { border-top: 1px solid hsl(var(--v6-sage) / .3); padding-top: 20px; }
-.v6-perspective > div { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 12px; align-items: center; margin: 12px 0; font-size: 16px; line-height: 1.4; }
-.v6-perspective > div > p:first-child { color: hsl(var(--muted-foreground)); }
-.v6-perspective small { font-size: 12px; }
+#encontros .v6-benefit-art { background: hsl(var(--v6-session-stage)); aspect-ratio: auto; min-height: 760px; }
+.v6-motion-encontros { position: relative; inset: auto; width: 100%; padding: 30px 28px 66px; }
+.v6-motion-encontros .v6-motion-composition { gap: 22px; }
+.v6-guided-kicker { display: flex; align-items: center; gap: 7px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: hsl(var(--v6-session-ink)); margin-bottom: 12px; }
+.v6-guided-kicker svg { width: 17px; height: 17px; }
+.v6-guided-heading > strong { display: block; font-size: 34px; line-height: 1.04; font-weight: 600; color: hsl(var(--v6-session-ink)); }
+.v6-guided-heading > p { font-size: 14px; line-height: 1.4; margin-top: 12px; }
+.v6-guided-heading b { font-weight: 700; }
+.v6-method { display: grid; gap: 12px; position: relative; }
+.v6-method::before { content: ''; position: absolute; top: 24px; bottom: 24px; left: 35px; width: 2px; background: hsl(var(--v6-session-ink) / .3); }
+.v6-method-card { display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px; align-items: center; gap: 12px; padding: 18px 16px; min-height: 94px; border-radius: 20px; background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: var(--v6-method-shadow); }
+.v6-method-number { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--secondary)); color: hsl(var(--v6-session-ink)); font-size: 13px; font-weight: 700; }
+.v6-method-depth .v6-method-number { background: hsl(var(--accent)); }
+.v6-method-direction .v6-method-number { background: hsl(var(--v6-rose)); }
+.v6-method-label { display: block; font-size: 10px; line-height: 1.3; text-transform: uppercase; font-weight: 700; color: hsl(var(--v6-sage)); }
+.v6-method-card p { font-size: 19px; line-height: 1.2; font-weight: 600; margin-top: 5px; }
+.v6-method-card > svg { width: 28px; height: 28px; stroke-width: 1.4; color: hsl(var(--v6-sage)); }
+.v6-perspective { padding: 20px; border-radius: 20px; background: hsl(var(--v6-session-ink)); color: hsl(var(--primary-foreground)); }
+.v6-perspective > span { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.v6-perspective > span svg { width: 15px; height: 15px; }
+.v6-perspective > div { display: grid; grid-template-columns: 1fr 20px 1.15fr; gap: 10px; align-items: center; margin: 16px 0; font-size: 15px; line-height: 1.35; }
+.v6-perspective > div > svg { width: 20px; color: hsl(var(--secondary)); }
+.v6-perspective p > span { display: block; font-size: 9px; font-weight: 600; margin-bottom: 6px; color: hsl(var(--secondary)); }
+.v6-perspective p:last-child { font-weight: 600; }
+.v6-perspective small { display: block; padding-top: 12px; border-top: 1px solid hsl(var(--primary-foreground) / .2); font-size: 10px; line-height: 1.4; }
 .v6-text-contrast { border-bottom: 1px solid hsl(var(--foreground) / .15); padding-bottom: 16px; }
 .v6-text-contrast > span { font-size: 10px; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
 .v6-text-contrast p { font-size: 12px; line-height: 1.5; color: hsl(var(--muted-foreground)); margin-top: 6px; }
@@ -260,12 +281,31 @@
 .v6-autonomy-line span { font-size: 12px; margin-top: 4px; }
 @media(max-width:767px) {
  #naturalidade .v6-benefit-art { height: 650px; }
+ #encontros .v6-benefit-art { height: auto; min-height: 760px; }
+ .v6-motion-encontros { padding: 28px 22px 58px; }
  .v6-motion-encontros .v6-motion-composition { gap: 20px; }
- .v6-method { gap: 16px; padding-left: 14px; }.v6-method p { font-size: 19px; }
- .v6-perspective > div { font-size: 13px; gap: 8px; }.v6-perspective > span { font-size: 10px; }
+ .v6-guided-heading > strong { font-size: 32px; }
+ .v6-method-card { grid-template-columns: 34px minmax(0, 1fr) 24px; gap: 10px; padding: 16px 14px; }
+ .v6-method-number { width: 34px; height: 34px; }
+ .v6-method::before { left: 30px; }
+ .v6-method-card p { font-size: 18px; }
+ .v6-method-card > svg { width: 24px; height: 24px; }
+ .v6-perspective { padding: 18px; }
+ .v6-perspective > div { font-size: 14px; gap: 8px; }
  .v6-motion-naturalidade .v6-motion-composition { gap: 10px; }.v6-motion-naturalidade .v6-motion-bubble { font-size: 14px; }
  .v6-text-contrast p { font-size: 10px; }.v6-text-contrast { padding-bottom: 10px; }
  .v6-autonomy-intro { font-size: 22px; }.v6-schedule-demo { padding: 20px; gap: 12px; }
  .v6-schedule-demo > strong { font-size: 20px; }
 }
 @media(prefers-reduced-motion:reduce) { .v6-typing i { animation: none; } }
+@media(max-width:359px) {
+ #encontros .v6-benefit-art { min-height: 810px; }
+ .v6-motion-encontros { padding-inline: 16px; }
+ .v6-guided-heading > strong { font-size: 29px; }
+ .v6-method-card { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; padding: 16px 12px; }
+ .v6-method-card > svg { display: none; }
+ .v6-method-number { width: 30px; height: 30px; }
+ .v6-method::before { left: 26px; }
+ .v6-perspective > div { grid-template-columns: 1fr; gap: 10px; }
+ .v6-perspective > div > svg { transform: rotate(90deg); width: 16px; height: 16px; }
+}

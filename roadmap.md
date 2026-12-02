@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Destacar o Encontro Guiado com estrutura Olá Aura, fases em cartões contrastantes, síntese e movimento; conferidos 320/393/536/820/1440px, pausa, reinício e movimento reduzido, sem sobreposição nem erros. V5 e funcionamento do App preservados; sem publicação.
 - [x] Reorganizar em quatro valores distintos: encontros, naturalidade cadenciada, praticidade e práticas; 320/393/1440px, pausas, leitura, escolha ilustrativa de horário, contratação e movimento reduzido conferidos. Amostra de voz Erinome com reprodução/pausa real verificada via CDN oficial; três testes de oferta passaram, build OK. V5/preços preservados, sem publicação.
 - [x] Substituir as cinco telas inteiras por elementos isolados do App, rotulados como demonstrações ilustrativas, com entradas cadenciadas ao rolar. Conferidos 320/393/820/1440px sem cortes internos, pausa/continuação/reinício, leitura, movimento reduzido e contratação; oito testes passaram. V5 e preços preservados, sem publicação.
 - [x] Reconstruir V6 com abertura interativa, contraste vivo e cinco benefícios pareados; remover fotos conceituais e apresentação redundante. Conversa/agendamento/oração usam gravações reais; voz/percurso usam enquadramentos animados de capturas reais fictícias, não novas interações. Conferidos 320/393/1440px, reprodução/pausa, movimento reduzido, menu e checkout; seis testes passaram. CDN retornou os arquivos reais pelo navegador do site; localhost precisou encaminhar mídia no teste. V5/preços preservados, sem publicação.
