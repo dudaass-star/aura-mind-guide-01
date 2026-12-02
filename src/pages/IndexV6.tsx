@@ -9,18 +9,8 @@ import { PLAN_LABELS, PLAN_MONTHLY_EQUIVALENT, annualPlanSavings, fmtBRL, type P
 import { INITIAL_OFFER, offerForCheckout } from '@/lib/quiz/offer';
 import { trackViewItem } from '@/lib/ga4';
 import { trackMetaViewContent } from '@/lib/meta-pixel';
-import V6Media from '@/components/V6Media';
+import V6ProductMotion from '@/components/V6ProductMotion';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
-import conversationClip from '@/assets/videos/v6-conversa-real.mp4.asset.json';
-import conversationPoster from '@/assets/videos/v6-conversa-real.jpg.asset.json';
-import sessionClip from '@/assets/videos/v6-sessoes-real.mp4.asset.json';
-import sessionPoster from '@/assets/videos/v6-sessoes-real.jpg.asset.json';
-import prayerClip from '@/assets/videos/v6-oracao-real.mp4.asset.json';
-import prayerPoster from '@/assets/videos/v6-oracao-real.jpg.asset.json';
-import voiceClip from '@/assets/videos/v6-voz-real.mp4.asset.json';
-import voicePoster from '@/assets/videos/v6-voz-real.jpg.asset.json';
-import journeyClip from '@/assets/videos/v6-percurso-real.mp4.asset.json';
-import journeyPoster from '@/assets/videos/v6-percurso-real.jpg.asset.json';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
@@ -76,13 +66,13 @@ function ProductOpening() {
 }
 function ProductBenefits() {
   const benefits = [
-    { id: 'conversa', icon: MessageCircle, title: 'Não fica só no desabafo.', text: 'A AURA faz perguntas, conecta o que você conta e ajuda a olhar para o que pode estar passando despercebido. Por texto ou áudio, a conversa vai além do que aconteceu.', note: 'Conversas por texto e áudio', src: conversationClip.url, poster: conversationPoster.url, tone: 'green' },
-    { id: 'voz', icon: AudioLines, title: 'Uma voz para ouvir. Palavras para reler.', text: 'Envie áudio e escute a resposta na voz da AURA. Quando preferir silêncio, abra “Ler mensagem”. A conversa continua com você, sem precisar dar play.', note: 'Voz e leitura na mesma conversa', src: voiceClip.url, poster: voicePoster.url, tone: 'lilac' },
-    { id: 'encontros', icon: Compass, title: 'Um encontro com você. E com o que importa.', text: 'Reserve 45 minutos para aprofundar uma questão. A AURA conduz o encontro, explora padrões e ajuda a encontrar caminhos possíveis. Você escolhe o horário que cabe na sua vida.', note: 'Encontros guiados de 45 minutos', src: sessionClip.url, poster: sessionPoster.url, tone: 'lilac' },
-    { id: 'percurso', icon: Route, title: 'Sua história não começa do zero.', text: 'Revisite seus encontros, as reflexões que guardou e o caminho que vem construindo. Seu Percurso reúne esses momentos para você reconhecer mudanças e retomar o que importa.', note: 'Seu Percurso', src: journeyClip.url, poster: journeyPoster.url, tone: 'green' },
-    { id: 'oracoes', icon: Moon, title: 'Desacelere. Esse momento é seu.', text: 'Além das conversas, orações e meditações guiadas na voz da AURA. Escolha pelo seu momento, escute e acompanhe cada palavra no seu tempo.', note: 'Orações e meditações', src: prayerClip.url, poster: prayerPoster.url, tone: 'rose' },
-  ];
-  return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Você conversa.<br />Novas perspectivas aparecem.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6Media src={item.src} poster={item.poster} label={item.note} /><span className="v6-recording-label">{item.id === 'voz' || item.id === 'percurso' ? 'Tela capturada · personagem fictícia' : 'App real · personagem fictícia'}</span></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
+    { id: 'conversa', icon: MessageCircle, title: 'Não fica só no desabafo.', text: 'A AURA faz perguntas, conecta o que você conta e ajuda a olhar para o que pode estar passando despercebido. Por texto ou áudio, a conversa vai além do que aconteceu.', note: 'Conversas por texto e áudio', tone: 'green' },
+    { id: 'voz', icon: AudioLines, title: 'Uma voz para ouvir. Palavras para reler.', text: 'Envie áudio e escute a resposta na voz da AURA. Quando preferir silêncio, abra “Ler mensagem”. A conversa continua com você, sem precisar dar play.', note: 'Voz e leitura na mesma conversa', tone: 'lilac' },
+    { id: 'encontros', icon: Compass, title: 'Um encontro com você. E com o que importa.', text: 'Reserve 45 minutos para aprofundar uma questão. A AURA conduz o encontro, explora padrões e ajuda a encontrar caminhos possíveis. Você escolhe o horário que cabe na sua vida.', note: 'Encontros guiados de 45 minutos', tone: 'lilac' },
+    { id: 'percurso', icon: Route, title: 'Sua história não começa do zero.', text: 'Revisite seus encontros, as reflexões que guardou e o caminho que vem construindo. Seu Percurso reúne esses momentos para você reconhecer mudanças e retomar o que importa.', note: 'Seu Percurso', tone: 'green' },
+    { id: 'oracoes', icon: Moon, title: 'Desacelere. Esse momento é seu.', text: 'Além das conversas, orações e meditações guiadas na voz da AURA. Escolha pelo seu momento, escute e acompanhe cada palavra no seu tempo.', note: 'Orações e meditações', tone: 'rose' },
+  ] as const;
+  return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Você conversa.<br />Novas perspectivas aparecem.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6ProductMotion scene={item.id} label={item.note} /></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
 }
 
 function Pricing() {
