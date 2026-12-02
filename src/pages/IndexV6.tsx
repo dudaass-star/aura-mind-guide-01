@@ -58,7 +58,7 @@ function ProductOpening() {
   return <div className="v6-product-stage">
     <div className="v6-stage-lines" aria-hidden="true" />
     <div className="v6-opening-interface">
-      {example ? <div className="v6-opening-dialog" aria-live="polite"><div className="v6-example-user">{example.message}</div><div className="v6-example-aura"><img src={portrait.url} alt="AURA" /><p>{example.response}</p></div><p className="v6-example-disclosure">Conversa ilustrativa · AURA é uma inteligência artificial</p></div> : <div className="v6-opening-intro"><img src={portrait.url} alt="AURA" /><p>Um novo olhar começa<br />com uma conversa.</p></div>}
+      {example ? <div className="v6-opening-dialog" aria-live="polite"><div className="v6-example-user">{example.message}</div><div className="v6-example-aura"><img src={portrait.url} alt="AURA" /><p>{example.response}</p></div><p className="v6-example-disclosure">Conversa ilustrativa</p></div> : <div className="v6-opening-intro"><img src={portrait.url} alt="AURA" /><p>Um novo olhar começa<br />com uma conversa.</p></div>}
       <Button asChild variant="secondary" className="v6-prompt"><Link to={checkoutHref('demo', V)} onClick={() => trackLandingCta('demo', 'Começar uma conversa', V)}><Plus /><span>O que você quer conversar hoje?</span><Mic /><span className="v6-prompt-send"><ArrowRight /></span></Link></Button>
       <div className="v6-prompts" role="group" aria-label="Assuntos para conhecer a conversa">{examples.map((e, i) => <Button key={e.label} variant="secondary" aria-pressed={chosen === i} onClick={() => setChosen(i)}>{e.label}</Button>)}</div>
     </div>
@@ -93,7 +93,7 @@ function Pricing() {
 
 function Questions() {
   const questions = [
-    ['O que é a AURA?', 'A AURA é uma inteligência artificial de acompanhamento emocional. Você conversa por texto ou áudio, aprofunda temas em encontros guiados e acompanha seu percurso no aplicativo Olá Aura.'],
+    ['O que é a AURA?', 'A AURA é uma experiência de acompanhamento emocional, clareza e direção. Você conversa por texto ou áudio, aprofunda temas em encontros guiados e acompanha seu percurso no aplicativo Olá Aura.'],
     ['Como funcionam os encontros guiados?', 'São 45 minutos para aprofundar um tema importante. A AURA faz perguntas, conecta o que você conta e ajuda a construir uma nova perspectiva. No final, o resumo fica disponível no aplicativo.'],
     ['A AURA substitui atendimento psicológico?', 'Não. A AURA não realiza diagnóstico nem substitui atendimento psicológico profissional. É uma experiência de acompanhamento emocional, reflexão e direção. Em uma emergência, procure ajuda especializada.'],
     ['Posso cancelar quando quiser?', 'Você pode gerenciar e cancelar a assinatura pelo menu da sua conta no aplicativo. O cancelamento interrompe as próximas renovações; o acesso continua até o fim do período já pago.'],
@@ -135,7 +135,7 @@ export default function IndexV6() {
         <Questions />
         <section className="v6-section v6-final text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" label="Começar por mim" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>
       </main>
-      <footer className="v6-footer"><div className="v6-wrap"><div className="flex flex-col md:flex-row gap-8 justify-between items-start"><img src={logo} alt="Olá Aura" className="w-36" /><nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link><Link to="/cancelar">Cancelar assinatura</Link><a href="mailto:suporte@olaaura.com.br">Fale conosco</a></nav></div><div className="mt-10 pt-6 flex flex-col md:flex-row justify-between gap-4 text-xs text-muted-foreground"><p>© {new Date().getFullYear()} Olá Aura.</p><p className="flex items-start gap-2 max-w-xl"><ShieldCheck className="w-4 h-4 shrink-0" />A AURA é uma inteligência artificial de acompanhamento emocional e não substitui atendimento psicológico profissional.</p></div></div></footer>
+      <footer className="v6-footer"><div className="v6-wrap"><div className="flex flex-col md:flex-row gap-8 justify-between items-start"><img src={logo} alt="Olá Aura" className="w-36" /><nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link><Link to="/cancelar">Cancelar assinatura</Link><a href="mailto:suporte@olaaura.com.br">Fale conosco</a></nav></div><div className="mt-10 pt-6 flex flex-col md:flex-row justify-between gap-4 text-xs text-muted-foreground"><p>© {new Date().getFullYear()} Olá Aura.</p><p className="flex items-start gap-2 max-w-xl"><ShieldCheck className="w-4 h-4 shrink-0" />A AURA é acompanhamento emocional e não substitui atendimento psicológico profissional.</p></div></div></footer>
       {sticky && <div className="v6-sticky fixed bottom-0 inset-x-0 z-40 bg-background border-t border-border px-5 pt-3 md:hidden"><Cta source="sticky" className="w-full" /></div>}
     </div>
   </>;
