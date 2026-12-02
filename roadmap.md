@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Restaurar explicação editorial com texto reforçado: ao lado no computador e abaixo no celular. Conferidos 320/393/820/1440px, sequência completa, leitura/recolhimento e reinício, sem sobreposição/transbordamento nem erros; build OK. Áudio e V5 preservados, sem publicação.
 - [x] Substituir oficina por cuidado não reconhecido (opção 3), com falas adaptadas sem dados pessoais e nova voz oficial Inworld (12,816 s). Conferidos 320/393/1440px: mensagem central → IA comum → Aura, altura estável, sem sobreposição/transbordamento, leitura sem carregar áudio, reprodução completa/pausa/reinício e movimento reduzido; build OK. Mídia real encaminhada pelo domínio oficial no teste local; V5 preservada, sem publicação.
 - [x] Revelar mensagem central por 3 segundos, subida suave, IA comum e Olá Aura em sequência, mantendo o resultado final; início somente com metade do palco visível. Conferidos 320/393/1440px, altura estável, pausa/reinício, leitura sem áudio e movimento reduzido; build OK. V5 preservada, sem publicação.
 - [x] Ajustar rótulo IA comum, leitura por ícone junto à duração e alturas alinhadas; remover identificação da Olá Aura como inteligência artificial na apresentação do site. Conferidos 320/393/536/1440px sem transbordamento; 667px no celular de 393px, leitura sem carregar áudio, reprodução/pausa reais e FAQ/abertura verificados; build OK. V5 e avisos profissionais preservados, sem publicação.

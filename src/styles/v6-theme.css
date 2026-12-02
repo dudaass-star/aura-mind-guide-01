@@ -259,11 +259,8 @@
 .v6-perspective p > span { display: block; font-size: 9px; font-weight: 600; margin-bottom: 6px; color: hsl(var(--secondary)); }
 .v6-perspective p:last-child { font-weight: 600; }
 .v6-perspective small { display: block; padding-top: 12px; border-top: 1px solid hsl(var(--primary-foreground) / .2); font-size: 10px; line-height: 1.4; }
-#naturalidade { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-#naturalidade .v6-benefit-copy { order: -1; background: transparent; border-radius: 0; padding: 0; max-width: 740px; }
-#naturalidade .v6-benefit-symbol, #naturalidade .v6-channel { display: none; }
-#naturalidade .v6-benefit-copy > p { margin-top: 18px; }
-#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; border-radius: 28px; }
+.theme-v6 #naturalidade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; container: v6-comparison / inline-size; }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
 .v6-motion-naturalidade .v6-motion-composition { gap: 16px; position: relative; padding-top: 100px; }
 /* A mensagem fica no centro antes de subir; as respostas reservam espaço sem saltos. */
@@ -310,10 +307,8 @@
 .v6-autonomy-line > svg { width: 22px; flex-shrink: 0; }
 .v6-autonomy-line strong, .v6-autonomy-line span { display: block; font-size: 15px; }
 .v6-autonomy-line span { font-size: 12px; margin-top: 4px; }
-@media(max-width:767px) {
- #naturalidade { gap: 18px; }
- #naturalidade .v6-benefit-copy h3 { font-size: 30px; }
- #naturalidade .v6-benefit-copy > p { margin-top: 10px; font-size: 15px; line-height: 1.4; }
+/* O comparativo continua legível em meia página e na tela do celular. */
+@container v6-comparison (max-width:600px) {
  .v6-motion-naturalidade { padding: 18px 12px 54px; }
  .v6-motion-naturalidade .v6-motion-composition { gap: 12px; padding-top: 124px; }
  .v6-comparison-columns { gap: 8px; grid-template-columns: minmax(0, .36fr) minmax(0, .64fr); }
@@ -337,6 +332,10 @@
  .v6-motion-naturalidade .v6-motion-audio-meta > span { font-size: 11px; }
  .v6-motion-naturalidade .v6-motion-audio-meta button { width: 30px; height: 30px; }
  .v6-comparison-disclosure { font-size: 11px; line-height: 1.4; }
+ .v6-motion-naturalidade .v6-motion-bubble { font-size: 16px; }
+}
+@media(max-width:767px) {
+ .theme-v6 #naturalidade { grid-template-columns: minmax(0, 1fr); }
  #encontros .v6-benefit-art { height: auto; min-height: 760px; }
  .v6-motion-encontros { padding: 28px 22px 58px; }
  .v6-motion-encontros .v6-motion-composition { gap: 20px; }
@@ -348,13 +347,14 @@
  .v6-method-card > svg { width: 24px; height: 24px; }
  .v6-perspective { padding: 18px; }
  .v6-perspective > div { font-size: 14px; gap: 8px; }
- .v6-motion-naturalidade .v6-motion-bubble { font-size: 16px; }
  .v6-autonomy-intro { font-size: 22px; }.v6-schedule-demo { padding: 20px; gap: 12px; }
  .v6-schedule-demo > strong { font-size: 20px; }
 }
 @media(prefers-reduced-motion:reduce) { .v6-typing i { animation: none; } }
-@media(max-width:359px) {
+@container v6-comparison (max-width:300px) {
  .v6-motion-naturalidade .v6-motion-composition { padding-top: 146px; }
+}
+@media(max-width:359px) {
  #encontros .v6-benefit-art { min-height: 810px; }
  .v6-motion-encontros { padding-inline: 16px; }
  .v6-guided-heading > strong { font-size: 29px; }
