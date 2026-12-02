@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, ShieldCheck, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Mic, MessageCircle, Compass, Moon, Plus, AudioLines, Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -10,29 +10,18 @@ import { INITIAL_OFFER, offerForCheckout } from '@/lib/quiz/offer';
 import { trackViewItem } from '@/lib/ga4';
 import { trackMetaViewContent } from '@/lib/meta-pixel';
 import V6Media from '@/components/V6Media';
-import V6Brushstrokes from '@/components/V6Brushstrokes';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
-import heroImage from '@/assets/v6-hero.jpg.asset.json';
-import silenceImage from '@/assets/v6-silencio.webp.asset.json';
-import courageImage from '@/assets/v6-coragem.webp.asset.json';
-import limitsImage from '@/assets/v6-limites.webp.asset.json';
-import cyclesImage from '@/assets/v6-ciclos.webp.asset.json';
-import confidenceImage from '@/assets/v6-confianca.webp.asset.json';
-import pastImage from '@/assets/v6-passado.webp.asset.json';
-import tour from '@/assets/videos/v6_intro_institucional_horizontal_v2.mp4.asset.json';
-import filmPoster from '@/assets/videos/v6_intro_institucional_horizontal_v2_poster.jpg.asset.json';
-import mobileTour from '@/assets/videos/v6_intro_institucional_mobile_v2.mp4.asset.json';
-import mobilePoster from '@/assets/videos/v6_intro_institucional_mobile_v2_poster.jpg.asset.json';
-import detail0 from '@/assets/videos/v6_rolagem_1_conversa_v2.mp4.asset.json';
-import poster0 from '@/assets/videos/v6_rolagem_1_conversa_v2_poster.jpg.asset.json';
-import detail1 from '@/assets/videos/v6_rolagem_2_audio_ler_v2.mp4.asset.json';
-import poster1 from '@/assets/videos/v6_rolagem_2_audio_ler_v2_poster.jpg.asset.json';
-import detail2 from '@/assets/videos/v6_rolagem_3_encontro_45min_v2.mp4.asset.json';
-import poster2 from '@/assets/videos/v6_rolagem_3_encontro_45min_v2_poster.jpg.asset.json';
-import detail3 from '@/assets/videos/v6_rolagem_4_percurso_v2.mp4.asset.json';
-import poster3 from '@/assets/videos/v6_rolagem_4_percurso_v2_poster.jpg.asset.json';
-import detail4 from '@/assets/videos/v6_rolagem_5_oracao_renova_forcas_v2.mp4.asset.json';
-import poster4 from '@/assets/videos/v6_rolagem_5_oracao_renova_forcas_v2_poster.jpg.asset.json';
+import conversationClip from '@/assets/videos/v6-conversa-real.mp4.asset.json';
+import conversationPoster from '@/assets/videos/v6-conversa-real.jpg.asset.json';
+import sessionClip from '@/assets/videos/v6-sessoes-real.mp4.asset.json';
+import sessionPoster from '@/assets/videos/v6-sessoes-real.jpg.asset.json';
+import prayerClip from '@/assets/videos/v6-oracao-real.mp4.asset.json';
+import prayerPoster from '@/assets/videos/v6-oracao-real.jpg.asset.json';
+import voiceClip from '@/assets/videos/v6-voz-real.mp4.asset.json';
+import voicePoster from '@/assets/videos/v6-voz-real.jpg.asset.json';
+import journeyClip from '@/assets/videos/v6-percurso-real.mp4.asset.json';
+import journeyPoster from '@/assets/videos/v6-percurso-real.jpg.asset.json';
+import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -40,15 +29,7 @@ import '@/styles/v6-theme.css';
 
 const V = 'v6' as const;
 const entry = offerForCheckout(INITIAL_OFFER.plan, INITIAL_OFFER.billing);
-const situations = [
-  { title: 'Você não precisa sofrer em silêncio.', text: 'Quando todo mundo acha que você está bem, mas você precisa de um lugar para falar de verdade.', image: silenceImage, tone: 'mint', label: 'Um lugar para se abrir' },
-  { title: 'Dê o passo que o medo adia.', text: 'A conversa que você evita. A decisão que fica para depois. Entenda o que trava e encontre por onde começar.', image: courageImage, tone: 'blue', label: 'Coragem para escolher' },
-  { title: 'Diga não. Sem se abandonar.', text: 'Chega de dizer sim para agradar e terminar sem tempo para você. Coloque limites sem transformar tudo em culpa.', image: limitsImage, tone: 'rose', label: 'Limites que respeitam você' },
-  { title: 'Quebre o ciclo.', text: 'A mesma briga, a mesma reação, o mesmo arrependimento. Reconheça o padrão e explore outra resposta.', image: cyclesImage, tone: 'green', label: 'Uma resposta diferente' },
-  { title: 'Volte a confiar em você.', text: 'Você pede opinião para todo mundo e fica ainda mais em dúvida. Reencontre a sua voz no meio de tantas outras.', image: confidenceImage, tone: 'lilac', label: 'Sua voz também importa' },
-  { title: 'Faça as pazes com o passado.', text: 'Uma história que acabou ou uma escolha que ainda dói. Olhe para o que ficou e encontre espaço para seguir.', image: pastImage, tone: 'pink', label: 'Espaço para seguir em frente' },
-];
-const links = [{ href: '#mudancas', label: 'Para o seu momento' }, { href: '#app', label: 'Conheça o App' }, { href: '#planos', label: 'Planos' }];
+const links = [{ href: '#recursos', label: 'Conheça a Aura' }, { href: '#planos', label: 'Planos' }];
 
 function Cta({ source, label = `Começar por R$ ${entry.today}`, className = '' }: { source: CtaSource; label?: string; className?: string }) {
   return <Button asChild size="lg" className={`v6-cta ${className}`}><Link to={checkoutHref(source, V)} onClick={() => trackLandingCta(source, label, V)}>{label}<ArrowRight /></Link></Button>;
@@ -76,25 +57,32 @@ function Header() {
   </header>;
 }
 
-function Changes() {
-  const rail = useRef<HTMLDivElement>(null);
-  return <section id="mudancas" className="v6-section v6-changes">
-    <div className="v6-wrap"><div className="v6-section-heading"><div><p className="v6-kicker">É sobre a sua vida.</p><h2>O que pode mudar<br />na sua vida.</h2></div><p className="v6-lede">Se você se reconhece em uma dessas situações, a Aura foi feita para o seu momento.</p></div>
-      <div className="v6-situation-rail" ref={rail}>{situations.map((s, i) => <article key={s.title} className={`v6-situation v6-tone-${s.tone} v6-reveal`}>
-        <div className="v6-situation-photo"><img src={s.image.url} alt="" loading="lazy" /><span className="v6-situation-number">0{i + 1}</span></div>
-        <div className="v6-situation-copy"><p className="v6-situation-label">{s.label}</p><h3>{s.title}</h3><p>{s.text}</p><Button asChild variant="ghost" size="icon" className="v6-situation-arrow" aria-label={`Conhecer a Aura: ${s.label}`}><a href="#app"><ArrowRight /></a></Button></div>
-      </article>)}</div>
-      <div className="v6-rail-controls"><p>Novas perspectivas. Possibilidades reais.</p><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Situação anterior" onClick={() => rail.current?.scrollBy({ left: -(rail.current.clientWidth * .9), behavior: 'smooth' })}><ChevronLeft /></Button><Button variant="outline" size="icon" aria-label="Próxima situação" onClick={() => rail.current?.scrollBy({ left: rail.current.clientWidth * .9, behavior: 'smooth' })}><ChevronRight /></Button></div></div>
+const examples = [
+  { label: 'Organizar pensamentos', message: 'Hoje todo mundo me pediu ajuda. Quando vi, não fiz nada por mim.', response: 'Quando você diz “sim” para todo mundo por medo de decepcionar, o “não” acaba caindo em você. O que você queria ter escolhido hoje?' },
+  { label: 'Uma decisão difícil', message: 'Tenho uma decisão para tomar, mas continuo adiando.', response: 'Vamos olhar para essa escolha com calma. O que você quer preservar — e o que teme perder se decidir?' },
+  { label: 'Entender o que sinto', message: 'Não sei explicar direito o que estou sentindo.', response: 'Não precisa chegar com tudo organizado. Me conta uma situação recente em que isso apareceu. Podemos começar por ela.' },
+];
+function ProductOpening() {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const example = chosen === null ? null : examples[chosen];
+  return <div className="v6-product-stage">
+    <div className="v6-stage-lines" aria-hidden="true" />
+    <div className="v6-opening-interface">
+      {example ? <div className="v6-opening-dialog" aria-live="polite"><div className="v6-example-user">{example.message}</div><div className="v6-example-aura"><img src={portrait.url} alt="AURA" /><p>{example.response}</p></div><p className="v6-example-disclosure">Conversa ilustrativa · AURA é uma inteligência artificial</p></div> : <div className="v6-opening-intro"><img src={portrait.url} alt="AURA" /><p>Um novo olhar começa<br />com uma conversa.</p></div>}
+      <Button asChild variant="secondary" className="v6-prompt"><Link to={checkoutHref('demo', V)} onClick={() => trackLandingCta('demo', 'Começar uma conversa', V)}><Plus /><span>O que você quer conversar hoje?</span><Mic /><span className="v6-prompt-send"><ArrowRight /></span></Link></Button>
+      <div className="v6-prompts" role="group" aria-label="Assuntos para conhecer a conversa">{examples.map((e, i) => <Button key={e.label} variant="secondary" aria-pressed={chosen === i} onClick={() => setChosen(i)}>{e.label}</Button>)}</div>
     </div>
-  </section>;
+  </div>;
 }
-
-function AppFilm() {
-  return <section id="app" className="v6-section v6-film"><div className="v6-wrap">
-    <div className="v6-section-heading"><div><p className="v6-kicker">Conheça a Olá Aura.</p><h2>Não é só falar.<br />É se enxergar diferente.</h2></div><p className="v6-lede">Para o seu momento. Para a sua história. Um espaço de acolhimento, profundidade e novas perspectivas.</p></div>
-    <V6Media src={tour.url} poster={filmPoster.url} mobileSrc={mobileTour.url} mobilePoster={mobilePoster.url} label="apresentação da Olá Aura" presentation />
-    <div className="text-center mt-10"><Cta source="demo" label="Dê o primeiro passo por você" /></div>
-  </div></section>;
+function ProductBenefits() {
+  const benefits = [
+    { id: 'conversa', icon: MessageCircle, title: 'Não fica só no desabafo.', text: 'A AURA faz perguntas, conecta o que você conta e ajuda a olhar para o que pode estar passando despercebido. Por texto ou áudio, a conversa vai além do que aconteceu.', note: 'Conversas por texto e áudio', src: conversationClip.url, poster: conversationPoster.url, tone: 'green' },
+    { id: 'voz', icon: AudioLines, title: 'Uma voz para ouvir. Palavras para reler.', text: 'Envie áudio e escute a resposta na voz da AURA. Quando preferir silêncio, abra “Ler mensagem”. A conversa continua com você, sem precisar dar play.', note: 'Voz e leitura na mesma conversa', src: voiceClip.url, poster: voicePoster.url, tone: 'lilac' },
+    { id: 'encontros', icon: Compass, title: 'Um encontro com você. E com o que importa.', text: 'Reserve 45 minutos para aprofundar uma questão. A AURA conduz o encontro, explora padrões e ajuda a encontrar caminhos possíveis. Você escolhe o horário que cabe na sua vida.', note: 'Encontros guiados de 45 minutos', src: sessionClip.url, poster: sessionPoster.url, tone: 'lilac' },
+    { id: 'percurso', icon: Route, title: 'Sua história não começa do zero.', text: 'Revisite seus encontros, as reflexões que guardou e o caminho que vem construindo. Seu Percurso reúne esses momentos para você reconhecer mudanças e retomar o que importa.', note: 'Seu Percurso', src: journeyClip.url, poster: journeyPoster.url, tone: 'green' },
+    { id: 'oracoes', icon: Moon, title: 'Desacelere. Esse momento é seu.', text: 'Além das conversas, orações e meditações guiadas na voz da AURA. Escolha pelo seu momento, escute e acompanhe cada palavra no seu tempo.', note: 'Orações e meditações', src: prayerClip.url, poster: prayerPoster.url, tone: 'rose' },
+  ];
+  return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Você conversa.<br />Novas perspectivas aparecem.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6Media src={item.src} poster={item.poster} label={item.note} /><span className="v6-recording-label">{item.id === 'voz' || item.id === 'percurso' ? 'Tela capturada · personagem fictícia' : 'App real · personagem fictícia'}</span></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
 }
 
 function Pricing() {
@@ -148,24 +136,12 @@ export default function IndexV6() {
     <div className="theme-v6 min-h-screen antialiased pb-20 md:pb-0">
       <Header />
       <main>
-        <section id="inicio" className="v6-hero">
-          <img src={heroImage.url} alt="Mulher em um momento de confiança e tranquilidade" className="v6-hero-image" fetchPriority="high" />
-          <div className="v6-wrap v6-hero-content"><p className="v6-kicker">Olá Aura · Seu espaço de cuidado</p><h1>Entenda o que sente.<br /><span>Mude sua vida.</span></h1>
-            <p className="v6-hero-lede">Você não precisa ter todas as respostas.<br />Mas merece um espaço para encontrá-las.</p>
-            <div className="v6-hero-actions"><Cta source="hero" label="Dê o primeiro passo" /><Button asChild variant="ghost" className="v6-watch"><a href="#app"><Play className="h-4 w-4" />Conheça o App</a></Button></div>
-            <p className="v6-hero-terms">7 dias por R$ {entry.today} · depois R$ {entry.renewal}/mês<br />Cancele quando quiser.</p>
-          </div>
-        </section>
-        <div className="v6-intro-strip"><div className="v6-wrap"><p>Um novo olhar começa em você.</p><a href="#mudancas" aria-label="Ver o que pode mudar na sua vida"><ArrowRight /></a></div></div>
-        <Changes />
-        <AppFilm />
-        <V6Brushstrokes media={{
-          conversa: { src: detail0.url, poster: poster0.url },
-          voz: { src: detail1.url, poster: poster1.url },
-          encontro: { src: detail2.url, poster: poster2.url },
-          percurso: { src: detail3.url, poster: poster3.url },
-          autocuidado: { src: detail4.url, poster: poster4.url },
-        }} />
+        <section id="inicio" className="v6-hero"><div className="v6-wrap">
+          <div className="v6-hero-content"><h1>Entenda o que sente.<br /><span>Mude sua vida.</span></h1><p className="v6-hero-lede">Conversas que aprofundam. Encontros que dão perspectiva.<br className="hidden md:block" /> Um espaço para cuidar de você, com a AURA.</p></div>
+          <ProductOpening />
+          <div className="v6-hero-bottom"><p>Texto e áudio, 24h.<br />No seu tempo. Na sua vida.</p><Cta source="hero" label="Dê o primeiro passo por você" /><p>7 dias por R$ {entry.today}<br />Depois R$ {entry.renewal}/mês · cancele quando quiser.</p></div>
+        </div></section>
+        <ProductBenefits />
         <Pricing />
         <Questions />
         <section className="v6-section v6-final text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" label="Começar por mim" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>

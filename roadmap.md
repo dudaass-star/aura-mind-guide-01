@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Reconstruir V6 com abertura interativa, contraste vivo e cinco benefícios pareados; remover fotos conceituais e apresentação redundante. Conversa/agendamento/oração usam gravações reais; voz/percurso usam enquadramentos animados de capturas reais fictícias, não novas interações. Conferidos 320/393/1440px, reprodução/pausa, movimento reduzido, menu e checkout; seis testes passaram. CDN retornou os arquivos reais pelo navegador do site; localhost precisou encaminhar mídia no teste. V5/preços preservados, sem publicação.
 - [x] Produzir e integrar apresentação de marca horizontal/mobile e cinco recortes animados: conversa, voz/leitura, encontro, percurso e autocuidado por último. Reprodução, pausa, reinício, movimento reduzido e contratação conferidos em 320/393/1440px; seis testes passaram. Arquivos reais servidos localmente no teste, sem comprovar entrega CDN no navegador. V5 preservada, sem publicação.
 - [x] Renovar a V6 com seis situações e imagens próprias, abertura humana, contraste cromático e movimento; conferir 320/393/536/768/1440/1920px, menu, planos, contratação e preferência por movimento reduzido. Oito testes passaram; V5 e preços preservados, sem publicação.
 - [x] Integrar a nova apresentação dinâmica de 20,4s, com pôster e reprodução silenciosa ao rolar; pausa e reinício verificados em 393/1440px com o arquivo final servido localmente. V5 preservada, sem publicação.
