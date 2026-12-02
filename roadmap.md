@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Revelar mensagem central por 3 segundos, subida suave, IA comum e Olá Aura em sequência, mantendo o resultado final; início somente com metade do palco visível. Conferidos 320/393/1440px, altura estável, pausa/reinício, leitura sem áudio e movimento reduzido; build OK. V5 preservada, sem publicação.
 - [x] Ajustar rótulo IA comum, leitura por ícone junto à duração e alturas alinhadas; remover identificação da Olá Aura como inteligência artificial na apresentação do site. Conferidos 320/393/536/1440px sem transbordamento; 667px no celular de 393px, leitura sem carregar áudio, reprodução/pausa reais e FAQ/abertura verificados; build OK. V5 e avisos profissionais preservados, sem publicação.
 - [x] Compactar comparativo e diferenciar IA genérica em cinza, com 64% da largura para a Olá Aura no celular: bloco completo 682px em 393px (antes 1.213px), arte 580px; arte 653px em 320px. Conferidos 320/393/536/1440px, leitura sem carregar áudio, reprodução/pausa, movimento/reinício e movimento reduzido; sem transbordamento nem erros, build OK. Voz oficial preservada, mídia real encaminhada pelo domínio oficial no teste local; V5 preservada, sem publicação.
 - [x] Reconstruir o comparativo lado a lado e gerar a continuação aprovada na voz oficial Inworld da Aura (11,616 s, transcrição conferida); 320/536/1440px, leitura sem carregar áudio, reprodução integral, pausa/reinício e movimento reduzido verificados, build OK. Mídia real do domínio oficial encaminhada no teste local; V5 preservada, sem publicação.

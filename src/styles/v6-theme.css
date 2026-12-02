@@ -265,8 +265,13 @@
 #naturalidade .v6-benefit-copy > p { margin-top: 18px; }
 #naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; border-radius: 28px; }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
-.v6-motion-naturalidade .v6-motion-composition { gap: 16px; }
-/* Duas respostas simultâneas, com mais espaço e presença para a Aura. */
+.v6-motion-naturalidade .v6-motion-composition { gap: 16px; position: relative; padding-top: 100px; }
+/* A mensagem fica no centro antes de subir; as respostas reservam espaço sem saltos. */
+.v6-comparison-prompt { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); transition: top .8s cubic-bezier(.2,.75,.25,1), transform .8s cubic-bezier(.2,.75,.25,1); z-index: 1; }
+.v6-comparison-prompt[data-raised="true"] { top: 0; transform: none; }
+.v6-comparison-prompt .v6-motion-mine { margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) { .v6-comparison-prompt { transition: none; } }
+/* Respostas lado a lado, reveladas em sequência, com protagonismo da Aura. */
 .v6-comparison-columns { display: grid; grid-template-columns: minmax(0, .38fr) minmax(0, .62fr); gap: 20px; align-items: stretch; }
 .v6-comparison-general, .v6-comparison-aura { min-width: 0; padding: 22px; border-radius: 8px; }
 .v6-comparison-general { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border)); }
@@ -310,7 +315,7 @@
  #naturalidade .v6-benefit-copy h3 { font-size: 30px; }
  #naturalidade .v6-benefit-copy > p { margin-top: 10px; font-size: 15px; line-height: 1.4; }
  .v6-motion-naturalidade { padding: 18px 12px 54px; }
- .v6-motion-naturalidade .v6-motion-composition { gap: 12px; }
+ .v6-motion-naturalidade .v6-motion-composition { gap: 12px; padding-top: 100px; }
  .v6-comparison-columns { gap: 8px; grid-template-columns: minmax(0, .36fr) minmax(0, .64fr); }
  .v6-comparison-general, .v6-comparison-aura { padding: 12px 10px; }
  .v6-comparison-label { font-size: 18px; gap: 5px; min-height: 32px; }

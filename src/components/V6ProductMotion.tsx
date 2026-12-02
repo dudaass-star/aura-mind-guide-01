@@ -46,7 +46,8 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   useEffect(() => {
     const element = root.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: scene === 'naturalidade' ? .15 : .35 });
+    const visibilityThreshold = scene === 'naturalidade' ? .5 : .35;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= visibilityThreshold), { threshold: visibilityThreshold });
     observer.observe(element);
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => setReduced(preference.matches);
@@ -90,16 +91,20 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       const now = performance.now();
       elapsed.current += now - last;
       last = now;
-      if (elapsed.current >= 18000) {
+      if (scene !== 'naturalidade' && elapsed.current >= 18000) {
         elapsed.current = 0;
         setReading(null);
       }
-      setPhase(elapsed.current >= 7500 ? 3 : elapsed.current >= 4300 ? 2 : elapsed.current >= 1800 ? 1 : 0);
+      if (scene === 'naturalidade') {
+        setPhase(elapsed.current >= 10000 ? 5 : elapsed.current >= 7500 ? 4 : elapsed.current >= 5500 ? 3 : elapsed.current >= 4000 ? 2 : elapsed.current >= 3000 ? 1 : 0);
+      } else {
+        setPhase(elapsed.current >= 7500 ? 3 : elapsed.current >= 4300 ? 2 : elapsed.current >= 1800 ? 1 : 0);
+      }
     }, 100);
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
-  const step = reduced ? 3 : phase;
+  const step = reduced ? (scene === 'naturalidade' ? 5 : 3) : phase;
   const readOpen = reading === true;
   const restart = () => {
     audio.current?.pause();
@@ -121,25 +126,25 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         <Piece visible={step >= 3} className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>
       </>}
       {scene === 'naturalidade' && <>
-        <Piece visible><Bubble mine time="16:24">Quero ler meu texto na oficina. Mas tô quase desistindo.</Bubble></Piece>
+        <div className="v6-comparison-prompt" data-raised={step >= 1}><Bubble mine time="16:24">Quero ler meu texto na oficina. Mas tô quase desistindo.</Bubble></div>
         <div className="v6-comparison-columns">
-          <div className="v6-comparison-general">
+          <Piece visible={step >= 2} className="v6-comparison-general">
             <div className="v6-comparison-label"><Bot aria-hidden="true" /><strong>IA comum</strong></div>
             <span className="v6-comparison-caption">Dicas prontas</span>
             <div className="v6-comparison-advice"><p>Para ganhar confiança:</p><ol><li>Respire fundo.</li><li>Ensaie antes.</li><li>Foque no conteúdo.</li></ol></div>
-          </div>
-          <div className="v6-comparison-aura">
+          </Piece>
+          <Piece visible={step >= 3} className="v6-comparison-aura">
             <div className="v6-comparison-label"><img src={portrait.url} alt="" /><strong>Olá Aura</strong></div>
             <span className="v6-comparison-caption">Entender antes de orientar</span>
             <div className="v6-comparison-dialogue">
-              <Piece visible={step >= 1}><Bubble time="16:25">O que te fez querer levar esse texto?</Bubble></Piece>
-              <Piece visible={step >= 2}><Bubble time="16:25">Quero entender o que você queria colocar no mundo com ele.</Bubble></Piece>
-              <Piece visible={step >= 3}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 12 segundos">0:12</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Pergunto porque às vezes a gente quer mexer tanto no texto pra proteger ele dos outros, que acaba tirando dele a coragem de existir. Se essa vontade apareceu em você, ela merece um pouco de espaço.</p></div></div></Piece>
-              <div className="v6-typing" data-visible={running && step < 3} aria-label="AURA digitando"><i /><i /><i /></div>
+              <Piece visible={step >= 3}><Bubble time="16:25">O que te fez querer levar esse texto?</Bubble></Piece>
+              <Piece visible={step >= 4}><Bubble time="16:25">Quero entender o que você queria colocar no mundo com ele.</Bubble></Piece>
+              <Piece visible={step >= 5}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 12 segundos">0:12</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Pergunto porque às vezes a gente quer mexer tanto no texto pra proteger ele dos outros, que acaba tirando dele a coragem de existir. Se essa vontade apareceu em você, ela merece um pouco de espaço.</p></div></div></Piece>
+              <div className="v6-typing" data-visible={running && step >= 3 && step < 5} aria-label="AURA digitando"><i /><i /><i /></div>
             </div>
-          </div>
+          </Piece>
         </div>
-        <p className="v6-comparison-disclosure">Comparação ilustrativa, não um teste entre serviços. As respostas podem variar.</p>
+        <Piece visible={step >= 2} className="v6-comparison-disclosure">Comparação ilustrativa, não um teste entre serviços. As respostas podem variar.</Piece>
       </>}
       {scene === 'praticidade' && <>
         <Piece visible className="v6-autonomy-intro"><CalendarDays /><span>Quando fica bom para você?</span></Piece>
