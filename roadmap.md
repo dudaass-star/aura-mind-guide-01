@@ -379,3 +379,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Integrar configuração pública Firebase e plugin nativo: permissão por toque, registro autenticado, renovação na reabertura, presença e desvinculação ao sair; preservar Web Push e abrir ofertas fora do App.
 - [x] Validar pacote Firebase e plugin Google Services na preparação do Android, com testes de registro, falhas e destinos.
 - [ ] Compilar primeiro AAB assinado e verificar recebimento/toque no Android real: dependem da assinatura configurada no GitHub e ambiente Android; não comprovados no navegador.
+
+## Prévia da oração na V6
+- [x] Ativar áudio original por toque, com pausa, reinício e frases sincronizadas; prévia até o fim da quinta frase, sem reprodução automática, pausando ao sair da tela. Verificado em 320, 393 e 1440px; V5 preservada e sem publicação.

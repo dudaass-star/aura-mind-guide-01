@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/continuidade-aura.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
+import nightAudio from '@/assets/prayer-night-audio.asset.json';
 import nightCues from '@/lib/prayer-night-cues.json';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/600.css';
@@ -32,6 +33,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const [prayerTime, setPrayerTime] = useState(0);
   const elapsed = useRef(0);
   const [inView, setInView] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -60,19 +62,29 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   }, [scene]);
 
   const running = inView && pageVisible && !paused && !reduced;
+  const prayerPreviewEnd = nightCues[4]?.end ?? 17.66;
+  const prayerCue = nightCues.slice(0, 5).reverse().find(cue => cue.start <= prayerTime) ?? nightCues[0];
   useEffect(() => {
     if (!inView || !pageVisible) audio.current?.pause();
   }, [inView, pageVisible]);
+  useEffect(() => {
+    const element = audio.current;
+    return () => { element?.pause(); };
+  }, []);
   const toggleAudio = async () => {
     const element = audio.current;
     if (!element) return;
     setPaused(true);
     setAudioError(false);
     if (!element.paused) { element.pause(); return; }
+    if (scene === 'oracoes' && element.currentTime >= prayerPreviewEnd) {
+      element.currentTime = 0;
+      setPrayerTime(0);
+    }
     try { await element.play(); } catch { setAudioError(true); }
   };
   useEffect(() => {
-    if (!running) return;
+    if (!running || scene === 'oracoes') return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -85,7 +97,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       setPhase(elapsed.current >= 7500 ? 3 : elapsed.current >= 4300 ? 2 : elapsed.current >= 1800 ? 1 : 0);
     }, 100);
     return () => window.clearInterval(timer);
-  }, [running]);
+  }, [running, scene]);
 
   const step = reduced ? 3 : phase;
   const readOpen = reading === true;
@@ -93,7 +105,8 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     audio.current?.pause();
     if (audio.current) audio.current.currentTime = 0;
     elapsed.current = 0;
-    setPhase(0); setReading(null); setScheduled(false); setPaused(false);
+    setPrayerTime(0);
+    setPhase(0); setReading(null); setScheduled(false); setPaused(scene === 'oracoes');
   };
 
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
@@ -136,14 +149,23 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       </>}
       {scene === 'oracoes' && <>
         <Piece visible className="v6-motion-prayer-cover"><img src={nightArtwork.url} alt="Pintura texturizada de uma paisagem noturna serena" loading="lazy" /></Piece>
-        <Piece visible={step >= 1} className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar a Deus o que ficou sem resolver hoje</p></Piece>
-        <div className="v6-motion-lyrics"><Piece visible={step >= 2}><p>{nightCues[0]?.text}</p></Piece><Piece visible={step >= 3}><p>{nightCues[1]?.text}</p></Piece></div>
-        <Piece visible={step >= 1} className="v6-motion-prayer-audio"><Mic aria-hidden="true" /><Wave active={running} /><span>Voz da AURA</span></Piece>
+        <Piece visible className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar a Deus o que ficou sem resolver hoje</p></Piece>
+        <div className="v6-motion-lyrics"><p>{prayerCue?.text}</p></div>
+        <Piece visible className="v6-motion-prayer-audio">
+          <audio ref={audio} src={nightAudio.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={event => {
+            const element = event.currentTarget;
+            setPrayerTime(Math.min(element.currentTime, prayerPreviewEnd));
+            if (element.currentTime >= prayerPreviewEnd) element.pause();
+          }} />
+          <Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+          <Wave active={playing && !reduced} /><span>Voz da AURA<br />Prévia · 0:18</span>
+        </Piece>
+        {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
       </>}
     </div>
-    <div className="v6-motion-bottom"><span>Demonstração ilustrativa{scene === 'oracoes' ? ' · sem áudio' : ''}</span><div className="v6-motion-controls">
-      <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>
-      <Button variant="ghost" size="icon" aria-label={`Reiniciar demonstração: ${label}`} title="Reiniciar demonstração" onClick={restart}><RotateCcw /></Button>
+    <div className="v6-motion-bottom"><span>Demonstração ilustrativa</span><div className="v6-motion-controls">
+      {scene !== 'oracoes' && <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>}
+      <Button variant="ghost" size="icon" aria-label={scene === 'oracoes' ? 'Reiniciar prévia da oração' : `Reiniciar demonstração: ${label}`} title={scene === 'oracoes' ? 'Reiniciar prévia da oração' : 'Reiniciar demonstração'} onClick={restart}><RotateCcw /></Button>
     </div></div>
   </div>;
 }
