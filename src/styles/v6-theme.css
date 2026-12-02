@@ -266,25 +266,27 @@
 #naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; border-radius: 28px; }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
 .v6-motion-naturalidade .v6-motion-composition { gap: 16px; }
-.v6-comparison-heading > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-.v6-comparison-heading > strong { display: block; font-size: 34px; font-weight: 600; line-height: 1.08; }
-.v6-comparison-heading > p { font-size: 16px; line-height: 1.45; margin-top: 14px; margin-bottom: 6px; }
-.v6-comparison-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; border-top: 1px solid hsl(var(--foreground) / .2); padding-top: 24px; }
-.v6-comparison-general, .v6-comparison-aura { min-width: 0; }
-.v6-comparison-aura { border-left: 1px solid hsl(var(--foreground) / .2); padding-left: 32px; }
-.v6-comparison-label { display: flex; align-items: center; gap: 10px; font-size: 24px; min-height: 46px; line-height: 1.15; }
-.v6-comparison-label svg { width: 28px; height: 28px; flex-shrink: 0; }
+/* Duas respostas simultâneas, com mais espaço e presença para a Aura. */
+.v6-comparison-columns { display: grid; grid-template-columns: minmax(0, .38fr) minmax(0, .62fr); gap: 20px; align-items: start; }
+.v6-comparison-general, .v6-comparison-aura { min-width: 0; padding: 22px; border-radius: 8px; }
+.v6-comparison-general { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border)); }
+.v6-comparison-aura { background: hsl(var(--card)); border: 1px solid hsl(var(--v6-sage) / .35); box-shadow: var(--v6-method-shadow); }
+.v6-comparison-label { display: flex; align-items: center; gap: 10px; font-size: 26px; min-height: 46px; line-height: 1.15; }
+.v6-comparison-general .v6-comparison-label { font-size: 19px; }
+.v6-comparison-label svg { width: 24px; height: 24px; flex-shrink: 0; }
 .v6-comparison-label img { width: 42px; height: 42px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
-.v6-comparison-caption { display: block; font-size: 15px; line-height: 1.4; margin-top: 8px; min-height: 42px; }
-.v6-comparison-advice { font-size: 17px; line-height: 1.6; margin-top: 18px; }
-.v6-comparison-advice ol { list-style: decimal; padding-left: 24px; margin-block: 18px; }
-.v6-comparison-advice li + li { margin-top: 10px; }
-.v6-comparison-dialogue { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
-.v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { width: 100%; }
+.v6-comparison-caption { display: block; font-size: 14px; line-height: 1.4; margin-top: 6px; }
+.v6-comparison-aura .v6-comparison-caption { color: hsl(var(--v6-sage)); font-weight: 600; }
+.v6-comparison-advice { font-size: 16px; line-height: 1.5; margin-top: 20px; }
+.v6-comparison-advice ol { list-style: decimal; padding-left: 20px; margin-top: 14px; }
+.v6-comparison-advice li + li { margin-top: 8px; }
+.v6-comparison-dialogue { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { width: 100%; box-shadow: none; }
 .v6-comparison-disclosure { font-size: 12px; line-height: 1.45; }
 .v6-motion-naturalidade .v6-motion-audio-meta { font-size: 12px; flex-wrap: wrap; }
 .v6-motion-naturalidade .v6-motion-audio-meta button { font-size: 13px; min-height: 32px; }
 .v6-motion-naturalidade .v6-motion-bubble { font-size: 17px; }
+.v6-comparison-dialogue .v6-typing { position: absolute; bottom: -14px; left: 8px; }
 .v6-typing { display: flex; gap: 4px; height: 10px; opacity: 0; }
 .v6-typing[data-visible="true"] { opacity: 1; }
 .v6-typing i { width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--v6-sage)); animation: v6-wave .8s ease-in-out infinite alternate; }
@@ -302,22 +304,31 @@
 .v6-autonomy-line strong, .v6-autonomy-line span { display: block; font-size: 15px; }
 .v6-autonomy-line span { font-size: 12px; margin-top: 4px; }
 @media(max-width:767px) {
- .v6-motion-naturalidade { padding: 24px 16px 66px; }
- .v6-comparison-columns { gap: 14px; padding-top: 18px; }
- .v6-comparison-aura { padding-left: 14px; }
- .v6-comparison-label { font-size: 18px; gap: 6px; min-height: 46px; }
- .v6-comparison-label svg { width: 22px; height: 22px; }
+ #naturalidade { gap: 18px; }
+ #naturalidade .v6-benefit-copy h3 { font-size: 30px; }
+ #naturalidade .v6-benefit-copy > p { margin-top: 10px; font-size: 15px; line-height: 1.4; }
+ .v6-motion-naturalidade { padding: 18px 12px 54px; }
+ .v6-motion-naturalidade .v6-motion-composition { gap: 12px; }
+ .v6-comparison-columns { gap: 8px; grid-template-columns: minmax(0, .36fr) minmax(0, .64fr); }
+ .v6-comparison-general, .v6-comparison-aura { padding: 12px 10px; }
+ .v6-comparison-label { font-size: 18px; gap: 5px; min-height: 32px; }
+ .v6-comparison-general .v6-comparison-label { font-size: 13px; }
+ .v6-comparison-label svg { width: 18px; height: 18px; }
  .v6-comparison-label img { width: 28px; height: 28px; }
- .v6-comparison-caption { font-size: 13px; min-height: 54px; }
- .v6-comparison-advice { font-size: 15px; line-height: 1.5; }
- .v6-comparison-advice ol { padding-left: 18px; }
- .v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { font-size: 15px; padding: 12px 10px 8px; }
+ .v6-comparison-caption { font-size: 12px; line-height: 1.3; }
+ .v6-comparison-advice { font-size: 13px; line-height: 1.45; margin-top: 18px; }
+ .v6-comparison-advice ol { padding-left: 16px; margin-top: 10px; }
+ .v6-comparison-dialogue { gap: 8px; margin-top: 12px; }
+ .v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { font-size: 14px; line-height: 1.35; padding: 10px 9px 7px; border-radius: 4px 12px 12px 12px; }
+ .v6-motion-naturalidade .v6-motion-audio { gap: 6px; height: 36px; }
+ .v6-motion-naturalidade .v6-motion-play { width: 34px; height: 34px; }
  .v6-motion-naturalidade .v6-motion-audio > img { display: none; }
  .v6-motion-naturalidade .v6-motion-wave { overflow: hidden; gap: 2px; }
  .v6-motion-naturalidade .v6-motion-wave i { flex-shrink: 0; width: 2px; }
  .v6-motion-naturalidade .v6-motion-audio-meta { gap: 0; }
  .v6-motion-naturalidade .v6-motion-audio-meta > span { font-size: 11px; }
- .v6-comparison-heading > strong { font-size: 30px; }
+ .v6-motion-naturalidade .v6-motion-audio-meta button { font-size: 12px; min-height: 30px; }
+ .v6-comparison-disclosure { font-size: 11px; line-height: 1.4; }
  #encontros .v6-benefit-art { height: auto; min-height: 760px; }
  .v6-motion-encontros { padding: 28px 22px 58px; }
  .v6-motion-encontros .v6-motion-composition { gap: 20px; }
