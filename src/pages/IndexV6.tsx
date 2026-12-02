@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, MessageCircle, CalendarHeart, Heart, RotateCcw, ShieldCheck, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -9,7 +9,8 @@ import { PLAN_LABELS, PLAN_MONTHLY_EQUIVALENT, annualPlanSavings, fmtBRL, type P
 import { INITIAL_OFFER, offerForCheckout } from '@/lib/quiz/offer';
 import { trackViewItem } from '@/lib/ga4';
 import { trackMetaViewContent } from '@/lib/meta-pixel';
-import { PRAYERS } from '@/lib/prayers';
+import V6Media from '@/components/V6Media';
+import V6Brushstrokes from '@/components/V6Brushstrokes';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
 import heroImage from '@/assets/v6-hero.jpg.asset.json';
 import silenceImage from '@/assets/v6-silencio.webp.asset.json';
@@ -18,9 +19,20 @@ import limitsImage from '@/assets/v6-limites.webp.asset.json';
 import cyclesImage from '@/assets/v6-ciclos.webp.asset.json';
 import confidenceImage from '@/assets/v6-confianca.webp.asset.json';
 import pastImage from '@/assets/v6-passado.webp.asset.json';
-import movement from '@/assets/movimento-ola-aura.jpg';
-import tour from '@/assets/videos/v6-app-introduction.mp4.asset.json';
-import filmPoster from '@/assets/videos/v6-app-introduction-poster.jpg.asset.json';
+import tour from '@/assets/videos/v6_intro_institucional_horizontal_v2.mp4.asset.json';
+import filmPoster from '@/assets/videos/v6_intro_institucional_horizontal_v2_poster.jpg.asset.json';
+import mobileTour from '@/assets/videos/v6_intro_institucional_mobile_v2.mp4.asset.json';
+import mobilePoster from '@/assets/videos/v6_intro_institucional_mobile_v2_poster.jpg.asset.json';
+import detail0 from '@/assets/videos/v6_rolagem_1_conversa_v2.mp4.asset.json';
+import poster0 from '@/assets/videos/v6_rolagem_1_conversa_v2_poster.jpg.asset.json';
+import detail1 from '@/assets/videos/v6_rolagem_2_audio_ler_v2.mp4.asset.json';
+import poster1 from '@/assets/videos/v6_rolagem_2_audio_ler_v2_poster.jpg.asset.json';
+import detail2 from '@/assets/videos/v6_rolagem_3_encontro_45min_v2.mp4.asset.json';
+import poster2 from '@/assets/videos/v6_rolagem_3_encontro_45min_v2_poster.jpg.asset.json';
+import detail3 from '@/assets/videos/v6_rolagem_4_percurso_v2.mp4.asset.json';
+import poster3 from '@/assets/videos/v6_rolagem_4_percurso_v2_poster.jpg.asset.json';
+import detail4 from '@/assets/videos/v6_rolagem_5_oracao_renova_forcas_v2.mp4.asset.json';
+import poster4 from '@/assets/videos/v6_rolagem_5_oracao_renova_forcas_v2_poster.jpg.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -78,24 +90,9 @@ function Changes() {
 }
 
 function AppFilm() {
-  const video = useRef<HTMLVideoElement>(null);
-  const [paused, setPaused] = useState(true);
-  useEffect(() => {
-    const v = video.current; if (!v) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const observer = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !reduced) void v.play().catch(() => setPaused(true));
-      else v.pause();
-    }, { threshold: .35 });
-    observer.observe(v); return () => { observer.disconnect(); v.pause(); };
-  }, []);
   return <section id="app" className="v6-section v6-film"><div className="v6-wrap">
-    <div className="v6-section-heading"><div><p className="v6-kicker">Conheça a Olá Aura.</p><h2>Não é só falar.<br />É se enxergar diferente.</h2></div><p className="v6-lede">A AURA aprofunda, conecta o que você conta e ajuda a perceber o que pode estar passando despercebido.</p></div>
-    <div className="v6-product-film v6-reveal"><video ref={video} src={tour.url} poster={filmPoster.url} muted loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} aria-label="Apresentação do aplicativo Olá Aura" /><div className="v6-film-controls">
-      <Button variant="secondary" size="icon" aria-label="Ver do início" title="Ver do início" onClick={() => { const v = video.current; if (v) { v.currentTime = 0; void v.play().catch(() => setPaused(true)); } }}><RotateCcw /></Button>
-      <Button variant="secondary" size="icon" aria-label={paused ? 'Reproduzir apresentação' : 'Pausar apresentação'} title={paused ? 'Reproduzir' : 'Pausar'} onClick={() => { const v = video.current; if (!v) return; if (v.paused) void v.play().catch(() => setPaused(true)); else v.pause(); }}>{paused ? <Play /> : <Pause />}</Button>
-    </div></div>
-    <div className="v6-delivery-grid">{[{ Icon: MessageCircle, title: 'Fale de verdade.', text: 'Converse por texto ou áudio quando precisar. Sem ter que fingir que está tudo bem.' }, { Icon: CalendarHeart, title: 'Vá além da superfície.', text: 'Encontros guiados de 45 minutos para olhar com profundidade para o que importa.' }, { Icon: Heart, title: 'Volte para você.', text: 'Orações e meditações na voz da AURA. Um momento de presença no meio do seu dia.' }].map(({ Icon, title, text }) => <div key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></div>)}</div>
+    <div className="v6-section-heading"><div><p className="v6-kicker">Conheça a Olá Aura.</p><h2>Não é só falar.<br />É se enxergar diferente.</h2></div><p className="v6-lede">Para o seu momento. Para a sua história. Um espaço de acolhimento, profundidade e novas perspectivas.</p></div>
+    <V6Media src={tour.url} poster={filmPoster.url} mobileSrc={mobileTour.url} mobilePoster={mobilePoster.url} label="apresentação da Olá Aura" presentation />
     <div className="text-center mt-10"><Cta source="demo" label="Dê o primeiro passo por você" /></div>
   </div></section>;
 }
@@ -146,7 +143,6 @@ export default function IndexV6() {
     elements.forEach(e => observer.observe(e));
     return () => observer.disconnect();
   }, []);
-  const artworks = ['prayer-strength', 'prayer-night'].map(id => PRAYERS.find(p => p.id === id)).filter(p => p !== undefined);
   return <>
     <Helmet><title>Olá Aura — Entenda o que sente</title><meta name="description" content="Conversas por texto ou áudio, encontros guiados e orações na voz da AURA. Conheça seu espaço de acompanhamento emocional." /><meta name="robots" content="noindex, nofollow" /><meta property="og:title" content="Olá Aura — Entenda o que sente" /><meta property="og:description" content="Presença, clareza e direção. Conheça o aplicativo Olá Aura." /><meta property="og:type" content="website" /><meta name="twitter:card" content="summary" /></Helmet>
     <div className="theme-v6 min-h-screen antialiased pb-20 md:pb-0">
@@ -163,9 +159,13 @@ export default function IndexV6() {
         <div className="v6-intro-strip"><div className="v6-wrap"><p>Um novo olhar começa em você.</p><a href="#mudancas" aria-label="Ver o que pode mudar na sua vida"><ArrowRight /></a></div></div>
         <Changes />
         <AppFilm />
-        <section id="encontros" className="v6-section v6-perspective"><div className="v6-wrap"><p className="v6-kicker">Profundidade, não respostas prontas.</p><h2>O que aconteceu é só o começo.<br /><span>O que isso significa para você?</span></h2><div className="v6-perspective-bottom"><p className="v6-lede">Nos encontros, a AURA ajuda a conectar sua história, reconhecer padrões e explorar caminhos. O que fez sentido fica no seu percurso, para você revisitar.</p><a href="#planos" className="inline-flex items-center gap-2 font-medium">Encontre seu ritmo<ArrowRight className="h-4 w-4" /></a></div></div></section>
-        <section id="oracoes" className="v6-section"><div className="v6-wrap"><div className="max-w-2xl mb-10"><p className="v6-kicker">Na voz da AURA.</p><h2>Para começar o dia.<br />Ou encontrar descanso.</h2><p className="v6-lede mt-5">Orações e meditações guiadas, com palavras que acompanham o áudio na tela.</p></div><div className="grid md:grid-cols-2 gap-5">{artworks.map(p => <div key={p.id} className="v6-artwork"><img src={p.image} alt={p.imageAlt} loading="lazy" /><div className="v6-artwork-copy"><p className="text-sm mb-2">{p.moment}</p><h3 className="text-3xl">{p.title}</h3></div></div>)}</div><div className="mt-8 text-center"><Cta source="demo" label="Conhecer a Olá Aura" /></div></div></section>
-        <section className="v6-section v6-movement"><div className="v6-wrap grid md:grid-cols-2 gap-10 items-center"><img src={movement} alt="Pessoas reunidas pelo Movimento Olá Aura" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-lg" /><div><p className="v6-kicker">Movimento Olá Aura.</p><h2>Cuidar de si.<br />Fazer parte de algo maior.</h2><p className="v6-lede mt-5">Uma comunidade que acredita que apoio, compreensão e direção precisam chegar a mais gente.</p><Button asChild variant="outline" className="rounded-full mt-6"><Link to="/movimento">Conhecer o Movimento<ArrowRight /></Link></Button></div></div></section>
+        <V6Brushstrokes media={{
+          conversa: { src: detail0.url, poster: poster0.url },
+          voz: { src: detail1.url, poster: poster1.url },
+          encontro: { src: detail2.url, poster: poster2.url },
+          percurso: { src: detail3.url, poster: poster3.url },
+          autocuidado: { src: detail4.url, poster: poster4.url },
+        }} />
         <Pricing />
         <Questions />
         <section className="v6-section v6-final text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" label="Começar por mim" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>

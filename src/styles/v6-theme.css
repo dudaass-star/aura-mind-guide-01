@@ -156,7 +156,7 @@
   .v6-film-controls { position: relative; bottom: auto; right: auto; justify-content: center; padding: 14px 8px; }
   .v6-film-controls button { font-size: 11px; }
   .v6-media { border-radius: 24px; }
-  .v6-media-presentation video { aspect-ratio: 4 / 5; }
+  .v6-media-presentation video { aspect-ratio: 9 / 16; }
   .v6-media-controls { right: 12px; bottom: 12px; }
   .v6-brushstrokes { padding-block: 60px 0; }
   .v6-brushstroke { grid-template-columns: 1fr; gap: 28px; margin-bottom: 72px; }
