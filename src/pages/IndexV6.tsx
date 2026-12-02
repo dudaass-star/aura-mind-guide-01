@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, ShieldCheck, Mic, MessageCircle, Compass, Moon, Plus, AudioLines, Route } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Mic, MessageCircle, Compass, Moon, Plus, AudioLines, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -66,13 +66,12 @@ function ProductOpening() {
 }
 function ProductBenefits() {
   const benefits = [
-    { id: 'conversa', icon: MessageCircle, title: 'Não fica só no desabafo.', text: 'A AURA faz perguntas, conecta o que você conta e ajuda a olhar para o que pode estar passando despercebido. Por texto ou áudio, a conversa vai além do que aconteceu.', note: 'Conversas por texto e áudio', tone: 'green' },
-    { id: 'voz', icon: AudioLines, title: 'Uma voz para ouvir. Palavras para reler.', text: 'Envie áudio e escute a resposta na voz da AURA. Quando preferir silêncio, abra “Ler mensagem”. A conversa continua com você, sem precisar dar play.', note: 'Voz e leitura na mesma conversa', tone: 'lilac' },
-    { id: 'encontros', icon: Compass, title: 'Um encontro com você. E com o que importa.', text: 'Reserve 45 minutos para aprofundar uma questão. A AURA conduz o encontro, explora padrões e ajuda a encontrar caminhos possíveis. Você escolhe o horário que cabe na sua vida.', note: 'Encontros guiados de 45 minutos', tone: 'lilac' },
-    { id: 'percurso', icon: Route, title: 'Sua história não começa do zero.', text: 'Revisite seus encontros, as reflexões que guardou e o caminho que vem construindo. Seu Percurso reúne esses momentos para você reconhecer mudanças e retomar o que importa.', note: 'Seu Percurso', tone: 'green' },
-    { id: 'oracoes', icon: Moon, title: 'Desacelere. Esse momento é seu.', text: 'Além das conversas, orações e meditações guiadas na voz da AURA. Escolha pelo seu momento, escute e acompanhe cada palavra no seu tempo.', note: 'Orações e meditações', tone: 'rose' },
+    { id: 'encontros', icon: Compass, title: '45 minutos para ir além da superfície.', text: 'Um início, espaço para acolher, perguntas para aprofundar e direção para seguir. A AURA conduz com metodologia, conecta encontros anteriores e ajuda você a revisitar suas escolhas. Não é uma conversa que começa do zero toda vez.', note: 'Profundidade, método e continuidade', tone: 'green' },
+    { id: 'naturalidade', icon: AudioLines, title: 'Você fala. Ela conversa.', text: 'Uma fala de cada vez. Pausas entre as respostas. Palavras cotidianas, sem despejar uma lista de conselhos. Por texto ou na voz da AURA, o cuidado também está no jeito de conversar — uma inteligência artificial com tom humano.', note: 'Texto, voz e ritmo natural', tone: 'lilac' },
+    { id: 'praticidade', icon: CalendarDays, title: 'O seu tempo. A sua escolha.', text: 'Converse a qualquer hora. Escolha quando fazer seu encontro, no ritmo do seu plano. Agende pelo aplicativo e gerencie sua assinatura sem burocracia. Um cuidado acessível, que cabe na sua rotina e no seu bolso.', note: 'Flexibilidade para cuidar de você', tone: 'green' },
+    { id: 'oracoes', icon: Moon, title: 'E um momento só seu. Todos os dias.', text: 'Orações e meditações guiadas na voz da AURA para começar o dia, fazer uma pausa ou desacelerar à noite. Escolha pelo seu momento e acompanhe cada palavra.', note: 'Orações e meditações para o dia a dia', tone: 'rose' },
   ] as const;
-  return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Você conversa.<br />Novas perspectivas aparecem.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6ProductMotion scene={item.id} label={item.note} /></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
+  return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Profundidade para mudar o olhar.<br />Leveza para fazer parte da vida.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6ProductMotion scene={item.id} label={item.note} /></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
 }
 
 function Pricing() {
