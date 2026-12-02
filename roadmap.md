@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Substituir “Uma resposta em bloco” por comparação ilustrativa da mesma situação: orientações de IA geral versus conversa da AURA, com títulos legíveis e voz existente. Conferidos 320/536/1440px, leitura sem reprodução, pausa/reinício e movimento reduzido; sem erros de tela, build OK. Não é teste entre modelos; V5 preservada, sem publicação.
 - [x] Destacar o Encontro Guiado com estrutura Olá Aura, fases em cartões contrastantes, síntese e movimento; conferidos 320/393/536/820/1440px, pausa, reinício e movimento reduzido, sem sobreposição nem erros. V5 e funcionamento do App preservados; sem publicação.
 - [x] Reorganizar em quatro valores distintos: encontros, naturalidade cadenciada, praticidade e práticas; 320/393/1440px, pausas, leitura, escolha ilustrativa de horário, contratação e movimento reduzido conferidos. Amostra de voz Erinome com reprodução/pausa real verificada via CDN oficial; três testes de oferta passaram, build OK. V5/preços preservados, sem publicação.
 - [x] Substituir as cinco telas inteiras por elementos isolados do App, rotulados como demonstrações ilustrativas, com entradas cadenciadas ao rolar. Conferidos 320/393/820/1440px sem cortes internos, pausa/continuação/reinício, leitura, movimento reduzido e contratação; oito testes passaram. V5 e preços preservados, sem publicação.

@@ -44,7 +44,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   useEffect(() => {
     const element = root.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: .35 });
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: scene === 'naturalidade' ? .15 : .35 });
     observer.observe(element);
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => setReduced(preference.matches);
@@ -57,7 +57,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       preference.removeEventListener('change', updatePreference);
       document.removeEventListener('visibilitychange', updateVisibility);
     };
-  }, []);
+  }, [scene]);
 
   const running = inView && pageVisible && !paused && !reduced;
   useEffect(() => {
@@ -108,12 +108,15 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         <Piece visible={step >= 3} className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>
       </>}
       {scene === 'naturalidade' && <>
-        <div className="v6-text-contrast"><span>Uma resposta em bloco</span><p>É importante estabelecer limites. Considere estas estratégias: 1. Identifique suas prioridades. 2. Comunique suas necessidades. 3. Pratique o autocuidado…</p></div>
+        <div className="v6-comparison-heading"><span>A mesma situação. Outro jeito de conversar.</span><strong>Mais que responder.<br />Entender você.</strong><p>Veja a diferença entre receber orientações e ter espaço para descobrir o que importa.</p></div>
         <Piece visible><Bubble mine time="16:24">Quero ler meu texto na oficina. Mas tô quase desistindo.</Bubble></Piece>
+        <div className="v6-comparison-general"><div className="v6-comparison-label"><Mic aria-hidden="true" /><strong>IA de uso geral</strong></div><p>É comum sentir insegurança ao compartilhar um texto. Você pode ensaiar a leitura, começar por um trecho curto e pedir um retorno construtivo ao grupo.</p></div>
+        <div className="v6-comparison-aura-heading"><img src={portrait.url} alt="" /><div><strong>Com a AURA</strong><span>A conversa parte do que isso significa para você.</span></div></div>
         <Piece visible={step >= 1}><Bubble time="16:25">O que te fez querer levar esse texto?</Bubble></Piece>
         <Piece visible={step >= 2}><Bubble time="16:25">Pergunto porque talvez essa vontade mereça espaço também.</Bubble></Piece>
         <Piece visible={step >= 3}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span>0:10 · Voz da AURA</span><Button variant="ghost" size="sm" onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Você pode querer melhorar o texto sem tirar dele o direito de existir.</p></div></div></Piece>
         <div className="v6-typing" data-visible={running && step < 3} aria-label="AURA digitando"><i /><i /><i /></div>
+        <p className="v6-comparison-disclosure">Exemplos ilustrativos, não um teste entre modelos. As respostas de outras IAs variam. A AURA também é uma inteligência artificial.</p>
       </>}
       {scene === 'praticidade' && <>
         <Piece visible className="v6-autonomy-intro"><CalendarDays /><span>Quando fica bom para você?</span></Piece>
