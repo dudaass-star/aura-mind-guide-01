@@ -73,6 +73,21 @@
 .v6-product-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .v6-film-controls { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 8px; }
 .v6-film-controls button { border-radius: 999px; background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.v6-media { position: relative; overflow: hidden; border-radius: 32px; background: hsl(var(--secondary)); }
+.v6-media video { display: block; width: 100%; height: auto; object-fit: contain; }
+.v6-media-presentation video { aspect-ratio: 16 / 9; }
+.v6-media-detail video { aspect-ratio: 4 / 5; }
+.v6-media-controls { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+.v6-media-controls button { border-radius: 50%; background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+.v6-brushstrokes { padding-block: 100px 20px; }
+.v6-brushstroke { display: grid; grid-template-columns: 1fr 1fr; gap: 84px; align-items: center; margin-bottom: 130px; }
+.v6-brushstroke:nth-child(even) .v6-brushstroke-copy { order: 2; }
+.v6-brushstroke-copy { padding-block: 20px; }
+.v6-brushstroke h2 { font-size: 52px; }
+.v6-brushstroke .v6-lede { margin-top: 26px; max-width: 440px; }
+.v6-brushstroke a { margin-top: 28px; }
+.v6-method-note { margin-top: 24px; font-size: 14px; line-height: 1.7; color: hsl(var(--primary)); }
+.v6-brushstroke-plus { padding-top: 60px; border-top: 1px solid hsl(var(--border)); }
 .v6-delivery-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 55px; margin-top: 50px; }
 .v6-delivery-grid svg { width: 30px; height: 30px; color: hsl(var(--primary)); margin-bottom: 20px; }
 .v6-delivery-grid h3 { font-size: 27px; margin-bottom: 14px; }
@@ -140,6 +155,16 @@
   .v6-product-film video { height: auto; }
   .v6-film-controls { position: relative; bottom: auto; right: auto; justify-content: center; padding: 14px 8px; }
   .v6-film-controls button { font-size: 11px; }
+  .v6-media { border-radius: 24px; }
+  .v6-media-presentation video { aspect-ratio: 4 / 5; }
+  .v6-media-controls { right: 12px; bottom: 12px; }
+  .v6-brushstrokes { padding-block: 60px 0; }
+  .v6-brushstroke { grid-template-columns: 1fr; gap: 28px; margin-bottom: 72px; }
+  .v6-brushstroke:nth-child(even) .v6-brushstroke-copy { order: initial; }
+  .v6-brushstroke-copy { padding-block: 0; }
+  .v6-brushstroke h2 { font-size: 38px; }
+  .v6-brushstroke .v6-lede { margin-top: 18px; }
+  .v6-brushstroke-plus { padding-top: 48px; }
   .v6-delivery-grid { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
   .v6-delivery-grid > div { display: grid; grid-template-columns: 32px 1fr; gap: 0 18px; }
   .v6-delivery-grid svg { grid-row: span 2; width: 25px; height: 25px; margin-top: 5px; }

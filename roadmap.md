@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [ ] Produzir apresentação de marca e cinco recortes animados legíveis no celular: conversa, voz/leitura, encontro, percurso e autocuidado por último; preservar V5 e contratação.
 - [x] Renovar a V6 com seis situações e imagens próprias, abertura humana, contraste cromático e movimento; conferir 320/393/536/768/1440/1920px, menu, planos, contratação e preferência por movimento reduzido. Oito testes passaram; V5 e preços preservados, sem publicação.
 - [x] Integrar a nova apresentação dinâmica de 20,4s, com pôster e reprodução silenciosa ao rolar; pausa e reinício verificados em 393/1440px com o arquivo final servido localmente. V5 preservada, sem publicação.
 - [x] Redesenhar a composição: conversa no início, superfície contínua, hierarquia editorial e planos amplos; 320px, 393px e desktop sem transbordamento, exemplos/alternância anual/destino de contratação verificados. Três testes passaram e build OK. Imagens gerenciadas conferidas com respostas reais do domínio oficial; V5 e preços preservados, sem publicação.
