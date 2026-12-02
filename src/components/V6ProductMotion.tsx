@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCheck, Pause, Play, RotateCcw, Compass, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, Bookmark } from 'lucide-react';
+import { CheckCheck, Pause, Play, RotateCcw, Compass, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, Bookmark, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
-import voiceSample from '@/assets/aura-naturalidade.mp3.asset.json';
+import voiceSample from '@/assets/continuidade-aura.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
 import nightCues from '@/lib/prayer-night-cues.json';
 import '@fontsource/nunito/400.css';
@@ -110,12 +110,23 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       {scene === 'naturalidade' && <>
         <div className="v6-comparison-heading"><span>A mesma situação. Outro jeito de conversar.</span><strong>Mais que responder.<br />Entender você.</strong><p>Veja a diferença entre receber orientações e ter espaço para descobrir o que importa.</p></div>
         <Piece visible><Bubble mine time="16:24">Quero ler meu texto na oficina. Mas tô quase desistindo.</Bubble></Piece>
-        <div className="v6-comparison-general"><div className="v6-comparison-label"><Mic aria-hidden="true" /><strong>IA de uso geral</strong></div><p>É comum sentir insegurança ao compartilhar um texto. Você pode ensaiar a leitura, começar por um trecho curto e pedir um retorno construtivo ao grupo.</p></div>
-        <div className="v6-comparison-aura-heading"><img src={portrait.url} alt="" /><div><strong>Com a AURA</strong><span>A conversa parte do que isso significa para você.</span></div></div>
-        <Piece visible={step >= 1}><Bubble time="16:25">O que te fez querer levar esse texto?</Bubble></Piece>
-        <Piece visible={step >= 2}><Bubble time="16:25">Pergunto porque talvez essa vontade mereça espaço também.</Bubble></Piece>
-        <Piece visible={step >= 3}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span>0:10 · Voz da AURA</span><Button variant="ghost" size="sm" onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Você pode querer melhorar o texto sem tirar dele o direito de existir.</p></div></div></Piece>
-        <div className="v6-typing" data-visible={running && step < 3} aria-label="AURA digitando"><i /><i /><i /></div>
+        <div className="v6-comparison-columns">
+          <div className="v6-comparison-general">
+            <div className="v6-comparison-label"><Bot aria-hidden="true" /><strong>IA de uso geral</strong></div>
+            <span className="v6-comparison-caption">Orientações sobre o que fazer</span>
+            <div className="v6-comparison-advice"><p>É comum sentir insegurança ao compartilhar um texto. Algumas dicas:</p><ol><li>Ensaie a leitura antes.</li><li>Comece por um trecho curto.</li><li>Peça um retorno construtivo.</li></ol><p>Lembre-se: a prática ajuda a ganhar confiança!</p></div>
+          </div>
+          <div className="v6-comparison-aura">
+            <div className="v6-comparison-label"><img src={portrait.url} alt="" /><strong>Olá Aura</strong></div>
+            <span className="v6-comparison-caption">Uma conversa sobre o que importa</span>
+            <div className="v6-comparison-dialogue">
+              <Piece visible={step >= 1}><Bubble time="16:25">O que te fez querer levar esse texto?</Bubble></Piece>
+              <Piece visible={step >= 2}><Bubble time="16:25">Antes de pensar em como ler, quero entender o que você queria colocar no mundo com ele.</Bubble></Piece>
+              <Piece visible={step >= 3}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span>0:12 · Voz da AURA</span><Button variant="ghost" size="sm" onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Pergunto porque às vezes a gente quer mexer tanto no texto pra proteger ele dos outros, que acaba tirando dele a coragem de existir. Se essa vontade apareceu em você, ela merece um pouco de espaço.</p></div></div></Piece>
+              <div className="v6-typing" data-visible={running && step < 3} aria-label="AURA digitando"><i /><i /><i /></div>
+            </div>
+          </div>
+        </div>
         <p className="v6-comparison-disclosure">Exemplos ilustrativos, não um teste entre modelos. As respostas de outras IAs variam. A AURA também é uma inteligência artificial.</p>
       </>}
       {scene === 'praticidade' && <>

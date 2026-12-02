@@ -259,20 +259,28 @@
 .v6-perspective p > span { display: block; font-size: 9px; font-weight: 600; margin-bottom: 6px; color: hsl(var(--secondary)); }
 .v6-perspective p:last-child { font-weight: 600; }
 .v6-perspective small { display: block; padding-top: 12px; border-top: 1px solid hsl(var(--primary-foreground) / .2); font-size: 10px; line-height: 1.4; }
-#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; }
+#naturalidade { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+#naturalidade .v6-benefit-copy { order: -1; background: transparent; border-radius: 0; padding: 0; max-width: 740px; }
+#naturalidade .v6-benefit-symbol, #naturalidade .v6-channel { display: none; }
+#naturalidade .v6-benefit-copy > p { margin-top: 18px; }
+#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; border-radius: 28px; }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
 .v6-motion-naturalidade .v6-motion-composition { gap: 16px; }
 .v6-comparison-heading > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
 .v6-comparison-heading > strong { display: block; font-size: 34px; font-weight: 600; line-height: 1.08; }
 .v6-comparison-heading > p { font-size: 16px; line-height: 1.45; margin-top: 14px; margin-bottom: 6px; }
-.v6-comparison-general { padding-block: 20px; border-block: 1px solid hsl(var(--foreground) / .2); }
-.v6-comparison-label { display: flex; align-items: center; gap: 8px; font-size: 19px; }
-.v6-comparison-label svg { width: 20px; height: 20px; }
-.v6-comparison-general > p { font-size: 16px; line-height: 1.5; margin-top: 10px; }
-.v6-comparison-aura-heading { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
-.v6-comparison-aura-heading > img { width: 46px; height: 46px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
-.v6-comparison-aura-heading strong { display: block; font-size: 24px; font-weight: 700; line-height: 1.15; }
-.v6-comparison-aura-heading span { display: block; font-size: 15px; line-height: 1.4; margin-top: 4px; }
+.v6-comparison-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; border-top: 1px solid hsl(var(--foreground) / .2); padding-top: 24px; }
+.v6-comparison-general, .v6-comparison-aura { min-width: 0; }
+.v6-comparison-aura { border-left: 1px solid hsl(var(--foreground) / .2); padding-left: 32px; }
+.v6-comparison-label { display: flex; align-items: center; gap: 10px; font-size: 24px; min-height: 46px; line-height: 1.15; }
+.v6-comparison-label svg { width: 28px; height: 28px; flex-shrink: 0; }
+.v6-comparison-label img { width: 42px; height: 42px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+.v6-comparison-caption { display: block; font-size: 15px; line-height: 1.4; margin-top: 8px; min-height: 42px; }
+.v6-comparison-advice { font-size: 17px; line-height: 1.6; margin-top: 18px; }
+.v6-comparison-advice ol { list-style: decimal; padding-left: 24px; margin-block: 18px; }
+.v6-comparison-advice li + li { margin-top: 10px; }
+.v6-comparison-dialogue { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+.v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { width: 100%; }
 .v6-comparison-disclosure { font-size: 12px; line-height: 1.45; }
 .v6-motion-naturalidade .v6-motion-audio-meta { font-size: 12px; flex-wrap: wrap; }
 .v6-motion-naturalidade .v6-motion-audio-meta button { font-size: 13px; min-height: 32px; }
@@ -294,7 +302,21 @@
 .v6-autonomy-line strong, .v6-autonomy-line span { display: block; font-size: 15px; }
 .v6-autonomy-line span { font-size: 12px; margin-top: 4px; }
 @media(max-width:767px) {
- .v6-motion-naturalidade { padding: 28px 20px 66px; }
+ .v6-motion-naturalidade { padding: 24px 16px 66px; }
+ .v6-comparison-columns { gap: 14px; padding-top: 18px; }
+ .v6-comparison-aura { padding-left: 14px; }
+ .v6-comparison-label { font-size: 18px; gap: 6px; min-height: 46px; }
+ .v6-comparison-label svg { width: 22px; height: 22px; }
+ .v6-comparison-label img { width: 28px; height: 28px; }
+ .v6-comparison-caption { font-size: 13px; min-height: 54px; }
+ .v6-comparison-advice { font-size: 15px; line-height: 1.5; }
+ .v6-comparison-advice ol { padding-left: 18px; }
+ .v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { font-size: 15px; padding: 12px 10px 8px; }
+ .v6-motion-naturalidade .v6-motion-audio > img { display: none; }
+ .v6-motion-naturalidade .v6-motion-wave { overflow: hidden; gap: 2px; }
+ .v6-motion-naturalidade .v6-motion-wave i { flex-shrink: 0; width: 2px; }
+ .v6-motion-naturalidade .v6-motion-audio-meta { gap: 0; }
+ .v6-motion-naturalidade .v6-motion-audio-meta > span { font-size: 11px; }
  .v6-comparison-heading > strong { font-size: 30px; }
  #encontros .v6-benefit-art { height: auto; min-height: 760px; }
  .v6-motion-encontros { padding: 28px 22px 58px; }
