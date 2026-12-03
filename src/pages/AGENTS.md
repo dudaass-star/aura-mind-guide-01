@@ -5,5 +5,5 @@
 
 - V6 value scenes separate session methodology, human-paced messages, scheduling autonomy and practices within the existing isolated motion component; illustrative actions never create appointments or client outcomes.
 - V6 demos pause when partly hidden and restart from the beginning only after leaving the screen entirely; returning visitors see the full sequence without micro-scroll resets.
-- V6 mobile stages share the opening height token; desktop benefit pairs share a separate height token with reserved control space, preventing scene-specific stretching. Conversation scrolls inside its stage and method summary replaces phases on demand. Demo entrances finish within three seconds and hold until exit or explicit restart.
+- V6 mobile stages share the opening height token; desktop benefit pairs share a viewport-height token bounded at 400–520px and capped below the sticky header, with compact notebook compositions and reserved control space, preventing fold cuts and scene-specific stretching. Conversation scrolls inside its stage and method summary replaces phases on demand. Demo entrances finish within three seconds and hold until exit or explicit restart.
 - V6 hero uses static identification phrases and a tracked checkout CTA, without public agent calls; this keeps recognition separate from simulated sales conversations.

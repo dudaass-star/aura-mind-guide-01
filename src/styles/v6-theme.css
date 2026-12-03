@@ -17,7 +17,7 @@
   --v6-session-stage: 149 61% 66%;
   --v6-session-ink: 157 35% 18%;
   --v6-stage-height: 350px;
-  --v6-desktop-stage-height: 560px;
+  --v6-desktop-stage-height: min(clamp(400px, 60dvh, 520px), calc(100dvh - 118px));
   font-family: 'Figtree', Arial, sans-serif; color-scheme: light;
   color: hsl(var(--foreground)); background: hsl(var(--background)); letter-spacing: 0;
 }
@@ -351,31 +351,35 @@
 .v6-motion-encontros:has(.v6-perspective) .v6-guided-heading { display: none; }
 .v6-method-summary-toggle { min-height: 36px; height: auto; padding: 6px 0; justify-content: flex-start; white-space: normal; text-align: left; }
 .v6-method-summary-toggle svg { flex-shrink: 0; }
-/* Cada par usa a mesma altura no computador, com controles fora da área de leitura. */
+/* Cada par acompanha a altura útil da janela e reserva espaço para cabeçalho e respiro. */
 @media (min-width: 768px) {
   .v6-benefit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 100px; }
   .v6-benefit-art, .v6-benefit-copy { height: var(--v6-desktop-stage-height); min-height: 0; }
-  .v6-benefit-copy { padding: 40px; }
-  .v6-benefit-symbol { width: 64px; height: 64px; margin-bottom: 24px; flex-shrink: 0; }
-  .v6-benefit-symbol svg { width: 32px; height: 32px; }
-  .v6-benefit-copy h3 { font-size: 34px; }
-  .v6-benefit-copy > p { font-size: 16px; margin-top: 20px; }
-  .v6-benefit-copy .v6-channel { margin-top: 24px; max-width: 100%; }
+  .v6-benefit-copy { padding: 28px 32px; }
+  .v6-benefit-symbol { width: 52px; height: 52px; margin-bottom: 16px; flex-shrink: 0; }
+  .v6-benefit-symbol svg { width: 26px; height: 26px; }
+  .v6-benefit-copy h3 { font-size: 30px; }
+  .v6-benefit-copy > p { font-size: 16px; margin-top: 16px; }
+  .v6-benefit-copy .v6-channel { margin-top: 18px; max-width: 100%; }
   .v6-channel svg { flex-shrink: 0; }
-  .v6-motion, .v6-motion-encontros, .v6-motion-naturalidade { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 24px 28px 58px; }
+  .v6-motion, .v6-motion-encontros, .v6-motion-naturalidade { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 20px 28px 54px; }
   .v6-motion-naturalidade .v6-motion-composition { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 6px; }
-  .v6-motion-encontros .v6-motion-composition { gap: 14px; }
+  .v6-motion-encontros .v6-motion-composition { gap: 10px; }
   .v6-guided-heading > strong { font-size: 28px; }
   .v6-method { gap: 10px; }
-  .v6-method-card { min-height: 78px; padding: 12px 14px; }
+  .v6-method-card { min-height: 64px; padding: 8px 14px; }
   .v6-method-card p { font-size: 18px; }
   .v6-motion-oracoes .v6-motion-composition { gap: 10px; }
+  .v6-motion-prayer-cover { width: min(190px, calc(var(--v6-desktop-stage-height) - 288px)); }
+  .v6-motion-lyrics { min-height: 60px; }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .v6-benefit { gap: 24px; }
-  .v6-benefit-copy { padding: 28px; }
-  .v6-benefit-copy h3 { font-size: 28px; }
-  .v6-benefit-copy > p { font-size: 15px; }
+  .v6-benefit-copy { padding: 22px; }
+  .v6-benefit-copy h3 { font-size: 26px; }
+  .v6-benefit-copy > p { font-size: 14px; line-height: 1.45; margin-top: 12px; }
+  .v6-benefit-symbol { width: 40px; height: 40px; margin-bottom: 12px; }
+  .v6-benefit-copy .v6-channel { margin-top: 14px; }
   .v6-motion, .v6-motion-encontros, .v6-motion-naturalidade { padding-inline: 20px; }
   .v6-method-card { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
   .v6-method-number { width: 30px; height: 30px; }
@@ -386,7 +390,33 @@
   .v6-autonomy-intro { font-size: 21px; }
   .v6-schedule-demo { padding: 18px; }
   .v6-motion-prayer-title > p { font-size: 20px; }
-  .v6-motion-prayer-cover { width: 180px; }
+  .v6-motion-prayer-cover { width: min(170px, calc(var(--v6-desktop-stage-height) - 288px)); }
+}
+/* A composição também se compacta em notebooks, sem reduzir a fonte com a altura. */
+@media (min-width: 768px) and (max-height: 866px) {
+  .v6-benefit { scroll-margin-top: 94px; }
+  .v6-guided-kicker { margin-bottom: 6px; }
+  .v6-guided-heading > strong { font-size: 26px; }
+  .v6-guided-heading > p { margin-top: 6px; }
+  .v6-method { gap: 8px; }
+  .v6-method-card p { font-size: 16px; margin-top: 3px; }
+  .v6-autonomy-intro { font-size: 22px; }
+  .v6-motion-praticidade .v6-motion-composition { gap: 6px; }
+  .v6-schedule-demo { padding: 10px 18px; gap: 6px; }
+  .v6-schedule-demo > strong { font-size: 21px; }
+  .v6-demo-slot { padding-block: 4px; }
+  .v6-demo-slot strong { font-size: 26px; }
+  .v6-schedule-demo button { min-height: 40px; height: 40px; }
+  .v6-motion-oracoes .v6-motion-composition {
+    display: grid; grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: 112px minmax(60px, 1fr) 44px; gap: 12px;
+    height: 100%; align-items: center; text-align: left;
+  }
+  .v6-motion-prayer-cover { width: 112px; }
+  .v6-motion-prayer-title > p { font-size: 18px; }
+  .v6-motion-lyrics { grid-column: 1 / -1; min-height: 0; font-size: 16px; gap: 8px; text-align: center; }
+  .v6-motion-prayer-audio { grid-column: 1 / -1; width: 100%; }
+  .v6-motion-prayer-audio > span { width: 80px; flex-shrink: 0; }
 }
 /* O palco compacto aprovado no celular permanece independente do computador. */
 @media (max-width: 767px) {
