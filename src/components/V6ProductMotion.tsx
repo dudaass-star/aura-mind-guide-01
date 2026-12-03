@@ -6,6 +6,7 @@ import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
 import nightAudio from '@/assets/prayer-night-audio.asset.json';
 import nightCues from '@/lib/prayer-night-cues.json';
+import { v6DemoPhase } from '@/lib/v6-demo-timing';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/600.css';
 
@@ -30,6 +31,7 @@ function Wave({ active }: { active: boolean }) {
 // Composição ilustrativa com elementos do App, sem fingir uma gravação ou resultado de cliente.
 export default function V6ProductMotion({ scene, label }: { scene: V6Scene; label: string }) {
   const root = useRef<HTMLDivElement>(null);
+  const composition = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -43,6 +45,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   const [scheduled, setScheduled] = useState(false);
   const [reading, setReading] = useState<boolean | null>(null);
   const [exits, setExits] = useState(0);
+  const [showSummary, setShowSummary] = useState(false);
 
   useEffect(() => {
     const element = root.current;
@@ -96,27 +99,25 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
       const now = performance.now();
       elapsed.current += now - last;
       last = now;
-      if (scene !== 'naturalidade' && elapsed.current >= 18000) {
-        elapsed.current = 0;
-        setReading(null);
-      }
-      if (scene === 'naturalidade') {
-        setPhase(elapsed.current >= 9500 ? 6 : elapsed.current >= 8000 ? 5 : elapsed.current >= 6800 ? 4 : elapsed.current >= 5500 ? 3 : elapsed.current >= 3500 ? 2 : elapsed.current >= 1800 ? 1 : 0);
-      } else {
-        setPhase(elapsed.current >= 7500 ? 3 : elapsed.current >= 4300 ? 2 : elapsed.current >= 1800 ? 1 : 0);
-      }
+      setPhase(v6DemoPhase(scene, elapsed.current));
     }, 100);
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
   const step = reduced ? (scene === 'naturalidade' ? 6 : 3) : phase;
   const readOpen = reading === true;
+  useEffect(() => {
+    const element = composition.current;
+    if (scene !== 'naturalidade' || !element) return;
+    if (step === 0) element.scrollTop = 0;
+    else element.scrollTo({ top: element.scrollHeight, behavior: reduced ? 'instant' : 'smooth' });
+  }, [scene, step, reading, reduced]);
   const restart = () => {
     audio.current?.pause();
     if (audio.current) audio.current.currentTime = 0;
     elapsed.current = 0;
     setPrayerTime(0);
-    setPhase(0); setReading(null); setScheduled(false); setPaused(scene === 'oracoes');
+    setPhase(0); setReading(null); setScheduled(false); setShowSummary(false); setPaused(scene === 'oracoes');
   };
   // Ao voltar a uma demonstração depois de sair totalmente da tela, ela começa do início.
   useEffect(() => {
@@ -125,15 +126,15 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   }, [exits]);
 
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
-    <div className="v6-motion-composition">
+    <div ref={composition} className="v6-motion-composition" tabIndex={scene === 'naturalidade' ? 0 : undefined}>
       {scene === 'encontros' && <>
-        <Piece visible className="v6-guided-heading"><span className="v6-guided-kicker"><Compass aria-hidden="true" />Estrutura Olá Aura</span><strong>Encontro Guiado<br />com a AURA</strong><p><b>45 minutos</b> com método.<br />Espaço para aprofundar de verdade.</p></Piece>
-        <div className="v6-method" aria-label="Fases do encontro guiado">
+        <Piece visible className="v6-guided-heading"><span className="v6-guided-kicker"><Compass aria-hidden="true" />Estrutura Olá Aura</span><strong>Encontro Guiado com a AURA</strong><p><b>45 minutos</b> com método.</p></Piece>
+        <div className="v6-method" aria-label="Fases do encontro guiado" hidden={showSummary}>
           <Piece visible className="v6-method-card v6-method-welcome"><span className="v6-method-number">01</span><div><span className="v6-method-label">Início e acolhimento</span><p>O que merece sua atenção hoje?</p></div><HeartHandshake aria-hidden="true" /></Piece>
-          <Piece visible={step >= 1} className="v6-method-card v6-method-depth"><span className="v6-method-number">02</span><div><span className="v6-method-label">Investigação e aprofundamento</span><p>Conectar o que se repete.<br />Entender o que importa.</p></div><ScanSearch aria-hidden="true" /></Piece>
-          <Piece visible={step >= 2} className="v6-method-card v6-method-direction"><span className="v6-method-number">03</span><div><span className="v6-method-label">Direção e fechamento</span><p>Um novo olhar.<br />Caminhos para seguir.</p></div><Route aria-hidden="true" /></Piece>
+          <Piece visible={step >= 1} className="v6-method-card v6-method-depth"><span className="v6-method-number">02</span><div><span className="v6-method-label">Investigação e aprofundamento</span><p>Conectar o que se repete. Entender o que importa.</p></div><ScanSearch aria-hidden="true" /></Piece>
+          <Piece visible={step >= 2} className="v6-method-card v6-method-direction"><span className="v6-method-number">03</span><div><span className="v6-method-label">Direção e fechamento</span><p>Um novo olhar. Caminhos para seguir.</p></div><Route aria-hidden="true" /></Piece>
         </div>
-        <Piece visible={step >= 3} className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>
+        {showSummary && <Piece visible className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>}
       </>}
       {scene === 'naturalidade' && <>
         <Piece visible className="v6-conversation-user"><Bubble mine time="16:24">Parece que todo mundo depende de mim pra tudo, mas ninguém nunca para pra me perguntar como eu tô.</Bubble></Piece>
@@ -149,11 +150,10 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
           <div className="v6-typing" data-visible={running && step === 5} aria-hidden={!(running && step === 5)} aria-label="AURA digitando"><i /><i /><i /></div>
           <Piece visible={step >= 6}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 13 segundos">0:13</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Cuidar de tudo vira um hábito tão silencioso que as pessoas ao redor se acostumam a ver você de pé o tempo todo. Só que ser forte sempre não é virtude, é solidão. Me conta onde começou essa obrigação de dar conta de tudo.</p></div></div></Piece>
         </div>
-        <p className="v6-conversation-disclosure">Conversa ilustrativa. Situação adaptada para preservar a privacidade.</p>
       </>}
       {scene === 'praticidade' && <>
         <Piece visible className="v6-autonomy-intro"><CalendarDays /><span>Quando fica bom para você?</span></Piece>
-        <Piece visible={step >= 1} className="v6-schedule-demo"><span>Seu próximo encontro</span><strong>Você escolhe o horário.</strong><div className="v6-demo-slot"><span>Domingo</span><strong>19:00</strong></div><Button variant="default" onClick={() => { setScheduled(!scheduled); setPaused(true); }}>{scheduled ? <><Check />Horário escolhido</> : <>Escolher este horário<ArrowRight /></>}</Button><small>Exemplo ilustrativo · não cria agendamento</small></Piece>
+        <Piece visible={step >= 1} className="v6-schedule-demo"><strong>Você escolhe o horário.</strong><div className="v6-demo-slot"><span>Domingo</span><strong>19:00</strong></div><Button variant="default" onClick={() => { setScheduled(!scheduled); setPaused(true); }}>{scheduled ? <><Check />Horário escolhido</> : <>Escolher este horário<ArrowRight /></>}</Button><small>Exemplo ilustrativo · não cria agendamento</small></Piece>
         <Piece visible={step >= 2} className="v6-autonomy-line"><Check /><div><strong>Conversa disponível, 24h.</strong><span>Quando você quiser conversar.</span></div></Piece>
         <Piece visible={step >= 3} className="v6-autonomy-line"><Check /><div><strong>A assinatura fica nas suas mãos.</strong><span>Gerencie ou cancele pelo aplicativo.</span></div></Piece>
       </>}
@@ -173,7 +173,8 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
       </>}
     </div>
-    <div className="v6-motion-bottom"><span>Demonstração ilustrativa</span><div className="v6-motion-controls">
+    <div className="v6-motion-bottom"><span>{scene === 'naturalidade' ? 'Conversa ilustrativa. Situação adaptada para preservar a privacidade.' : 'Demonstração ilustrativa'}</span><div className="v6-motion-controls">
+      {scene === 'encontros' && <Button variant="ghost" size="icon" aria-label={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} title={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} aria-expanded={showSummary} onClick={() => { setShowSummary(!showSummary); setPaused(true); }}>{showSummary ? <Route aria-hidden="true" /> : <Bookmark aria-hidden="true" />}</Button>}
       {scene !== 'oracoes' && <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>}
       <Button variant="ghost" size="icon" aria-label={scene === 'oracoes' ? 'Reiniciar prévia da oração' : `Reiniciar demonstração: ${label}`} title={scene === 'oracoes' ? 'Reiniciar prévia da oração' : 'Reiniciar demonstração'} onClick={restart}><RotateCcw /></Button>
     </div></div>
