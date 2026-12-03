@@ -55,10 +55,10 @@
 .v6-opening-actions { display: flex; justify-content: center; }
 .v6-opening-start { max-width: 100%; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 @media (max-width: 767px) {
-  .v6-opening-bridge { font-size: 14px; margin-bottom: 18px; max-width: 280px; }
-  .v6-identifications { gap: 9px; margin-bottom: 22px; }
-  .v6-identifications li { width: 100%; font-size: 14px; padding: 10px 15px; }
-  .v6-opening-start { width: 100%; padding: 12px 14px; font-size: 14px; }
+  .v6-opening-bridge { font-size: 14px; margin-bottom: 12px; max-width: 280px; }
+  .v6-identifications { gap: 6px; margin-bottom: 16px; }
+  .v6-identifications li { width: 100%; font-size: 14px; line-height: 1.35; padding: 6px 12px; }
+  .v6-opening-start { width: 100%; min-height: 48px; padding: 10px 12px; font-size: 14px; }
 }
 .v6-hero-bottom { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding-block: 32px 0; }
 .v6-hero-bottom p { font-size: 13px; line-height: 1.5; }
@@ -162,15 +162,14 @@
 @media (min-width: 768px) and (max-width: 1100px) { .v6-benefit-art { aspect-ratio: auto; min-height: 660px; } .v6-motion { padding-inline: 22px; } .v6-motion-bubble { font-size: 16px; } }
 @media (max-width: 767px) {
   .v6-wrap { width: calc(100% - 36px); }
-  .v6-header > .v6-wrap { width: calc(100% - 36px); height: 72px; }
-  .v6-header-compact > .v6-wrap { height: 60px; }
-  .v6-logo, .v6-header-compact .v6-logo { width: 135px; }
-  .v6-hero { padding-top: 24px; }
+  .v6-header > .v6-wrap, .v6-header-compact > .v6-wrap { width: calc(100% - 36px); height: 50px; }
+  .v6-logo, .v6-header-compact .v6-logo { width: 115px; }
+  .v6-hero { padding-top: 16px; }
   .theme-v6 h1 { font-size: 36px; line-height: 1.02; }
   .theme-v6 h2 { font-size: 36px; }
-  .v6-hero-lede { font-size: 15px; margin-top: 18px; max-width: 320px; }
-  .v6-product-stage { margin-top: 30px; min-height: 234px; border-radius: 32px; padding: 24px 16px; }
-  .v6-opening-intro { margin-bottom: 20px; gap: 10px; }
+  .v6-hero-lede { display: none; }
+  .v6-product-stage { margin-top: 16px; min-height: 234px; border-radius: 32px; padding: 14px 16px; }
+  .v6-opening-intro { margin-bottom: 12px; gap: 10px; }
   .v6-opening-intro img { width: 46px; height: 46px; }
   .v6-opening-intro p { font-size: 19px; }
   .v6-hero-bottom { flex-direction: column; gap: 16px; padding-top: 24px; text-align: center; }
@@ -216,6 +215,7 @@
   .v6-lede { font-size: 16px; }
   .v6-plan { padding: 30px 26px; }
 }
+@media (min-width: 360px) and (max-width: 389px) { .theme-v6 h1 { font-size: 32px; } }
 @media (max-width: 359px) { .theme-v6 h1 { font-size: 30px; } .theme-v6 h2 { font-size: 32px; } .v6-product-stage { padding-inline: 12px; } }
 @media (max-width: 359px) { .v6-benefit-art { height: 520px; } #percurso .v6-benefit-art { height: 580px; } .v6-motion { padding-inline: 16px; } .v6-motion-bubble { font-size: 14px; } .v6-motion-voice-piece { min-height: 150px; } .v6-motion-journey-heading strong { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { .v6-motion-piece, .v6-motion-reading { transition: none; transform: none; } .v6-motion-wave-active i { animation: none; } }
