@@ -37,13 +37,13 @@ function Header() {
     <div className="v6-wrap flex items-center justify-between gap-3">
       <a href="#inicio" aria-label="Olá Aura — início"><img src={logo} alt="Olá Aura" className="v6-logo" /></a>
       <nav aria-label="Principal" className="hidden md:flex items-center gap-8 text-sm">{links.map(l => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>
-      <div className="flex items-center gap-3">
-        <Link to="/meu-espaco" className="text-sm">Entrar</Link>
-        <div className="hidden sm:block"><Cta source="header" label="Começar" /></div>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="v6-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
+      <div className="v6-header-actions flex items-center gap-3">
+        <Link to="/meu-espaco" className="hidden md:block text-sm">Entrar</Link>
+        <Cta source="header" label="Começar" />
+        <Button variant="ghost" size="icon" className="v6-menu-toggle md:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="v6-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
       </div>
     </div>
-    {open && <nav id="v6-menu" aria-label="Menu móvel" className="v6-wrap pb-5 flex flex-col gap-4 md:hidden">{links.map(l => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}<Cta source="header" /></nav>}
+    {open && <nav id="v6-menu" aria-label="Menu móvel" className="v6-wrap pb-5 flex flex-col gap-4 md:hidden">{links.map(l => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}<Link to="/meu-espaco" onClick={() => setOpen(false)}>Entrar</Link></nav>}
   </header>;
 }
 

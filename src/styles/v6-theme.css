@@ -160,9 +160,14 @@
 @media (min-width: 768px) and (max-width: 1100px) { .v6-benefit-art { aspect-ratio: auto; min-height: 660px; } .v6-motion { padding-inline: 22px; } .v6-motion-bubble { font-size: 16px; } }
 @media (max-width: 767px) {
   .v6-wrap { width: calc(100% - 36px); }
-  .v6-header > .v6-wrap, .v6-header-compact > .v6-wrap { width: calc(100% - 36px); height: 50px; }
-  .v6-logo, .v6-header-compact .v6-logo { width: 115px; }
-  .v6-hero { padding-top: 16px; }
+  .v6-header > .v6-wrap, .v6-header-compact > .v6-wrap { width: calc(100% - 36px); height: 46px; }
+  .v6-logo, .v6-header-compact .v6-logo { width: 105px; }
+  .v6-header-actions { gap: 8px; }
+  .v6-header .v6-cta { min-height: 36px; height: 36px; padding-inline: 14px; font-size: 13px; gap: 6px; }
+  .v6-header .v6-cta svg { width: 14px; height: 14px; }
+  .v6-menu-toggle { width: 36px; height: 36px; border-radius: 50%; background: hsl(var(--muted)); }
+  .v6-menu-toggle svg { width: 18px; height: 18px; }
+  .v6-hero { padding-top: 40px; }
   .theme-v6 h1 { font-size: 36px; line-height: 1.02; }
   .theme-v6 h2 { font-size: 36px; }
   .v6-hero-lede { display: none; }
