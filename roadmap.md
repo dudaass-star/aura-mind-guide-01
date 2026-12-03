@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Compartilhar identidade oficial da Aura entre App e abertura, retirar linguagem analítica e faixa mínima; 22 simulações e 7 testes locais passaram, além de 5 testes públicos de proteção. App preservado byte a byte após expansão da identidade; conversa e checkout conferidos em 393/1440px. Última repetição visual bloqueada pelo limite de rede já exercitado; naturalidade ainda sujeita à revisão humana, sem publicação.
 - [x] Substituir pílulas por pergunta livre, três balões curtos contextuais e convite; 11 testes passaram com chamadas reais, incluindo ataques, relato com palavrão, segurança e limite de rede. Celular/computador, recusa direta, texto preservado e checkout conferidos; contadores privados, V5 preservada, sem publicação.
 - [x] Reconstruir naturalidade exclusivamente com balões isolados da conversa, entrada cadenciada e voz oficial, sem alternativa genérica nem card interno; conferidos 320/393/820/1440px, altura estável, leitura sem carregar áudio, reprodução/pausa, retorno ao início e movimento reduzido. Mídia oficial encaminhada para teste local; V5 preservada, sem publicação.
 - [x] Harmonizar o card explicativo do comparativo com título editorial curto “Escuta real, não conselhos prontos.”, descrição enxuta e tipografia/espaçamentos compartilhados, preservando a demonstração.

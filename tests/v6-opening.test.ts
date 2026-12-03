@@ -1,5 +1,16 @@
 import { test, expect } from 'bun:test';
 import { parseOpeningReply, validMessage } from '../supabase/functions/v6-opening/rules';
+import { AURA_IDENTITY } from '../supabase/functions/_shared/aura-identity';
+import { OPENING_PROMPT } from '../supabase/functions/v6-opening/rules';
+import { readFileSync } from 'node:fs';
+
+test('abertura reutiliza a identidade oficial que o App injeta sem duplicação', () => {
+  const app = readFileSync(new URL('../supabase/functions/aura-agent/index.ts', import.meta.url), 'utf8');
+  expect(OPENING_PROMPT.startsWith(AURA_IDENTITY)).toBe(true);
+  expect(app.includes("import { AURA_IDENTITY } from '../_shared/aura-identity.ts';")).toBe(true);
+  expect(app.includes('${AURA_IDENTITY}')).toBe(true);
+  expect(app.includes(AURA_IDENTITY)).toBe(false);
+});
 
 test('pergunta aceita até 250 caracteres, nunca vazia ou maior', () => {
   expect(validMessage('a'.repeat(250))).toBe(true);
