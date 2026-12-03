@@ -65,11 +65,11 @@
 .v6-benefits { padding-block: 140px 0; }
 .v6-benefits-heading { text-align: center; margin-bottom: 100px; }
 .v6-kicker { font-size: 14px; font-weight: 500; color: hsl(var(--v6-sage)); margin-bottom: 22px; }
-.v6-benefit { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin-bottom: 160px; }
+.v6-benefit { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: stretch; margin-bottom: 160px; }
 .v6-benefit-green { --v6-art: var(--v6-green); }
 .v6-benefit-lilac { --v6-art: var(--v6-lilac); }
 .v6-benefit-rose { --v6-art: var(--v6-rose); }
-.v6-benefit-art { background: hsl(var(--v6-art)); border-radius: 56px; height: var(--v6-stage-height); position: relative; overflow: hidden; display: grid; place-items: center; }
+.v6-benefit-art { background: hsl(var(--v6-art)); border-radius: 56px; aspect-ratio: 543 / 660; position: relative; overflow: hidden; display: grid; place-items: center; }
 .v6-motion { position: absolute; inset: 0; padding: 38px 30px 68px; display: flex; align-items: center; }
 .theme-v6 .v6-motion-composition, .theme-v6 .v6-motion-composition * { font-family: 'Nunito', sans-serif; }
 .v6-motion-composition { width: 100%; display: flex; flex-direction: column; gap: 16px; }
@@ -158,7 +158,7 @@
 .v6-reveal:not(.v6-visible) { transform: translateY(12px); }
 @media (min-width: 1600px) { .v6-hero { padding-top: 25px; } .v6-product-stage { margin-top: 45px; } }
 @media (min-width: 768px) and (max-width: 1100px) { .theme-v6 h1 { font-size: 66px; } .v6-benefit-copy { padding: 36px 28px; } .v6-benefit-copy h3 { font-size: 34px; } }
-@media (min-width: 768px) and (max-width: 1100px) { .v6-motion { padding-inline: 22px; } .v6-motion-bubble { font-size: 16px; } }
+@media (min-width: 768px) and (max-width: 1100px) { .v6-benefit-art { aspect-ratio: auto; min-height: 660px; } .v6-motion { padding-inline: 22px; } .v6-motion-bubble { font-size: 16px; } }
 @media (max-width: 767px) {
   .v6-wrap { width: calc(100% - 36px); }
   .v6-header > .v6-wrap, .v6-header-compact > .v6-wrap { width: calc(100% - 36px); height: 46px; }
@@ -185,7 +185,7 @@
   .v6-kicker { font-size: 12px; margin-bottom: 18px; }
   .v6-benefit { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 96px; }
   .v6-benefit-copy { order: -1; }
-  .v6-benefit-art { border-radius: 36px; height: var(--v6-stage-height); }
+  .v6-benefit-art { border-radius: 36px; aspect-ratio: auto; height: var(--v6-stage-height); }
   .v6-motion { padding: 24px 20px 52px; }
   .v6-motion-composition { gap: 12px; }
   .v6-motion-bubble { width: 94%; padding: 12px 14px 8px; font-size: 15px; line-height: 1.4; }
@@ -246,6 +246,7 @@
 
 /* Quatro valores com objetos e composições diferentes. */
 #encontros .v6-benefit-art { background: hsl(var(--v6-session-stage)); }
+@media (min-width: 768px) { #encontros .v6-benefit-art { aspect-ratio: auto; min-height: 760px; } #naturalidade .v6-benefit-art { aspect-ratio: auto; min-height: 660px; } }
 .v6-motion-encontros { position: relative; inset: auto; width: 100%; padding: 30px 28px 66px; }
 .v6-motion-encontros .v6-motion-composition { gap: 22px; }
 .v6-guided-kicker { display: flex; align-items: center; gap: 7px; font-size: 11px; text-transform: uppercase; font-weight: 700; color: hsl(var(--v6-session-ink)); margin-bottom: 12px; }
@@ -343,7 +344,16 @@
  .v6-perspective > div > svg { transform: rotate(90deg); width: 16px; height: 16px; }
 }
 
-/* Um palco compartilhado, com conteúdo reorganizado em vez de escala reduzida. */
+/* Comportamento das demonstrações compartilhado por celular e computador. */
+.v6-method[hidden] { display: none; }
+.v6-conversation-turn .v6-motion-piece[data-visible="false"] { display: none; }
+.v6-conversation-turn .v6-typing { top: 4px; left: 14px; }
+.v6-motion-encontros:has(.v6-perspective) .v6-guided-heading { display: none; }
+.v6-method-summary-toggle { min-height: 36px; height: auto; padding: 6px 0; justify-content: flex-start; white-space: normal; text-align: left; }
+.v6-method-summary-toggle svg { flex-shrink: 0; }
+/* Um palco compartilhado no celular, com conteúdo reorganizado em vez de escala reduzida.
+   No computador, as apresentações mantêm a proporção editorial ao lado do texto. */
+@media (max-width: 767px) {
 .v6-benefit-art { border-radius: 36px; }
 .v6-motion, .v6-motion-encontros, .v6-motion-naturalidade {
   position: absolute; inset: 0; width: 100%; padding: 18px 24px 42px;
@@ -423,4 +433,5 @@
   .v6-motion-oracoes .v6-motion-composition { grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: 96px minmax(72px, 1fr) 44px; gap: 12px; }
   .v6-motion-prayer-cover { width: 96px; }
   .v6-motion-prayer-title > p { font-size: 17px; }
+}
 }
