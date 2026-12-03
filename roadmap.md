@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Corrigir apresentação dos seis benefícios para composição editorial aberta, sem caixas ou bordas, com símbolos sólidos e espaçamento amplo; conferidos 320/393/536/1366/1440px, sem transbordamento, build OK; textos, V5 e demonstrações preservados, sem publicar.
 - [x] Incluir seis benefícios de transformação após a abertura, com apresentação editorial em duas colunas no computador e uma no celular; cinco tamanhos conferidos (320/393/536/1366/1440px), sem transbordamento nem erros, demonstrações preservadas em 350px móvel e 400–520px desktop. Build OK; V5 preservada, sem publicar.
 - [x] Ajustar apresentações desktop à altura útil da janela (400–520px): oito tamanhos conferidos, incluindo 1366×577 e 820×577, quatro pares inteiros abaixo do cabeçalho, sem cortes de controles ou transbordamento; síntese, leitura e escolha ilustrativa funcionando. Celular preservado em 350px, dois testes passaram e build OK; V5 preservada, sem publicar.
 - [x] Padronizar os quatro pares de apresentação no desktop em 560px, com controles separados do conteúdo; seis tamanhos conferidos, fases completas, síntese, leitura e escolha ilustrativa funcionando, sem transbordamento nem erros. Celular preservado em 350px, dois testes passaram; sem publicar.

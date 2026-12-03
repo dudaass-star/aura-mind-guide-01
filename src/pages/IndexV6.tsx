@@ -65,7 +65,7 @@ function LifeChanges() {
       </div>
       <ul className="v6-transformation-grid">
         {changes.map(({ icon: Icon, title, text }) => <li key={title} className="v6-transformation-item">
-          <Icon aria-hidden="true" strokeWidth={1.4} />
+          <span className="v6-transformation-symbol"><Icon aria-hidden="true" strokeWidth={1.4} /></span>
           <div><h3>{title}</h3><p>{text}</p></div>
         </li>)}
       </ul>
