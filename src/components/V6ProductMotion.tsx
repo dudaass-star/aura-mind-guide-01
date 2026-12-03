@@ -42,12 +42,17 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   const [phase, setPhase] = useState(0);
   const [scheduled, setScheduled] = useState(false);
   const [reading, setReading] = useState<boolean | null>(null);
+  const [exits, setExits] = useState(0);
 
   useEffect(() => {
     const element = root.current;
     if (!element) return;
     const visibilityThreshold = scene === 'naturalidade' ? .5 : .35;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= visibilityThreshold), { threshold: visibilityThreshold });
+    // Pausa ao perder visibilidade parcial; reinicia só quando a cena sai totalmente da tela.
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting && entry.intersectionRatio >= visibilityThreshold);
+      if (!entry.isIntersecting) setExits(count => count + 1);
+    }, { threshold: [0, visibilityThreshold] });
     observer.observe(element);
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => setReduced(preference.matches);
@@ -113,6 +118,11 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     setPrayerTime(0);
     setPhase(0); setReading(null); setScheduled(false); setPaused(scene === 'oracoes');
   };
+  // Ao voltar a uma demonstração depois de sair totalmente da tela, ela começa do início.
+  useEffect(() => {
+    if (exits > 0) restart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exits]);
 
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
     <div className="v6-motion-composition">
