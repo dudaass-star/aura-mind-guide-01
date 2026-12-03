@@ -101,7 +101,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         setReading(null);
       }
       if (scene === 'naturalidade') {
-        setPhase(elapsed.current >= 10000 ? 5 : elapsed.current >= 7500 ? 4 : elapsed.current >= 5500 ? 3 : elapsed.current >= 4000 ? 2 : elapsed.current >= 3000 ? 1 : 0);
+        setPhase(elapsed.current >= 12000 ? 6 : elapsed.current >= 9700 ? 5 : elapsed.current >= 7400 ? 4 : elapsed.current >= 5800 ? 3 : elapsed.current >= 5000 ? 2 : elapsed.current >= 1800 ? 1 : 0);
       } else {
         setPhase(elapsed.current >= 7500 ? 3 : elapsed.current >= 4300 ? 2 : elapsed.current >= 1800 ? 1 : 0);
       }
@@ -109,7 +109,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
-  const step = reduced ? (scene === 'naturalidade' ? 5 : 3) : phase;
+  const step = reduced ? (scene === 'naturalidade' ? 6 : 3) : phase;
   const readOpen = reading === true;
   const restart = () => {
     audio.current?.pause();
@@ -136,25 +136,25 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         <Piece visible={step >= 3} className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>
       </>}
       {scene === 'naturalidade' && <>
-        <div className="v6-comparison-prompt" data-raised={step >= 1}><Bubble mine time="16:24">Parece que todo mundo depende de mim pra tudo, mas ninguém nunca para pra me perguntar como eu tô.</Bubble></div>
-        <div className="v6-comparison-columns">
-          <Piece visible={step >= 2} className="v6-comparison-general">
+        <div className="v6-comparison-prompt"><Bubble mine time="16:24">Parece que todo mundo depende de mim pra tudo, mas ninguém nunca para pra me perguntar como eu tô.</Bubble></div>
+        <div className="v6-comparison-stage" data-aura={step >= 3}>
+          <Piece visible={step === 1} className="v6-comparison-general">
             <div className="v6-comparison-label"><Bot aria-hidden="true" /><strong>IA comum</strong></div>
-            <span className="v6-comparison-caption">Dicas prontas</span>
+            <span className="v6-comparison-caption">Resposta instantânea</span>
             <div className="v6-comparison-advice"><p>Para se valorizar:</p><ol><li>Cuide de você.</li><li>Peça apoio.</li><li>Se valorize.</li></ol></div>
           </Piece>
           <Piece visible={step >= 3} className="v6-comparison-aura">
             <div className="v6-comparison-label"><img src={portrait.url} alt="" /><strong>Olá Aura</strong></div>
             <span className="v6-comparison-caption">Entender antes de orientar</span>
             <div className="v6-comparison-dialogue">
-              <Piece visible={step >= 3}><Bubble time="16:25">Você tá cansada de cuidar de tudo, ou de se sentir sozinha no meio de tanta gente?</Bubble></Piece>
-              <Piece visible={step >= 4}><Bubble time="16:25">Quero te escutar de verdade agora.</Bubble></Piece>
-              <Piece visible={step >= 5}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 13 segundos">0:13</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Cuidar de tudo vira um hábito tão silencioso que as pessoas ao redor se acostumam a ver você de pé o tempo todo. Só que ser forte sempre não é virtude, é solidão. Me conta onde começou essa obrigação de dar conta de tudo.</p></div></div></Piece>
-              <div className="v6-typing" data-visible={running && step >= 3 && step < 5} aria-label="AURA digitando"><i /><i /><i /></div>
+              <Piece visible={step >= 4}><Bubble time="16:25">Você tá cansada de cuidar de tudo, ou de se sentir sozinha no meio de tanta gente?</Bubble></Piece>
+              <Piece visible={step >= 5}><Bubble time="16:25">Quero te escutar de verdade agora.</Bubble></Piece>
+              <Piece visible={step >= 6}><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 13 segundos">0:13</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}<div className="v6-motion-reading" data-open={reading === true} aria-hidden={reading !== true}><p>Cuidar de tudo vira um hábito tão silencioso que as pessoas ao redor se acostumam a ver você de pé o tempo todo. Só que ser forte sempre não é virtude, é solidão. Me conta onde começou essa obrigação de dar conta de tudo.</p></div></div></Piece>
+              <div className="v6-typing" data-visible={running && step >= 3 && step < 6} aria-hidden={!(running && step >= 3 && step < 6)} aria-label="AURA digitando"><i /><i /><i /></div>
             </div>
           </Piece>
         </div>
-        <Piece visible={step >= 2} className="v6-comparison-disclosure">Situação adaptada para preservar a privacidade. Comparação ilustrativa, não um teste entre serviços.</Piece>
+        <Piece visible={step >= 1} className="v6-comparison-disclosure">Situação adaptada para preservar a privacidade. Comparação ilustrativa, não um teste entre serviços.</Piece>
       </>}
       {scene === 'praticidade' && <>
         <Piece visible className="v6-autonomy-intro"><CalendarDays /><span>Quando fica bom para você?</span></Piece>

@@ -194,6 +194,7 @@
   .v6-benefits-heading { margin-bottom: 45px; }
   .v6-kicker { font-size: 12px; margin-bottom: 18px; }
   .v6-benefit { grid-template-columns: 1fr; gap: 18px; margin-bottom: 80px; }
+  .v6-benefit-copy { order: -1; }
   .v6-benefit-art { border-radius: 32px; aspect-ratio: auto; height: 500px; }
   .v6-motion { padding: 24px 20px 52px; }
   .v6-motion-composition { gap: 12px; }
@@ -260,19 +261,19 @@
 .v6-perspective p:last-child { font-weight: 600; }
 .v6-perspective small { display: block; padding-top: 12px; border-top: 1px solid hsl(var(--primary-foreground) / .2); font-size: 10px; line-height: 1.4; }
 .theme-v6 #naturalidade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; container: v6-comparison / inline-size; }
+#naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; container: v6-comparison / inline-size; transition: background .9s ease; }
+#naturalidade .v6-benefit-art:has(.v6-comparison-stage[data-aura="true"]) { background: hsl(var(--v6-bubble)); }
+.v6-comparison-versus { display: block; font-size: 24px; color: hsl(var(--muted-foreground)); margin-block: 18px; }
+.v6-comparison-title-aura { display: block; color: hsl(var(--v6-sage)); }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
-.v6-motion-naturalidade .v6-motion-composition { gap: 16px; position: relative; padding-top: 100px; }
-/* A mensagem fica no centro antes de subir; as respostas reservam espaço sem saltos. */
-.v6-comparison-prompt { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); transition: top .8s cubic-bezier(.2,.75,.25,1), transform .8s cubic-bezier(.2,.75,.25,1); z-index: 1; }
-.v6-comparison-prompt[data-raised="true"] { top: 0; transform: none; }
-.v6-comparison-prompt .v6-motion-mine { margin-inline: auto; }
-@media (prefers-reduced-motion: reduce) { .v6-comparison-prompt { transition: none; } }
-/* Respostas lado a lado, reveladas em sequência, com protagonismo da Aura. */
-.v6-comparison-columns { display: grid; grid-template-columns: minmax(0, .38fr) minmax(0, .62fr); gap: 20px; align-items: stretch; }
+.v6-motion-naturalidade .v6-motion-composition { gap: 20px; position: relative; }
+.v6-comparison-prompt .v6-motion-mine { margin-inline: auto; width: 100%; }
+/* As duas experiências ocupam o mesmo palco; a IA sai antes da entrada da Aura. */
+.v6-comparison-stage { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 360px; }
+.v6-comparison-stage > .v6-motion-piece { grid-area: 1 / 1; align-self: start; }
 .v6-comparison-general, .v6-comparison-aura { min-width: 0; padding: 22px; border-radius: 8px; }
-.v6-comparison-general { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border)); }
-.v6-comparison-aura { background: hsl(var(--card)); border: 1px solid hsl(var(--v6-sage) / .35); box-shadow: var(--v6-method-shadow); }
+.v6-comparison-general { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border)); transform: translateY(-12px) scale(.92); transform-origin: center top; }
+.v6-comparison-aura { background: hsl(var(--card)); border: 1px solid hsl(var(--v6-sage) / .35); border-top: 4px solid hsl(var(--v6-sage)); box-shadow: var(--v6-method-shadow); }
 .v6-comparison-label { display: flex; align-items: center; gap: 10px; font-size: 26px; min-height: 46px; line-height: 1.15; }
 .v6-comparison-general .v6-comparison-label { font-size: 19px; }
 .v6-comparison-label svg { width: 24px; height: 24px; flex-shrink: 0; }
@@ -290,7 +291,7 @@
 .v6-motion-naturalidade .v6-motion-audio-meta button { width: 32px; height: 32px; flex-shrink: 0; padding: 6px; }
 .v6-motion-naturalidade .v6-motion-audio-meta button svg { width: 18px; height: 18px; }
 .v6-motion-naturalidade .v6-motion-bubble { font-size: 17px; }
-.v6-comparison-dialogue .v6-typing { position: absolute; bottom: -14px; left: 8px; }
+.v6-comparison-dialogue .v6-typing { position: absolute; top: -8px; right: 4px; }
 .v6-typing { display: flex; gap: 4px; height: 10px; opacity: 0; }
 .v6-typing[data-visible="true"] { opacity: 1; }
 .v6-typing i { width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--v6-sage)); animation: v6-wave .8s ease-in-out infinite alternate; }
@@ -309,20 +310,20 @@
 .v6-autonomy-line span { font-size: 12px; margin-top: 4px; }
 /* O comparativo continua legível em meia página e na tela do celular. */
 @container v6-comparison (max-width:600px) {
- .v6-motion-naturalidade { padding: 18px 12px 54px; }
- .v6-motion-naturalidade .v6-motion-composition { gap: 12px; padding-top: 124px; }
- .v6-comparison-columns { gap: 8px; grid-template-columns: minmax(0, .36fr) minmax(0, .64fr); }
- .v6-comparison-general, .v6-comparison-aura { padding: 12px 10px; }
- .v6-comparison-label { font-size: 18px; gap: 5px; min-height: 32px; }
- .v6-comparison-general .v6-comparison-label { font-size: 12px; gap: 4px; white-space: nowrap; }
- .v6-comparison-general .v6-comparison-label svg { width: 14px; height: 14px; }
+ .v6-motion-naturalidade { padding: 22px 18px 54px; }
+ .v6-motion-naturalidade .v6-motion-composition { gap: 18px; }
+ .v6-comparison-stage { min-height: 340px; }
+ .v6-comparison-general, .v6-comparison-aura { padding: 18px 14px; }
+ .v6-comparison-label { font-size: 23px; gap: 8px; min-height: 36px; }
+ .v6-comparison-general .v6-comparison-label { font-size: 19px; gap: 8px; white-space: nowrap; }
+ .v6-comparison-general .v6-comparison-label svg { width: 20px; height: 20px; }
  .v6-comparison-label svg { width: 18px; height: 18px; }
- .v6-comparison-label img { width: 28px; height: 28px; }
- .v6-comparison-caption { font-size: 12px; line-height: 1.3; }
- .v6-comparison-advice { font-size: 13px; line-height: 1.45; margin-top: 18px; }
+ .v6-comparison-label img { width: 36px; height: 36px; }
+ .v6-comparison-caption { font-size: 13px; line-height: 1.3; }
+ .v6-comparison-advice { font-size: 16px; line-height: 1.45; margin-top: 18px; }
  .v6-comparison-advice ol { padding-left: 16px; margin-top: 10px; }
  .v6-comparison-dialogue { gap: 8px; margin-top: 12px; }
- .v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { font-size: 14px; line-height: 1.35; padding: 10px 9px 7px; border-radius: 4px 12px 12px 12px; }
+ .v6-motion-naturalidade .v6-comparison-dialogue .v6-motion-bubble { font-size: 16px; line-height: 1.4; padding: 12px 12px 8px; border-radius: 4px 12px 12px 12px; }
  .v6-motion-naturalidade .v6-motion-audio { gap: 6px; height: 36px; }
  .v6-motion-naturalidade .v6-motion-play { width: 34px; height: 34px; }
  .v6-motion-naturalidade .v6-motion-audio > img { display: none; }
@@ -351,9 +352,7 @@
  .v6-schedule-demo > strong { font-size: 20px; }
 }
 @media(prefers-reduced-motion:reduce) { .v6-typing i { animation: none; } }
-@container v6-comparison (max-width:300px) {
- .v6-motion-naturalidade .v6-motion-composition { padding-top: 146px; }
-}
+@media(prefers-reduced-motion:reduce) { #naturalidade .v6-benefit-art { transition: none; } .v6-comparison-general { transform: none; } }
 @media(max-width:359px) {
  #encontros .v6-benefit-art { min-height: 810px; }
  .v6-motion-encontros { padding-inline: 16px; }
