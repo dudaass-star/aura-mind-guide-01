@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, ShieldCheck, Mic, MessageCircle, Compass, Moon, Plus, AudioLines, CalendarDays } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -10,8 +10,8 @@ import { INITIAL_OFFER, offerForCheckout } from '@/lib/quiz/offer';
 import { trackViewItem } from '@/lib/ga4';
 import { trackMetaViewContent } from '@/lib/meta-pixel';
 import V6ProductMotion from '@/components/V6ProductMotion';
+import V6OpeningConversation from '@/components/V6OpeningConversation';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
-import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -47,23 +47,6 @@ function Header() {
   </header>;
 }
 
-const examples = [
-  { label: 'Organizar pensamentos', message: 'Hoje todo mundo me pediu ajuda. Quando vi, não fiz nada por mim.', response: 'Quando você diz “sim” para todo mundo por medo de decepcionar, o “não” acaba caindo em você. O que você queria ter escolhido hoje?' },
-  { label: 'Uma decisão difícil', message: 'Tenho uma decisão para tomar, mas continuo adiando.', response: 'Vamos olhar para essa escolha com calma. O que você quer preservar — e o que teme perder se decidir?' },
-  { label: 'Entender o que sinto', message: 'Não sei explicar direito o que estou sentindo.', response: 'Não precisa chegar com tudo organizado. Me conta uma situação recente em que isso apareceu. Podemos começar por ela.' },
-];
-function ProductOpening() {
-  const [chosen, setChosen] = useState<number | null>(null);
-  const example = chosen === null ? null : examples[chosen];
-  return <div className="v6-product-stage">
-    <div className="v6-stage-lines" aria-hidden="true" />
-    <div className="v6-opening-interface">
-      {example ? <div className="v6-opening-dialog" aria-live="polite"><div className="v6-example-user">{example.message}</div><div className="v6-example-aura"><img src={portrait.url} alt="AURA" /><p>{example.response}</p></div><p className="v6-example-disclosure">Conversa ilustrativa</p></div> : <div className="v6-opening-intro"><img src={portrait.url} alt="AURA" /><p>Um novo olhar começa<br />com uma conversa.</p></div>}
-      <div className="v6-prompts" role="group" aria-label="Assuntos para conhecer a conversa">{examples.map((e, i) => <Button key={e.label} variant="secondary" aria-pressed={chosen === i} onClick={() => setChosen(i)}>{e.label}</Button>)}</div>
-      <Button asChild variant="secondary" className="v6-prompt"><Link to={checkoutHref('demo', V)} onClick={() => trackLandingCta('demo', 'Começar uma conversa', V)}><Plus /><span>O que você quer conversar hoje?</span><Mic /><span className="v6-prompt-send"><ArrowRight /></span></Link></Button>
-    </div>
-  </div>;
-}
 function ProductBenefits() {
   const benefits = [
     { id: 'encontros', icon: Compass, title: '45 minutos para ir além da superfície.', text: 'Um início, espaço para acolher, perguntas para aprofundar e direção para seguir. A AURA conduz com metodologia, conecta encontros anteriores e ajuda você a revisitar suas escolhas. Não é uma conversa que começa do zero toda vez.', note: 'Profundidade, método e continuidade', tone: 'green' },
@@ -127,7 +110,7 @@ export default function IndexV6() {
       <main>
         <section id="inicio" className="v6-hero"><div className="v6-wrap">
           <div className="v6-hero-content"><h1>Entenda o que sente.<br /><span>Mude sua vida.</span></h1><p className="v6-hero-lede">Conversas que aprofundam. Encontros que dão perspectiva.<br className="hidden md:block" /> Um espaço para cuidar de você, com a AURA.</p></div>
-          <ProductOpening />
+          <V6OpeningConversation />
           <div className="v6-hero-bottom"><p>Texto e áudio, 24h.<br />No seu tempo. Na sua vida.</p><Cta source="hero" label="Dê o primeiro passo por você" /><p>7 dias por R$ {entry.today}<br />Depois R$ {entry.renewal}/mês · cancele quando quiser.</p></div>
         </div></section>
         <ProductBenefits />

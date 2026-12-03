@@ -4831,6 +4831,25 @@ export type Database = {
         }
         Relationships: []
       }
+      v6_opening_usage_limits: {
+        Row: {
+          access_hash: string
+          attempts: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_hash: string
+          attempts?: number
+          window_start?: string
+        }
+        Update: {
+          access_hash?: string
+          attempts?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       weekly_plans: {
         Row: {
           created_at: string | null
@@ -5514,6 +5533,10 @@ export type Database = {
           profile_id: string
           request_id: string
         }[]
+      }
+      consume_v6_opening_attempt: {
+        Args: { p_access_hash: string }
+        Returns: boolean
       }
       count_recent_tickets: {
         Args: { _days?: number; _email: string }

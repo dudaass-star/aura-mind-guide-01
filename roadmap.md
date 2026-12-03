@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Substituir pílulas por pergunta livre, três balões curtos contextuais e convite; 11 testes passaram com chamadas reais, incluindo ataques, relato com palavrão, segurança e limite de rede. Celular/computador, recusa direta, texto preservado e checkout conferidos; contadores privados, V5 preservada, sem publicação.
 - [x] Reconstruir naturalidade exclusivamente com balões isolados da conversa, entrada cadenciada e voz oficial, sem alternativa genérica nem card interno; conferidos 320/393/820/1440px, altura estável, leitura sem carregar áudio, reprodução/pausa, retorno ao início e movimento reduzido. Mídia oficial encaminhada para teste local; V5 preservada, sem publicação.
 - [x] Harmonizar o card explicativo do comparativo com título editorial curto “Escuta real, não conselhos prontos.”, descrição enxuta e tipografia/espaçamentos compartilhados, preservando a demonstração.
 - [x] Colocar as explicações antes das quatro apresentações no celular e reconstruir comparação sequencial: mensagem → IA comum → saída completa → Olá Aura em largura integral, com mudança suave para sálvia. Conferidos 320/393/820/1440px, altura estável, leitura sem áudio, reprodução/pausa oficiais, reinício ao sair e movimento reduzido; sem transbordamento nem erros, build OK. Mídia oficial encaminhada no teste local; V5 preservada, sem publicação.
