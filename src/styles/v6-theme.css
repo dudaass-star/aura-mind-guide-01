@@ -182,7 +182,7 @@
   .v6-benefits { padding-top: 80px; }
   .v6-benefits-heading { margin-bottom: 45px; }
   .v6-kicker { font-size: 12px; margin-bottom: 18px; }
-  .v6-benefit { grid-template-columns: 1fr; gap: 18px; margin-bottom: 80px; }
+  .v6-benefit { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 96px; }
   .v6-benefit-copy { order: -1; }
   .v6-benefit-art { border-radius: 32px; aspect-ratio: auto; height: 500px; }
   .v6-motion { padding: 24px 20px 52px; }
@@ -209,14 +209,34 @@
   .v6-motion-lyrics { min-height: 78px; font-size: 15px; gap: 8px; }
   .v6-benefit-art .v6-media { width: 72%; border-radius: 16px; }
   .v6-recording-label { bottom: 12px; font-size: 10px; }
-  .v6-benefit-copy { padding: 30px 26px; border-radius: 28px; }
+  .v6-benefit-copy { padding: 36px 26px; border-radius: 28px; }
   .v6-benefit-symbol { width: 60px; height: 60px; margin-bottom: 25px; }
   .v6-benefit-symbol svg { width: 30px; height: 30px; }
   .v6-benefit-copy h3 { font-size: 34px; }
-  .v6-benefit-copy > p { font-size: 16px; margin-top: 22px; }
-  .v6-section { padding-block: 64px; }
+  .v6-benefit-copy > p { font-size: 16px; line-height: 1.6; margin-top: 26px; }
+  .v6-channel { max-width: 100%; line-height: 1.5; }
+  .v6-channel svg { flex-shrink: 0; }
+  .v6-section { padding-block: 80px; }
   .v6-lede { font-size: 16px; }
-  .v6-plan { padding: 30px 26px; }
+  .v6-plan { padding: 36px 26px; }
+  .v6-cycle { max-width: 100%; }
+  .v6-cycle button { min-width: 0; height: auto; min-height: 44px; white-space: normal; }
+  .v6-footer { padding-block: 56px 80px; }
+}
+/* A altura útil varia com as barras do navegador: telas altas ganham ar,
+   sem reduzir texto ou forçar todas as seções a caber em uma única dobra. */
+@media (max-width: 767px) and (min-height: 680px) {
+  .v6-hero { padding-top: 56px; }
+  .v6-product-stage { margin-top: 36px; padding: 28px 20px; }
+  .v6-opening-intro { margin-bottom: 28px; }
+  .v6-identifications { gap: 12px; margin-bottom: 28px; }
+  .v6-hero-bottom { padding-top: 32px; }
+  .v6-benefits { padding-top: 96px; }
+  .v6-benefits-heading { margin-bottom: 56px; }
+  .v6-benefit-art { height: 550px; }
+  .v6-motion { padding-top: 32px; }
+  .v6-motion-prayer-cover { width: 156px; }
+  .v6-motion-oracoes .v6-motion-composition { gap: 18px; }
 }
 @media (min-width: 360px) and (max-width: 389px) { .theme-v6 h1 { font-size: 32px; } }
 @media (max-width: 359px) { .theme-v6 h1 { font-size: 30px; } .theme-v6 h2 { font-size: 32px; } .v6-product-stage { padding-inline: 12px; } }
