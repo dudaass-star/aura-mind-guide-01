@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays, Feather, Shield, Footprints, RefreshCw, Sunrise } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -45,6 +45,32 @@ function Header() {
     </div>
     {open && <nav id="v6-menu" aria-label="Menu móvel" className="v6-wrap pb-5 flex flex-col gap-4 md:hidden">{links.map(l => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}<Link to="/meu-espaco" onClick={() => setOpen(false)}>Entrar</Link></nav>}
   </header>;
+}
+
+function LifeChanges() {
+  const changes = [
+    { icon: Feather, title: 'Parar de sustentar tudo em silêncio.', text: 'Por fora parece que está tudo bem, mas por dentro você precisa de um espaço seguro só seu.' },
+    { icon: Shield, title: 'Dizer não sem culpa.', text: 'Chega de dizer sim para agradar e pagar com exaustão. Aprenda a colocar limites sem carregar culpa.' },
+    { icon: Footprints, title: 'Dar o passo que você vem adiando.', text: 'A conversa que você evita ou a decisão que paralisa. Entenda o que trava e aja com clareza.' },
+    { icon: RefreshCw, title: 'Quebrar padrões repetitivos.', text: 'A mesma discussão, a mesma reação, o mesmo desgaste. Perceba de onde vem o ciclo e mude sua resposta.' },
+    { icon: Compass, title: 'Voltar a confiar na sua própria voz.', text: 'Quando você pede opinião para todo mundo e fica ainda mais em dúvida. Resgate sua segurança interna.' },
+    { icon: Sunrise, title: 'Fazer as pazes com o que ficou para trás.', text: 'Uma história que terminou ou uma escolha que ainda ecoa. Encontre paz para seguir em frente.' },
+  ];
+  return <section id="transformacao" className="v6-section v6-transformation" aria-labelledby="v6-transformation-title">
+    <div className="v6-wrap">
+      <div className="v6-transformation-heading">
+        <p className="v6-kicker">Transformação real</p>
+        <h2 id="v6-transformation-title">O que pode mudar<br className="hidden md:block" /> na sua vida.</h2>
+        <p className="v6-lede">Se você se reconhece em uma dessas situações, a Aura foi feita para o seu momento.</p>
+      </div>
+      <ul className="v6-transformation-grid">
+        {changes.map(({ icon: Icon, title, text }) => <li key={title} className="v6-transformation-item">
+          <Icon aria-hidden="true" strokeWidth={1.4} />
+          <div><h3>{title}</h3><p>{text}</p></div>
+        </li>)}
+      </ul>
+    </div>
+  </section>;
 }
 
 function ProductBenefits() {
@@ -113,6 +139,7 @@ export default function IndexV6() {
           <V6OpeningConversation />
           <div className="v6-hero-bottom"><p>Texto e áudio, 24h.<br />No seu tempo. Na sua vida.</p><p>7 dias por R$ {entry.today}<br />Depois R$ {entry.renewal}/mês · cancele quando quiser.</p></div>
         </div></section>
+        <LifeChanges />
         <ProductBenefits />
         <Pricing />
         <Questions />
