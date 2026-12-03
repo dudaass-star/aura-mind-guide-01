@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays, Feather, Shield, Footprints, RefreshCw, Sunrise } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
@@ -12,6 +12,7 @@ import { trackMetaViewContent } from '@/lib/meta-pixel';
 import V6ProductMotion from '@/components/V6ProductMotion';
 import V6OpeningConversation from '@/components/V6OpeningConversation';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
+import lifeSpace from '@/assets/v6-life-space.webp.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -48,27 +49,22 @@ function Header() {
 }
 
 function LifeChanges() {
-  const changes = [
-    { icon: Feather, title: 'Parar de sustentar tudo em silêncio.', text: 'Por fora parece que está tudo bem, mas por dentro você precisa de um espaço seguro só seu.' },
-    { icon: Shield, title: 'Dizer não sem culpa.', text: 'Chega de dizer sim para agradar e pagar com exaustão. Aprenda a colocar limites sem carregar culpa.' },
-    { icon: Footprints, title: 'Dar o passo que você vem adiando.', text: 'A conversa que você evita ou a decisão que paralisa. Entenda o que trava e aja com clareza.' },
-    { icon: RefreshCw, title: 'Quebrar padrões repetitivos.', text: 'A mesma discussão, a mesma reação, o mesmo desgaste. Perceba de onde vem o ciclo e mude sua resposta.' },
-    { icon: Compass, title: 'Voltar a confiar na sua própria voz.', text: 'Quando você pede opinião para todo mundo e fica ainda mais em dúvida. Resgate sua segurança interna.' },
-    { icon: Sunrise, title: 'Fazer as pazes com o que ficou para trás.', text: 'Uma história que terminou ou uma escolha que ainda ecoa. Encontre paz para seguir em frente.' },
-  ];
   return <section id="transformacao" className="v6-section v6-transformation" aria-labelledby="v6-transformation-title">
     <div className="v6-wrap">
       <div className="v6-transformation-heading">
-        <p className="v6-kicker">Transformação real</p>
-        <h2 id="v6-transformation-title">O que pode mudar<br className="hidden md:block" /> na sua vida.</h2>
-        <p className="v6-lede">Se você se reconhece em uma dessas situações, a Aura foi feita para o seu momento.</p>
+        <p className="v6-kicker">Não é só sobre conversar.</p>
+        <h2 id="v6-transformation-title">Mais clareza nas escolhas.<br /><span>Mais espaço para você.</span></h2>
+        <p className="v6-lede">O que você entende na conversa pode mudar a forma como vive fora dela.</p>
       </div>
-      <ul className="v6-transformation-grid">
-        {changes.map(({ icon: Icon, title, text }) => <li key={title} className="v6-transformation-item">
-          <span className="v6-transformation-symbol"><Icon aria-hidden="true" strokeWidth={1.4} /></span>
-          <div><h3>{title}</h3><p>{text}</p></div>
-        </li>)}
-      </ul>
+      <figure className="v6-life-scene">
+        <img src={lifeSpace.url} alt="Mulher em um momento tranquilo na varanda, com o celular deixado de lado." loading="lazy" width="1792" height="1008" />
+        <ul className="v6-life-moments" aria-label="Possibilidades para a sua vida">
+          <li className="v6-life-limit"><ShieldCheck aria-hidden="true" /><span>Dizer não.<small>Sem se deixar de lado.</small></span></li>
+          <li className="v6-life-choice"><Compass aria-hidden="true" /><span>Enxergar uma saída.<small>Onde só parecia haver dúvida.</small></span></li>
+          <li className="v6-life-self"><Moon aria-hidden="true" /><span>Ter um momento seu.<small>Sem ficar sempre por último.</small></span></li>
+        </ul>
+      </figure>
+      <p className="v6-life-caption">Cada pessoa tem seu caminho. Cena ilustrativa, não um relato de cliente.</p>
     </div>
   </section>;
 }
