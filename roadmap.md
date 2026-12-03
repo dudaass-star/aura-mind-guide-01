@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Reconstruir naturalidade exclusivamente com balões isolados da conversa, entrada cadenciada e voz oficial, sem alternativa genérica nem card interno; conferidos 320/393/820/1440px, altura estável, leitura sem carregar áudio, reprodução/pausa, retorno ao início e movimento reduzido. Mídia oficial encaminhada para teste local; V5 preservada, sem publicação.
 - [x] Harmonizar o card explicativo do comparativo com título editorial curto “Escuta real, não conselhos prontos.”, descrição enxuta e tipografia/espaçamentos compartilhados, preservando a demonstração.
 - [x] Colocar as explicações antes das quatro apresentações no celular e reconstruir comparação sequencial: mensagem → IA comum → saída completa → Olá Aura em largura integral, com mudança suave para sálvia. Conferidos 320/393/820/1440px, altura estável, leitura sem áudio, reprodução/pausa oficiais, reinício ao sair e movimento reduzido; sem transbordamento nem erros, build OK. Mídia oficial encaminhada no teste local; V5 preservada, sem publicação.
 - [x] Restaurar explicação editorial com texto reforçado: ao lado no computador e abaixo no celular. Conferidos 320/393/820/1440px, sequência completa, leitura/recolhimento e reinício, sem sobreposição/transbordamento nem erros; build OK. Áudio e V5 preservados, sem publicação.
