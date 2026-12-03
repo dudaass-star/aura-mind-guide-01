@@ -263,8 +263,6 @@
 .theme-v6 #naturalidade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 #naturalidade .v6-benefit-art { height: auto; aspect-ratio: auto; container: v6-comparison / inline-size; transition: background .9s ease; }
 #naturalidade .v6-benefit-art:has(.v6-comparison-stage[data-aura="true"]) { background: hsl(var(--v6-bubble)); }
-.v6-comparison-versus { display: block; font-size: 24px; color: hsl(var(--muted-foreground)); margin-block: 18px; }
-.v6-comparison-title-aura { display: block; color: hsl(var(--v6-sage)); }
 .v6-motion-naturalidade { position: relative; inset: auto; width: 100%; padding: 32px 28px 74px; }
 .v6-motion-naturalidade .v6-motion-composition { gap: 20px; position: relative; }
 .v6-comparison-prompt .v6-motion-mine { margin-inline: auto; width: 100%; }
