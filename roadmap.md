@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Padronizar os quatro pares de apresentação no desktop em 560px, com controles separados do conteúdo; seis tamanhos conferidos, fases completas, síntese, leitura e escolha ilustrativa funcionando, sem transbordamento nem erros. Celular preservado em 350px, dois testes passaram; sem publicar.
 - [x] Padronizar as quatro apresentações e abertura em 350px, com cenas reorganizadas e entradas concluídas em até três segundos; seis tamanhos conferidos, leitura sem áudio, voz e oração reais, síntese, escolha ilustrativa, retorno ao início e contratação com atribuição V6 verificados. Dois testes passaram; V5 preservada, sem publicar.
 - [x] Revisar toda a V6 com mais respiro no slogan, identificações, explicações, práticas, planos e rodapé; conferidos 320x575, 360x640, 393x575/740/852, 430x780, tablet e desktop, menu, mensal/anual, dúvidas e contratação com atribuição; V5 preservada, sem publicar.
 - [x] Reduzir cabeçalho móvel para 46px, manter Começar visível e Entrar no menu, devolver 40px de respiro ao slogan; conferidos 320/360/393px e desktop, menu e contratação com atribuição V6, sem transbordamento nem erros; sem publicar.
