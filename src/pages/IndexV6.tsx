@@ -59,8 +59,8 @@ function ProductOpening() {
     <div className="v6-stage-lines" aria-hidden="true" />
     <div className="v6-opening-interface">
       {example ? <div className="v6-opening-dialog" aria-live="polite"><div className="v6-example-user">{example.message}</div><div className="v6-example-aura"><img src={portrait.url} alt="AURA" /><p>{example.response}</p></div><p className="v6-example-disclosure">Conversa ilustrativa</p></div> : <div className="v6-opening-intro"><img src={portrait.url} alt="AURA" /><p>Um novo olhar começa<br />com uma conversa.</p></div>}
-      <Button asChild variant="secondary" className="v6-prompt"><Link to={checkoutHref('demo', V)} onClick={() => trackLandingCta('demo', 'Começar uma conversa', V)}><Plus /><span>O que você quer conversar hoje?</span><Mic /><span className="v6-prompt-send"><ArrowRight /></span></Link></Button>
       <div className="v6-prompts" role="group" aria-label="Assuntos para conhecer a conversa">{examples.map((e, i) => <Button key={e.label} variant="secondary" aria-pressed={chosen === i} onClick={() => setChosen(i)}>{e.label}</Button>)}</div>
+      <Button asChild variant="secondary" className="v6-prompt"><Link to={checkoutHref('demo', V)} onClick={() => trackLandingCta('demo', 'Começar uma conversa', V)}><Plus /><span>O que você quer conversar hoje?</span><Mic /><span className="v6-prompt-send"><ArrowRight /></span></Link></Button>
     </div>
   </div>;
 }

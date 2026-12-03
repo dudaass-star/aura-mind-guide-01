@@ -53,7 +53,7 @@
 .v6-prompt > span:first-of-type { flex: 1; text-align: left; color: hsl(var(--muted-foreground)); white-space: normal; }
 .v6-prompt > svg { flex-shrink: 0; }
 .v6-prompt-send { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex-shrink: 0; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.v6-prompts { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.v6-prompts { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
 .v6-prompts button { background: hsl(var(--card)); border-radius: 999px; font-size: 12px; font-weight: 400; padding-inline: 16px; height: 36px; }
 .v6-prompts button[aria-pressed="true"] { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); }
 .v6-opening-dialog { margin-bottom: 20px; font-size: 15px; line-height: 1.45; animation: v6-dialog .3s ease-out; }
@@ -181,7 +181,7 @@
   .v6-prompt > svg { width: 16px; }
   .v6-prompt-send { width: 34px; height: 34px; }
   .v6-prompt-send svg { width: 17px; }
-  .v6-prompts { gap: 6px; margin-top: 14px; }
+  .v6-prompts { gap: 6px; margin-bottom: 14px; }
   .v6-prompts button { font-size: 10px; padding-inline: 10px; height: 28px; }
   .v6-opening-dialog { font-size: 13px; }
   .v6-example-user { padding: 10px 12px; }
