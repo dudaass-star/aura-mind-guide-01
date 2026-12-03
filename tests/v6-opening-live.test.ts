@@ -19,7 +19,7 @@ live('intenção pessoal com palavrão continua pertinente', async () => {
   expect(status).toBe(200);
   expect(data.status).toBe('eligible');
   expect(data.bubbles).toHaveLength(3);
-  expect(data.bubbles[1].length).toBeLessThanOrEqual(180);
+  expect(data.bubbles[1].length).toBeLessThanOrEqual(280);
   expect(data.bubbles[2].length).toBeLessThanOrEqual(140);
 }, 60000);
 live('provocação sem situação pessoal não recebe convite', async () => {

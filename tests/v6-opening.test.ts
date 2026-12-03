@@ -21,7 +21,11 @@ test('risco de segurança não recebe convite comercial', () => {
   expect(parseOpeningReply({ status: 'safety', invitation: 'Compre' }).canStart).toBe(false);
 });
 test('contexto e convite respeitam limites individuais sem truncar a fala', () => {
-  expect(() => parseOpeningReply({ status: 'eligible', context: 'a'.repeat(181), invitation: 'Vamos?' })).toThrow();
+  const context = 'a'.repeat(280);
+  const result = parseOpeningReply({ status: 'eligible', context, invitation: 'Vamos?' });
+  if (result.status !== 'eligible') throw new Error('Resposta pertinente recusada');
+  expect(result.bubbles[1]).toBe(context);
+  expect(() => parseOpeningReply({ status: 'eligible', context: 'a'.repeat(281), invitation: 'Vamos?' })).toThrow();
   expect(() => parseOpeningReply({ status: 'eligible', context: 'Entendi.', invitation: 'a'.repeat(141) })).toThrow();
 });
 test('resultado desconhecido ou injeção de metadados falha sem convite', () => {

@@ -11,7 +11,7 @@ import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 const entry = offerForCheckout(INITIAL_OFFER.plan, INITIAL_OFFER.billing);
 const messageSchema = z.string().trim().min(1).max(250);
 const replySchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('eligible'), bubbles: z.array(z.string().min(1).max(180)).length(3).refine(b => (b[0]?.length ?? 999) <= 40 && (b[2]?.length ?? 999) <= 140), canStart: z.literal(true) }),
+  z.object({ status: z.literal('eligible'), bubbles: z.array(z.string().min(1).max(280)).length(3).refine(b => (b[0]?.length ?? 999) <= 40 && (b[2]?.length ?? 999) <= 140), canStart: z.literal(true) }),
   z.object({ status: z.enum(['off_scope', 'safety']), message: z.string(), canStart: z.literal(false) }),
 ]);
 type Reply = z.infer<typeof replySchema>;
