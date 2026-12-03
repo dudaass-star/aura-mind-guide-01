@@ -5,3 +5,4 @@
 
 - V6 value scenes separate session methodology, human-paced messages, scheduling autonomy and practices within the existing isolated motion component; illustrative actions never create appointments or client outcomes.
 - V6 demos pause when partly hidden and restart from the beginning only after leaving the screen entirely; returning visitors see the full sequence without micro-scroll resets.
+- V6 hero uses static identification phrases and a tracked checkout CTA, without public agent calls; this keeps recognition separate from simulated sales conversations.

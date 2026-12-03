@@ -111,7 +111,7 @@ export default function IndexV6() {
         <section id="inicio" className="v6-hero"><div className="v6-wrap">
           <div className="v6-hero-content"><h1>Entenda o que sente.<br /><span>Mude sua vida.</span></h1><p className="v6-hero-lede">Conversas que aprofundam. Encontros que dão perspectiva.<br className="hidden md:block" /> Um espaço para cuidar de você, com a AURA.</p></div>
           <V6OpeningConversation />
-          <div className="v6-hero-bottom"><p>Texto e áudio, 24h.<br />No seu tempo. Na sua vida.</p><Cta source="hero" label="Dê o primeiro passo por você" /><p>7 dias por R$ {entry.today}<br />Depois R$ {entry.renewal}/mês · cancele quando quiser.</p></div>
+          <div className="v6-hero-bottom"><p>Texto e áudio, 24h.<br />No seu tempo. Na sua vida.</p><p>7 dias por R$ {entry.today}<br />Depois R$ {entry.renewal}/mês · cancele quando quiser.</p></div>
         </div></section>
         <ProductBenefits />
         <Pricing />
