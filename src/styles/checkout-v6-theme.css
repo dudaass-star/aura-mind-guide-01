@@ -1,0 +1,104 @@
+/* A contratação reutiliza o fluxo existente; este escopo não altera V5 ou Quiz. */
+.checkout-dark.ck-light.ck-v6,
+.ck-v6-dialog {
+  --ck-bg: 0 0% 100%;
+  --ck-card: 0 0% 100%;
+  --ck-surface: 150 20% 98%;
+  --ck-text: 160 6% 13%;
+  --ck-text-soft: 160 4% 30%;
+  --ck-text-muted: 160 4% 36%;
+  --ck-line: 160 10% 82%;
+  --ck-cta: 149 61% 66%;
+  --ck-cta-hover: 149 49% 58%;
+  --ck-cta-fg: 160 6% 13%;
+  --ck-cta-fg-loud: 160 6% 13%;
+  --ck-cta-light: 151 30% 34%;
+  --ck-accent: 151 30% 34%;
+  --ck-accent-soft: 151 30% 34%;
+  --ck-pill: 270 72% 87%;
+  --ck-pill-text: 160 6% 13%;
+  --ck-error: 0 60% 42%;
+  --ck-overlay: 160 6% 13%;
+  background: hsl(var(--ck-bg));
+  color: hsl(var(--ck-text));
+  font-family: 'Figtree', Arial, sans-serif;
+  color-scheme: light;
+}
+.ck-v6 *, .ck-v6-dialog * { font-family: inherit; letter-spacing: 0; }
+.ck-v6 header { background: hsl(var(--ck-bg)); border-bottom: 1px solid hsl(var(--ck-line) / .5); }
+.ck-v6 header img { filter: none; }
+.ck-v6 .ck-hero { background: transparent; padding-top: 0; }
+.ck-v6 .ck-hero h1 { font-size: 42px; font-weight: 400; line-height: 1.12; letter-spacing: 0; }
+.ck-v6 .ck-hero h1 span { color: hsl(var(--ck-text)); }
+.ck-v6 .ck-seg { border: 1px solid hsl(var(--ck-line)); background: hsl(var(--ck-card)); box-shadow: none; }
+.ck-v6 .ck-seg-btn { color: hsl(var(--ck-text-soft)); font-weight: 500; min-height: 44px; }
+.ck-v6 .ck-seg-active { background: hsl(var(--ck-text)); color: hsl(var(--ck-bg)); }
+.ck-v6 .ck-plan-card { background: hsl(var(--v6-chat-paper)); border: 1px solid hsl(var(--ck-line)); border-radius: 24px; box-shadow: none; min-height: 114px; }
+.ck-v6 .ck-plan-card:hover { border-color: hsl(var(--ck-accent)); }
+.ck-v6 .ck-plan-card-active { background: hsl(var(--secondary)); border: 2px solid hsl(var(--ck-accent)); }
+.ck-v6 .ck-plan-card .font-extrabold { font-weight: 500; }
+.ck-v6 .ck-sub { color: hsl(var(--ck-text-soft)); }
+.ck-v6 .ck-radio { background: hsl(var(--ck-card)); border-color: hsl(var(--ck-line)); }
+.ck-v6 .ck-radio-on { background: hsl(var(--ck-text)); color: hsl(var(--ck-bg)); border-color: hsl(var(--ck-text)); }
+.ck-v6 .ck-badge { background: hsl(var(--ck-pill)); color: hsl(var(--ck-pill-text)); font-weight: 500; }
+.ck-v6 .ck-box { background: transparent; border: 0; box-shadow: none; padding-inline: 0; }
+.ck-v6 .ck-box .font-extrabold { font-weight: 500; }
+.ck-v6 ul.ck-box { border-bottom: 1px solid hsl(var(--ck-line) / .5); padding-bottom: 28px; }
+.ck-v6 .ck-field, .ck-v6 input, .ck-v6-dialog input {
+  background: hsl(var(--ck-card)) !important;
+  border: 1px solid hsl(var(--ck-line)) !important;
+  color: hsl(var(--ck-text)) !important;
+  min-height: 52px; border-radius: 12px !important; font-size: 16px;
+}
+.ck-v6 input::placeholder, .ck-v6-dialog input::placeholder { color: hsl(var(--ck-text-muted)); }
+.ck-v6 input:focus-visible, .ck-v6-dialog input:focus-visible { border-color: hsl(var(--ck-accent)) !important; box-shadow: 0 0 0 3px hsl(var(--ck-cta) / .25); }
+.ck-v6 input[aria-invalid=true], .ck-v6-dialog input[aria-invalid=true] { border-color: hsl(var(--ck-error)) !important; }
+.ck-v6 .ck-cta, .ck-v6 .ck-cta-main, .ck-v6-dialog .ck-cta,
+.ck-v6 button[data-variant=sage], .ck-v6-dialog button[data-variant=sage] {
+  background: hsl(var(--ck-cta)); color: hsl(var(--ck-cta-fg)) !important;
+  text-shadow: none; box-shadow: none; border-radius: 999px; font-weight: 600;
+}
+.ck-v6 .ck-cta-main { min-height: 56px; font-size: 16px; }
+.ck-v6 .ck-cta:hover, .ck-v6-dialog .ck-cta:hover { background: hsl(var(--ck-cta-hover)); box-shadow: none; transform: none; }
+.ck-v6 button:focus-visible, .ck-v6 a:focus-visible, .ck-v6-stories:focus-visible { outline: 2px solid hsl(var(--ck-accent)); outline-offset: 4px; }
+.ck-v6 .ck-v6-content { margin-top: 64px; }
+.ck-v6 .ck-v6-content h2 { font-size: 30px; line-height: 1.15; margin-bottom: 24px; }
+.ck-v6 .ck-v6-stories {
+  display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; padding-bottom: 8px;
+}
+.ck-v6-stories::-webkit-scrollbar { display: none; }
+.ck-v6 .ck-v6-stories .v6-story { flex: 0 0 86%; scroll-snap-align: start; padding: 26px; border: 1px solid hsl(var(--ck-line) / .5); }
+.ck-v6 .ck-v6-stories .v6-story h3 { font-size: 21px; }
+.ck-v6 .ck-v6-questions { margin-top: 48px; }
+.ck-v6 .ck-v6-questions .v6-kicker { margin-bottom: 12px; }
+.ck-v6 .ck-v6-summary { padding: 26px 0 0 26px; border-left: 1px solid hsl(var(--ck-line) / .5); }
+.ck-v6 .ck-v6-summary h2 { font-size: 30px; margin-top: 16px; }
+.ck-v6 .ck-v6-summary-price { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 28px 0 16px; }
+.ck-v6 .ck-v6-summary-price strong { font-size: 30px; font-weight: 500; white-space: nowrap; }
+.ck-v6 .ck-v6-summary-note { display: flex; gap: 10px; background: hsl(var(--secondary)); padding: 18px; border-radius: 16px; font-size: 13px; line-height: 1.5; }
+.ck-v6-dialog { border: 1px solid hsl(var(--ck-line)); border-radius: 24px; }
+.ck-v6-dialog .text-white { color: hsl(var(--ck-text)); }
+.ck-v6-dialog [class*="text-white/"] { color: hsl(var(--ck-text-soft)); }
+.ck-v6-dialog [class*="border-white/"] { border-color: hsl(var(--ck-line)); }
+.ck-v6-dialog [class*="bg-white/"] { background: hsl(var(--ck-surface)); }
+.ck-v6 .text-red-300, .ck-v6-dialog .text-red-300 { color: hsl(var(--ck-error)); }
+.ck-v6-exit-overlay { background: hsl(var(--ck-overlay) / .65); }
+.ck-v6-exit { background: hsl(var(--ck-card)); border: 1px solid hsl(var(--ck-line)); }
+.ck-v6-dialog .ck-v6-pay-button, .ck-v6 .ck-v6-pay-button {
+  background: hsl(var(--ck-cta)); color: hsl(var(--ck-cta-fg)); border-radius: 999px; box-shadow: none;
+}
+.ck-v6-dialog .ck-v6-pay-button:hover, .ck-v6 .ck-v6-pay-button:hover { background: hsl(var(--ck-cta-hover)); }
+@media (max-width: 767px) {
+  .ck-v6 .ck-hero h1 { font-size: 32px; }
+  .ck-v6 .ck-plan-card { padding: 20px 16px; gap: 12px; }
+  .ck-v6 .ck-plan-card .ck-num { font-size: 22px; }
+  .ck-v6 .ck-plan-card .ck-sub { font-size: 12px; }
+  .ck-v6 .ck-v6-content h2 { font-size: 28px; }
+  .ck-v6 .ck-v6-stories .v6-story { padding: 22px; }
+  .ck-v6 .ck-v6-stories .v6-story h3 { font-size: 19px; }
+}
+@media (max-width: 359px) {
+  .ck-v6 .ck-plan-card { flex-wrap: wrap; }
+  .ck-v6 .ck-plan-card > span:last-child { width: 100%; text-align: left; padding-left: 36px; }
+}

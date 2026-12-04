@@ -130,6 +130,7 @@ const App = () => (
             <Route path="/quiz" element={<Quiz />} />
             <Route path="/checkout" element={<LegacyCheckoutRedirect />} />
             <Route path="/v2/checkout" element={<CheckoutV2 />} />
+            <Route path="/v6/checkout" element={<CheckoutV2 />} />
             <Route path="/obrigado" element={<ThankYou />} />
             <Route path="/cancelar" element={<CancelSubscription />} />
             {/* Link do winback: mesma tela da oferta, com endereço que não fala em cancelar. */}

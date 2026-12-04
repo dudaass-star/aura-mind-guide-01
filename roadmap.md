@@ -422,3 +422,8 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Refinar voz da Escuta Real como cápsula de presença: foto, identificação, ondas, play e leitura explícita; quatro tamanhos conferidos sem transbordamento, leitura independente e reprodução real funcionando. Três testes passaram; sem publicar.
 - [x] Refinar apresentação do Encontro Guiado: título central, duração, subida suave e três etapas soltas; aviso retirado apenas desta cena. Cinco tamanhos conferidos, controles funcionando, três testes passaram; sem publicação.
 - [x] Aprofundar o segundo balão com perspectiva contextual, até 280 caracteres, sem inventar causas; seis testes passaram e três entradas reais confirmaram respostas pertinentes e recusa técnica sem convite. Leitura conferida em 320/393/1440px, sem transbordamento ou erros; V5 e demais falas preservadas. Função implantada; página sem publicação.
+
+## Contratação V6
+- [x] Adaptar visual e telas de pagamento com o checkout existente, preservando V5 e demais entradas.
+- [x] Compartilhar os depoimentos e FAQ aprovados com a V6.
+- [x] Conferir entrada pela V6, seleção, formulário, escolha de cartão, CPF do PIX, carrossel, FAQ e aviso anual em 320/393/1366px; V5 preservada e três testes passaram. Sem gerar cobrança, confirmar pagamento ou publicar; QR e confirmação financeira não exercitados.

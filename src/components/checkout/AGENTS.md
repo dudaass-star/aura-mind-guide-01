@@ -1,0 +1,2 @@
+# Checkout presentation
+- V6 checkout reuses CheckoutV2 payment state and handlers, selected by its dedicated path or lp=v6; scoped tokens and shared approved public content preserve other entry points without duplicating billing logic.

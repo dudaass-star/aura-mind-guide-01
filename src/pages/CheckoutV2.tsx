@@ -39,6 +39,12 @@ import { StickyMobileCta } from "@/components/checkout/StickyMobileCta";
 import { PaymentMethodToggle, type PayMethod } from "@/components/checkout/PaymentMethodToggle";
 import { CheckoutObjections } from "@/components/checkout/CheckoutObjections";
 import { CheckoutTestimonials } from "@/components/checkout/CheckoutTestimonials";
+import { V6CheckoutContent, V6CheckoutSummary } from "@/components/checkout/V6CheckoutContent";
+import "@fontsource/figtree/400.css";
+import "@fontsource/figtree/500.css";
+import "@fontsource/figtree/600.css";
+import "@/styles/v6-theme.css";
+import "@/styles/checkout-v6-theme.css";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 
 type PlanId = "essencial" | "direcao" | "transformacao";
@@ -218,7 +224,8 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const billingFromUrl = searchParams.get("billing") as BillingPeriod | null;
   const planFromState = location.state?.plan as PlanId | undefined;
   const billingFromState = location.state?.billing as BillingPeriod | undefined;
-  const landingVariant = searchParams.get("lp") || undefined;
+  const isV6 = !embedded && (location.pathname === "/v6/checkout" || searchParams.get("lp") === "v6");
+  const landingVariant = isV6 ? "v6" : searchParams.get("lp") || undefined;
   const ctaSource = searchParams.get("src") || undefined;
 
   /**
@@ -227,6 +234,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
    * o referrer do mesmo domínio; só então caímos no /v2 histórico.
    */
   const backHref = (() => {
+    if (isV6) return "/v6";
     const raw = (searchParams.get("lp") || "").trim().toLowerCase();
     if (/^v\d+$/.test(raw) || raw === "quiz") return `/${raw}`;
     try {
@@ -810,7 +818,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
       // `lp` separa métricas da landing V2 (padrão) vs V3 (bem-estar).
       meta: {
         src: searchParams.get("src") ?? null,
-        lp: searchParams.get("lp") ?? "v2",
+        lp: landingVariant ?? "v2",
       },
     });
     // Baixa o js.stripe.com desde já (o loadStripe reaproveita esta tag) e
@@ -1415,14 +1423,15 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
           name="description"
           content="Finalize sua assinatura da AURA e comece sua jornada de evolução emocional."
         />
-        <link rel="canonical" href="https://olaaura.com.br/v2/checkout" />
-        <meta property="og:url" content="https://olaaura.com.br/v2/checkout" />
+        <link rel="canonical" href={`https://olaaura.com.br/${isV6 ? "v6" : "v2"}/checkout`} />
+        {isV6 && <meta name="robots" content="noindex, nofollow" />}
+        <meta property="og:url" content={`https://olaaura.com.br/${isV6 ? "v6" : "v2"}/checkout`} />
         <meta property="og:title" content="Checkout - AURA" />
         <meta property="og:description" content="Finalize sua assinatura da AURA e comece sua jornada de evolução emocional." />
         <meta property="og:type" content="website" />
       </Helmet>}
 
-      <div className={embedded ? "v2-theme checkout-dark ck-light ck-calm ck-quiz" : "v2-theme checkout-dark min-h-screen ck-light ck-calm ck-v5"}>
+      <div className={embedded ? "v2-theme checkout-dark ck-light ck-calm ck-quiz" : isV6 ? "checkout-dark ck-light theme-v6 ck-v6 min-h-screen" : "v2-theme checkout-dark min-h-screen ck-light ck-calm ck-v5"}>
         
 
         {!embedded && <header className="relative py-4 md:py-5">
@@ -1547,7 +1556,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 flex items-center justify-between">
                   <div>
                     <p className="text-sm font-semibold">Plano {currentPlan.name}</p>
-                    <p className="text-[11px] text-white/60">Cancele em 1 clique · Garantia 7 dias</p>
+                    <p className="text-[11px] text-white/60">{isV6 ? "Gerencie sua assinatura pelo aplicativo" : "Cancele em 1 clique · Garantia 7 dias"}</p>
                   </div>
                   <p className="text-lg font-semibold text-[hsl(var(--ck-accent))]">R$ {todayAmount}</p>
                 </div>
@@ -1563,6 +1572,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   )}
                   {nativeCard ? (
                   <StripeNativeCardForm
+                      visualTheme={isV6 ? "v6" : undefined}
                       stripe={stripePromise}
                       clientSecret={embeddedClientSecret}
                       amountLabel={`R$ ${todayAmount}`}
@@ -1647,16 +1657,16 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
               {!embedded && <>
               <div className="ck-hero mb-8 pt-6 text-center">
                 <h1 className="font-sans text-[32px] md:text-[42px] font-bold leading-[1.1] tracking-tight text-[hsl(var(--ck-text))]">Dê o primeiro passo <span className="text-[hsl(var(--ck-cta-light))]">por você.</span></h1>
-                <p className="mt-3 text-[15px] text-[hsl(var(--ck-text-muted))]">Cancele quando quiser · Garantia de 7 dias</p>
+                <p className="mt-3 text-[15px] text-[hsl(var(--ck-text-muted))]">{isV6 ? "Seu ritmo. Seu espaço. Com a AURA." : "Cancele quando quiser · Garantia de 7 dias"}</p>
               </div>
               {/* Ciclo como alternador em pílula: a hierarquia guia, sem numeração de formulário. */}
               <div role="radiogroup" aria-label="Ciclo de cobrança" className="ck-seg mx-auto grid w-full max-w-sm grid-cols-2 rounded-full p-1.5">
-                {(["yearly", "monthly"] as BillingPeriod[]).map((b) => {
+                {((isV6 ? ["monthly", "yearly"] : ["yearly", "monthly"]) as BillingPeriod[]).map((b) => {
                   const active = billingPeriod === b;
                   return (
                     <button key={b} type="button" role="radio" aria-checked={active} onClick={() => setBillingPeriod(b)}
                       className={`ck-seg-btn rounded-full px-3 py-2.5 text-[15px] font-bold transition-all ${active ? "ck-seg-active" : ""}`}>
-                      {b === "yearly" ? <>Anual <span className="ck-seg-tag ml-1 rounded-full px-2 py-0.5 text-[11px]">-{currentPlan.yearlyDiscount}%</span></> : "Mensal"}
+                      {b === "yearly" && isV6 ? "Anual · melhor valor" : b === "yearly" ? <>Anual <span className="ck-seg-tag ml-1 rounded-full px-2 py-0.5 text-[11px]">-{currentPlan.yearlyDiscount}%</span></> : "Mensal"}
                     </button>
                   );
                 })}
@@ -1678,8 +1688,9 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                         <span className="ck-sub mt-1 block text-[13px]">{plan.sessions} encontros/mês · {PLAN_RHYTHM[id].rhythm}</span>
                       </span>
                       <span className="shrink-0 text-right">
+                        {isV6 && yearly && <span className="ck-sub block text-xs mb-2">No mensal <s>R$ {plan.monthlyPrice}</s>/mês</span>}
                         <span className="ck-num block text-[22px] font-extrabold leading-none">R$ {yearly ? plan.yearlyMonthlyEquivalent : plan.trialPrice}</span>
-                        <span className="ck-sub mt-1 block text-[11px] leading-snug">{yearly ? <>/mês<br />R$ {plan.yearlyPrice} por ano</> : <>nos 7 dias<br />depois R$ {plan.monthlyPrice}/mês</>}</span>
+                        <span className="ck-sub mt-1 block text-[11px] leading-snug">{yearly ? <>/mês<br />R$ {plan.yearlyPrice} {isV6 ? "à vista ao ano" : "por ano"}</> : <>nos 7 dias<br />depois R$ {plan.monthlyPrice}/mês</>}</span>
                       </span>
                     </button>
                   );
@@ -1884,23 +1895,28 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                 </p>
               </div>
 
-              <TrustRow className="pt-1" />
+              {isV6 ? <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 pt-1 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" />Pagamento seguro</span><span className="inline-flex items-center gap-1.5"><Shield className="h-3.5 w-3.5" />Gerencie pelo App</span><Link to="/termos" className="underline underline-offset-4">Termos</Link><Link to="/privacidade" className="underline underline-offset-4">Privacidade</Link></div> : <TrustRow className="pt-1" />}
 
             </form>
 
               {/* Objeções no ponto de decisão (também preenche o vazio do desktop) */}
-              <CheckoutTestimonials className="mt-8" />
-              <CheckoutObjections className="mt-8" />
+              {isV6 ? <V6CheckoutContent /> : <><CheckoutTestimonials className="mt-8" /><CheckoutObjections className="mt-8" /></>}
               </div>
 
               <div className="hidden lg:block">
-                <OrderSummary
+                {isV6 ? <V6CheckoutSummary
+                  planName={currentPlan.name}
+                  cycleLabel={billingPeriod === "yearly" ? `R$ ${currentMonthlyEquivalent}/mês · anual à vista` : "Primeiros 7 dias · plano mensal"}
+                  todayAmount={todayAmount}
+                  nextChargeLabel={nextChargeLabel}
+                  benefits={[`${currentPlan.sessions} encontros guiados por mês (45 min)`, PLAN_RHYTHM[selectedPlan].rhythm, "Conversas por texto e áudio, 24h", "Orações e meditações guiadas", "Memória e resumos do seu percurso"]}
+                /> : <OrderSummary
                   planName={currentPlan.name}
                   cycleLabel={`${periodFullMap[billingPeriod]} · R$ ${currentPrice}/${periodLabel}`}
                   todayAmount={todayAmount}
                   nextChargeLabel={nextChargeLabel}
                   benefits={summaryBenefits}
-                />
+                />}
               </div>
             </div>
 
@@ -1950,11 +1966,11 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
         {/* Exit-intent popup */}
         {showExitPopup && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+            className={`fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm px-4 ${isV6 ? "ck-v6-exit-overlay" : "bg-black/70"}`}
             onClick={() => setShowExitPopup(false)}
           >
             <div
-              className="bg-[hsl(220_35%_12%)] rounded-2xl p-8 max-w-md w-full shadow-2xl border border-white/10 text-center space-y-5 animate-in fade-in zoom-in-95 duration-300"
+              className={`${isV6 ? "ck-v6-exit" : "bg-[hsl(220_35%_12%)] border-white/10"} rounded-2xl p-8 max-w-md w-full shadow-2xl border text-center space-y-5 animate-in fade-in zoom-in-95 duration-300`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-center">
@@ -1962,9 +1978,9 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
               </div>
               <h2 className="font-display text-xl font-semibold text-white">Espera!</h2>
               <p className="text-white/70 text-sm leading-relaxed">
-                Sua oferta de trial ainda está ativa:{" "}
+                {isV6 && billingPeriod === "yearly" ? "Seu plano anual está selecionado: " : "Sua oferta de trial ainda está ativa: "}
                 <span className="font-semibold text-[hsl(140_24%_36%)]">
-                  7 dias por apenas R$ {currentPlan.trialPrice}
+                  {isV6 && billingPeriod === "yearly" ? `R$ ${currentMonthlyEquivalent}/mês · R$ ${currentPrice} à vista ao ano` : `7 dias por apenas R$ ${currentPlan.trialPrice}`}
                 </span>{" "}
                 (plano {currentPlan.name})
               </p>
@@ -1985,14 +2001,14 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
               <Button
                 variant="sage"
                 size="lg"
-                className="w-full rounded-full"
+                className={`w-full rounded-full ${isV6 ? "ck-v6-pay-button" : ""}`}
                 onClick={() => {
                   setShowExitPopup(false);
                   trackExitIntent("convert");
                   document.getElementById("checkout-form")?.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                Quero experimentar por R$ {currentPlan.trialPrice}
+                {isV6 && billingPeriod === "yearly" ? `Continuar por R$ ${currentPrice}` : `Quero experimentar por R$ ${currentPlan.trialPrice}`}
               </Button>
             </div>
           </div>
@@ -2022,7 +2038,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
             }, 200);
           }
         }}>
-          <DialogContent className={`ck-calm-dialog ${embedded ? "ck-quiz-dialog" : "ck-v5-dialog"} border-white/10 text-white max-w-md max-h-[90vh] overflow-y-auto`}>
+          <DialogContent className={`ck-calm-dialog ${isV6 ? "theme-v6 ck-v6-dialog" : embedded ? "ck-quiz-dialog" : "ck-v5-dialog"} border-white/10 text-white max-w-md max-h-[90vh] overflow-y-auto`}>
             {pixStage === "form" ? (
               <>
                 <DialogHeader>
@@ -2064,6 +2080,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                       className={`mt-1.5 h-12 text-base sm:text-sm sm:h-11 bg-white/5 text-white placeholder:text-white/40 border-white/15 focus-visible:ring-0 focus-visible:ring-offset-0 ${
                         cpfError ? "border-red-400/70 focus-visible:ring-red-400/60" : ""
                       }`}
+                      aria-invalid={!!cpfError}
                       inputMode="numeric"
                       autoComplete="off"
                       maxLength={14}
@@ -2080,7 +2097,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   <Button
                     variant="sage"
                     size="lg"
-                    className="w-full rounded-full"
+                    className={`w-full rounded-full ${isV6 ? "ck-v6-pay-button" : ""}`}
                     onClick={handleGeneratePix}
                     disabled={pixLoading}
                   >
@@ -2184,7 +2201,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
                     <Button
                       variant="sage"
                       size="lg"
-                      className="w-full rounded-full mt-2.5"
+                      className={`w-full rounded-full mt-2.5 ${isV6 ? "ck-v6-pay-button" : ""}`}
                       onClick={handleCopyPix}
                     >
                       <Copy className="w-4 h-4 mr-2" />

@@ -50,7 +50,7 @@ export type LandingVariant = "v2" | "v3" | "v4" | "v5" | "v6" | "quiz";
 
 /** Link do checkout com a origem do clique e a variante da landing preservadas. */
 export const checkoutHref = (source: CtaSource, variant: LandingVariant = "v2"): string =>
-  `/v2/checkout?src=${source}&lp=${variant}`;
+  `${variant === "v6" ? "/v6/checkout" : "/v2/checkout"}?src=${source}&lp=${variant}`;
 
 let maxScrollRef = 0;
 let mountedAt = Date.now();
