@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCheck, Pause, Play, RotateCcw, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
 import nightAudio from '@/assets/prayer-night-audio.asset.json';
@@ -159,6 +160,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
             }} onTimeUpdate={event => setVoiceTime(event.currentTarget.currentTime)} />
             <div className="v6-voice-capsule-main">
               <Button variant="ghost" size="icon" className="v6-voice-capsule-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} title={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+              <img className="v6-voice-capsule-avatar" src={portrait.url} alt="Aura" />
               <div className="v6-voice-track">
                 <Wave progress={voiceTime / voiceDuration} />
                 <input type="range" min={0} max={voiceDuration} step={0.05} value={Math.min(voiceTime, voiceDuration)} aria-label="Posição da mensagem de voz" onChange={event => {
@@ -169,9 +171,9 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
                   setVoiceTime(next);
                 }} />
               </div>
+              <span className="v6-voice-capsule-time">{`0:${String(voiceTime > 0 ? Math.floor(voiceTime) : Math.round(voiceDuration)).padStart(2, '0')}`}</span>
             </div>
             <div className="v6-voice-capsule-meta">
-              <span>{`0:${String(voiceTime > 0 ? Math.floor(voiceTime) : Math.round(voiceDuration)).padStart(2, '0')}`}</span>
               <Button variant="ghost" size="sm" aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button>
             </div>
             {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
