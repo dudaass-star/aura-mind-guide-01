@@ -404,4 +404,5 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Ativar áudio original por toque, com pausa, reinício e frases sincronizadas; prévia até o fim da quinta frase, sem reprodução automática, pausando ao sair da tela. Verificado em 320, 393 e 1440px; V5 preservada e sem publicação.
 
 ## Densidade da abertura V6
+- [x] Refinar apresentação do Encontro Guiado: título central, duração, subida suave e três etapas soltas; aviso retirado apenas desta cena. Cinco tamanhos conferidos, controles funcionando, três testes passaram; sem publicação.
 - [x] Aprofundar o segundo balão com perspectiva contextual, até 280 caracteres, sem inventar causas; seis testes passaram e três entradas reais confirmaram respostas pertinentes e recusa técnica sem convite. Leitura conferida em 320/393/1440px, sem transbordamento ou erros; V5 e demais falas preservadas. Função implantada; página sem publicação.

@@ -540,3 +540,55 @@
   .v6-motion-prayer-title > p { font-size: 17px; }
 }
 }
+
+/* Encontro Guiado: abertura central e etapas soltas, sem preencher todo o palco. */
+.theme-v6 .v6-motion-encontros { padding: 32px 36px 54px; }
+.theme-v6 .v6-motion-encontros .v6-motion-composition {
+  position: relative; width: min(100%, 410px); height: 100%; margin-inline: auto;
+  overflow: visible; display: block;
+}
+.v6-guided-intro {
+  position: absolute; top: 50%; inset-inline: 0; text-align: center;
+  transform: translateY(-50%); color: hsl(var(--v6-session-ink));
+  transition: top .55s ease, transform .55s ease;
+}
+.v6-guided-intro[hidden] { display: none; }
+.v6-guided-intro > strong { display: block; font-size: 36px; font-weight: 500; line-height: 1.12; transition: font-size .55s ease; }
+.v6-guided-intro > p { margin-top: 12px; font-size: 14px; line-height: 1.4; opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease; }
+.v6-guided-intro > p[data-visible="true"] { opacity: 1; transform: none; }
+.v6-guided-intro[data-docked="true"] { top: 0; transform: none; }
+.v6-guided-intro[data-docked="true"] > strong { font-size: 24px; }
+.v6-guided-intro[data-docked="true"] > p { margin-top: 8px; }
+.theme-v6 .v6-guided-steps { position: absolute; top: 86px; bottom: 0; inset-inline: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.theme-v6 .v6-guided-steps[hidden] { display: none; }
+.theme-v6 .v6-guided-steps::before { display: none; }
+.theme-v6 .v6-guided-steps .v6-method-card {
+  grid-template-columns: 36px minmax(0, 1fr) 24px; gap: 14px; padding: 0; min-height: 52px;
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.theme-v6 .v6-guided-steps .v6-method-number { width: 36px; height: 36px; background: hsl(var(--card)); }
+.theme-v6 .v6-guided-steps .v6-method-depth .v6-method-number { background: hsl(var(--v6-lilac)); }
+.theme-v6 .v6-guided-steps .v6-method-direction .v6-method-number { background: hsl(var(--v6-rose)); }
+.theme-v6 .v6-guided-steps .v6-method-label { text-transform: none; font-size: 16px; font-weight: 600; color: hsl(var(--v6-session-ink)); }
+.theme-v6 .v6-guided-steps .v6-method-card p { font-size: 13px; font-weight: 400; line-height: 1.4; margin-top: 5px; color: hsl(var(--v6-session-ink)); }
+.theme-v6 .v6-guided-steps .v6-method-card > svg { display: block; width: 24px; height: 24px; color: hsl(var(--v6-session-ink)); }
+.v6-motion-encontros .v6-motion-bottom { justify-content: flex-end; }
+.v6-motion-encontros .v6-perspective { position: absolute; top: 50%; transform: translateY(-50%); width: 100%; }
+@media (max-width: 1100px) {
+  .theme-v6 .v6-motion-encontros { padding: 28px 24px 48px; }
+  .v6-guided-intro > strong { font-size: 30px; }
+  .theme-v6 .v6-guided-steps { top: 78px; gap: 16px; }
+  .theme-v6 .v6-guided-steps .v6-method-card { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+  .theme-v6 .v6-guided-steps .v6-method-number { width: 32px; height: 32px; }
+  .theme-v6 .v6-guided-steps .v6-method-card > svg { display: none; }
+}
+@media (max-width: 767px) {
+  .theme-v6 .v6-motion-encontros { padding: 26px 24px 44px; }
+  .v6-guided-intro[data-docked="true"] > strong { font-size: 22px; }
+  .v6-guided-intro > p { font-size: 13px; }
+  .theme-v6 .v6-guided-steps .v6-method-label { font-size: 15px; }
+  .theme-v6 .v6-guided-steps .v6-method-card p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v6-guided-intro, .v6-guided-intro > strong, .v6-guided-intro > p { transition: none; }
+}

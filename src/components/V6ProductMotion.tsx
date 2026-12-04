@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCheck, Pause, Play, RotateCcw, Compass, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, Bookmark, BookOpen, X } from 'lucide-react';
+import { CheckCheck, Pause, Play, RotateCcw, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, Bookmark, BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
@@ -104,7 +104,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
-  const step = reduced ? (scene === 'naturalidade' ? 6 : 3) : phase;
+  const step = reduced ? (scene === 'naturalidade' ? 6 : scene === 'encontros' ? 5 : 3) : phase;
   const readOpen = reading === true;
   useEffect(() => {
     const element = composition.current;
@@ -128,11 +128,11 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
     <div ref={composition} className="v6-motion-composition" tabIndex={scene === 'naturalidade' ? 0 : undefined}>
       {scene === 'encontros' && <>
-        <Piece visible className="v6-guided-heading"><span className="v6-guided-kicker"><Compass aria-hidden="true" />Estrutura Olá Aura</span><strong>Encontro Guiado com a AURA</strong><p><b>45 minutos</b> com método.</p></Piece>
-        <div className="v6-method" aria-label="Fases do encontro guiado" hidden={showSummary}>
-          <Piece visible className="v6-method-card v6-method-welcome"><span className="v6-method-number">01</span><div><span className="v6-method-label">Início e acolhimento</span><p>O que merece sua atenção hoje?</p></div><HeartHandshake aria-hidden="true" /></Piece>
-          <Piece visible={step >= 1} className="v6-method-card v6-method-depth"><span className="v6-method-number">02</span><div><span className="v6-method-label">Investigação e aprofundamento</span><p>Conectar o que se repete. Entender o que importa.</p></div><ScanSearch aria-hidden="true" /></Piece>
-          <Piece visible={step >= 2} className="v6-method-card v6-method-direction"><span className="v6-method-number">03</span><div><span className="v6-method-label">Direção e fechamento</span><p>Um novo olhar. Caminhos para seguir.</p></div><Route aria-hidden="true" /></Piece>
+        <div className="v6-guided-intro" data-docked={step >= 2} hidden={showSummary}><strong>Encontro Guiado</strong><p data-visible={step >= 1} aria-hidden={step < 1}>45 minutos · método Olá Aura</p></div>
+        <div className="v6-method v6-guided-steps" aria-label="Fases do encontro guiado" hidden={showSummary}>
+          <Piece visible={step >= 3} className="v6-method-card v6-method-welcome"><span className="v6-method-number">01</span><div><span className="v6-method-label">Início e acolhimento</span><p>O que merece sua atenção hoje?</p></div><HeartHandshake aria-hidden="true" /></Piece>
+          <Piece visible={step >= 4} className="v6-method-card v6-method-depth"><span className="v6-method-number">02</span><div><span className="v6-method-label">Investigação e aprofundamento</span><p>Conectar o que se repete. Entender o que importa.</p></div><ScanSearch aria-hidden="true" /></Piece>
+          <Piece visible={step >= 5} className="v6-method-card v6-method-direction"><span className="v6-method-number">03</span><div><span className="v6-method-label">Direção e fechamento</span><p>Um novo olhar. Caminhos para seguir.</p></div><Route aria-hidden="true" /></Piece>
         </div>
         {showSummary && <Piece visible className="v6-perspective"><span><Bookmark aria-hidden="true" />Síntese do encontro</span><div><p><span>O ponto de partida</span>Preciso dizer sim para não decepcionar.</p><ArrowRight aria-hidden="true" /><p><span>Uma perspectiva possível</span>Posso cuidar da relação sem abandonar minhas escolhas.</p></div><small>Seu resumo no Percurso. Continuidade no próximo encontro.</small></Piece>}
       </>}
@@ -173,8 +173,8 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
       </>}
     </div>
-    <div className="v6-motion-bottom"><span>{scene === 'naturalidade' ? 'Conversa ilustrativa. Situação adaptada para preservar a privacidade.' : 'Demonstração ilustrativa'}</span><div className="v6-motion-controls">
-      {scene === 'encontros' && <Button variant="ghost" size="icon" aria-label={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} title={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} aria-expanded={showSummary} onClick={() => { setShowSummary(!showSummary); setPaused(true); }}>{showSummary ? <Route aria-hidden="true" /> : <Bookmark aria-hidden="true" />}</Button>}
+    <div className="v6-motion-bottom">{scene !== 'encontros' && <span>{scene === 'naturalidade' ? 'Conversa ilustrativa. Situação adaptada para preservar a privacidade.' : 'Demonstração ilustrativa'}</span>}<div className="v6-motion-controls">
+      {scene === 'encontros' && <Button variant="ghost" size="icon" disabled={step < 5} aria-label={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} title={showSummary ? 'Rever as três fases' : 'Ver uma síntese do encontro'} aria-expanded={showSummary} onClick={() => { setShowSummary(!showSummary); setPaused(true); }}>{showSummary ? <Route aria-hidden="true" /> : <Bookmark aria-hidden="true" />}</Button>}
       {scene !== 'oracoes' && <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>}
       <Button variant="ghost" size="icon" aria-label={scene === 'oracoes' ? 'Reiniciar prévia da oração' : `Reiniciar demonstração: ${label}`} title={scene === 'oracoes' ? 'Reiniciar prévia da oração' : 'Reiniciar demonstração'} onClick={restart}><RotateCcw /></Button>
     </div></div>
