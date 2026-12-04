@@ -92,7 +92,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     try { await element.play(); } catch { setAudioError(true); }
   };
   useEffect(() => {
-    if (!running || scene === 'oracoes') return;
+    if (!running) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -103,14 +103,14 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
-  const step = reduced ? (scene === 'naturalidade' || scene === 'encontros' ? 5 : scene === 'praticidade' ? 4 : 3) : phase;
+  const step = reduced ? (scene === 'praticidade' ? 4 : 5) : phase;
   const readOpen = reading === true;
   const restart = () => {
     audio.current?.pause();
     if (audio.current) audio.current.currentTime = 0;
     elapsed.current = 0;
     setPrayerTime(0);
-    setPhase(0); setReading(null); setScheduled(false); setPaused(scene === 'oracoes');
+    setPhase(0); setReading(null); setScheduled(false); setPaused(false);
   };
   // Ao voltar a uma demonstração depois de sair totalmente da tela, ela começa do início.
   useEffect(() => {
@@ -162,22 +162,31 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         </div>
       </>}
       {scene === 'oracoes' && <>
-        <Piece visible className="v6-motion-prayer-cover"><img src={nightArtwork.url} alt="Pintura texturizada de uma paisagem noturna serena" loading="lazy" /></Piece>
-        <Piece visible className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar a Deus o que ficou sem resolver hoje</p></Piece>
-        <div className="v6-motion-lyrics"><p>{prayerCue?.text}</p></div>
-        <Piece visible className="v6-motion-prayer-audio">
+        <div className="v6-guided-intro v6-prayer-intro" data-docked={step >= 2}><strong>Pausa e Oração</strong><p data-visible={step >= 1} aria-hidden={step < 1}>Para desacelerar a mente · Toda noite e manhã</p></div>
+        <div className="v6-prayer-experience">
+        <Piece visible={step >= 3} className="v6-motion-prayer-cover"><img src={nightArtwork.url} alt="Pintura texturizada de uma paisagem noturna serena" loading="lazy" /></Piece>
+        <Piece visible={step >= 3} className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar o que ficou sem resolver hoje</p></Piece>
+        <Piece visible={step >= 4} className="v6-motion-lyrics"><p>{prayerCue?.text}</p></Piece>
+        <Piece visible={step >= 5} className="v6-motion-prayer-audio">
+          <div className="v6-voice-capsule" data-playing={playing}>
           <audio ref={audio} src={nightAudio.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={event => {
             const element = event.currentTarget;
             setPrayerTime(Math.min(element.currentTime, prayerPreviewEnd));
             if (element.currentTime >= prayerPreviewEnd) element.pause();
           }} />
-          <Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
-          <Wave active={playing && !reduced} /><span>Voz da AURA<br />Prévia · 0:18</span>
+          <div className="v6-voice-capsule-main">
+            <div className="v6-voice-portrait"><img src={portrait.url} alt="Aura" /><span><Mic aria-hidden="true" /></span></div>
+            <div className="v6-voice-identity"><strong>Voz da Aura</strong><Wave active={playing && !reduced} /></div>
+            <Button variant="ghost" size="icon" className="v6-voice-capsule-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+          </div>
+          <div className="v6-voice-capsule-meta"><span>Prévia · 0:18</span></div>
+          {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
+          </div>
         </Piece>
-        {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
+        </div>
       </>}
     </div>
-    <div className="v6-motion-bottom">{scene === 'oracoes' && <span>Demonstração ilustrativa</span>}<div className="v6-motion-controls">
+    <div className="v6-motion-bottom"><div className="v6-motion-controls">
       {scene !== 'oracoes' && <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>}
       <Button variant="ghost" size="icon" aria-label={scene === 'oracoes' ? 'Reiniciar prévia da oração' : `Reiniciar demonstração: ${label}`} title={scene === 'oracoes' ? 'Reiniciar prévia da oração' : 'Reiniciar demonstração'} onClick={restart}><RotateCcw /></Button>
     </div></div>

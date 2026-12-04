@@ -6,6 +6,6 @@ export function v6DemoPhase(scene: string, elapsedMs: number): number {
       ? [350, 950, 1550, 2150, 2750]
       : scene === 'praticidade'
         ? [350, 950, 1550, 2200]
-      : [800, 1600, 2800];
+      : [350, 950, 1550, 2200, 2800];
   return thresholds.filter(threshold => elapsedMs >= threshold).length;
 }

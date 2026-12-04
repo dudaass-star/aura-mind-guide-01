@@ -403,6 +403,7 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [ ] Compilar primeiro AAB assinado e verificar recebimento/toque no Android real: dependem da assinatura configurada no GitHub e ambiente Android; não comprovados no navegador.
 
 ## Prévia da oração na V6
+- [x] Harmonizar oração com abertura progressiva, capa centralizada, verso sincronizado e cápsula da voz; seis telas conferidas, áudio real até o fim, reinício e pausa ao sair funcionando; quatro testes passaram, sem publicação.
 - [x] Ativar áudio original por toque, com pausa, reinício e frases sincronizadas; prévia até o fim da quinta frase, sem reprodução automática, pausando ao sair da tela. Verificado em 320, 393 e 1440px; V5 preservada e sem publicação.
 
 ## Densidade da abertura V6

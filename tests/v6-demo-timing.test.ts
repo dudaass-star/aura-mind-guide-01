@@ -12,9 +12,14 @@ test('escuta abre com título, revela subtítulo, ancora e apresenta mensagem, r
   expect(v6DemoPhase('naturalidade', 18000)).toBe(5);
 });
 
-test('as demais demonstrações completam as entradas em menos de três segundos sem reinício automático', () => {
-  expect(v6DemoPhase('oracoes', 1600)).toBe(2);
-  expect(v6DemoPhase('oracoes', 18000)).toBe(3);
+test('oração revela subtítulo, ancora, apresenta capa, verso e voz em até três segundos', () => {
+  expect(v6DemoPhase('oracoes', 349)).toBe(0);
+  expect(v6DemoPhase('oracoes', 350)).toBe(1);
+  expect(v6DemoPhase('oracoes', 950)).toBe(2);
+  expect(v6DemoPhase('oracoes', 1550)).toBe(3);
+  expect(v6DemoPhase('oracoes', 2200)).toBe(4);
+  expect(v6DemoPhase('oracoes', 2800)).toBe(5);
+  expect(v6DemoPhase('oracoes', 18000)).toBe(5);
 });
 
 test('agendamento apresenta subtítulo, ancora o título e revela horário e ação em até três segundos', () => {
