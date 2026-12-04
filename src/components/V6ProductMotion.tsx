@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCheck, Pause, Play, RotateCcw, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
@@ -72,6 +73,13 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   const running = inView && pageVisible && !paused && !reduced;
   const prayerPreviewEnd = nightCues[4]?.end ?? 17.66;
   const prayerCue = nightCues.slice(0, 5).reverse().find(cue => cue.start <= prayerTime) ?? nightCues[0];
+  const seekPrayer = (value: number) => {
+    const element = audio.current;
+    if (!element) return;
+    const next = Math.max(0, Math.min(value, prayerPreviewEnd));
+    element.currentTime = next;
+    setPrayerTime(next);
+  };
   useEffect(() => {
     if (!inView || !pageVisible) audio.current?.pause();
   }, [inView, pageVisible]);
@@ -168,18 +176,18 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         <Piece visible={step >= 3} className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar o que ficou sem resolver hoje</p></Piece>
         <Piece visible={step >= 4} className="v6-motion-lyrics"><p>{prayerCue?.text}</p></Piece>
         <Piece visible={step >= 5} className="v6-motion-prayer-audio">
-          <div className="v6-voice-capsule" data-playing={playing}>
+          <div className="v6-prayer-player" data-playing={playing}>
           <audio ref={audio} src={nightAudio.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={event => {
             const element = event.currentTarget;
             setPrayerTime(Math.min(element.currentTime, prayerPreviewEnd));
             if (element.currentTime >= prayerPreviewEnd) element.pause();
           }} />
-          <div className="v6-voice-capsule-main">
-            <div className="v6-voice-portrait"><img src={portrait.url} alt="Aura" /><span><Mic aria-hidden="true" /></span></div>
-            <div className="v6-voice-identity"><strong>Voz da Aura</strong><Wave active={playing && !reduced} /></div>
-            <Button variant="ghost" size="icon" className="v6-voice-capsule-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+          <div className="v6-prayer-progress">
+            <span>0:{String(Math.floor(prayerTime)).padStart(2, '0')}</span>
+            <Slider value={[prayerTime]} min={0} max={prayerPreviewEnd} step={0.1} onValueChange={([value]) => seekPrayer(value)} aria-label="Progresso da prévia da oração" />
+            <span>0:18</span>
           </div>
-          <div className="v6-voice-capsule-meta"><span>Prévia · 0:18</span></div>
+          <Button variant="default" size="icon" className="v6-prayer-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Button>
           {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
           </div>
         </Piece>

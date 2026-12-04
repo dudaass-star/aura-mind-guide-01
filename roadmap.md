@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Integrar player da oração ao palco, sem cápsula de conversa, e ampliar a faixa da letra; quatro tamanhos conferidos, áudio, pausa e avanço reais funcionando, verso mais longo inteiro e quatro testes passaram; sem publicar.
 - [x] Harmonizar agendamento com abertura editorial, horário e reserva demonstrativa em um toque, confirmação em balão e respiro sem rolagem; seis tamanhos, reinício e movimento reduzido conferidos, quatro testes passaram e build OK. App e V5 preservados, sem publicar.
 - [x] Harmonizar Escuta Real com abertura central, título ancorado, duas mensagens e voz sem rolagem ou legenda; seis tamanhos conferidos sem sobreposição, leitura independente do áudio, reprodução e reinício reais verificados, três testes passaram; V5 preservada, sem publicar.
 - [x] Trocar a cena da transformação por uma foto mais despojada e quente: mulher deitada no sofá, pés levantados, rindo com o celular na luz dourada do fim de tarde; conferida em 1440×900, 1366×577 e 393×852, rosto e celular livres das pílulas no celular com enquadramento e tamanhos ajustados, V5 preservada, sem publicar.
