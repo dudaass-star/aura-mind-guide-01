@@ -29,6 +29,14 @@
 .theme-v6 h2 { font-size: 58px; line-height: 1.05; }
 .v6-wrap { width: min(1126px, calc(100% - 64px)); margin-inline: auto; }
 .v6-header { border: 0; }
+.v6-header-menu-open { z-index: 50; }
+.v6-menu-backdrop { position: fixed; inset: 0; z-index: 40; background: hsl(var(--foreground) / .18); }
+.v6-mobile-menu { z-index: 60; width: 236px; max-width: calc(100vw - 36px); padding: 8px; border-radius: 16px; background: hsl(var(--popover)); border-color: hsl(var(--border)); box-shadow: var(--v6-method-shadow); max-height: calc(100dvh - 80px); overflow-y: auto; }
+.v6-mobile-menu nav { display: flex; flex-direction: column; }
+.v6-mobile-menu nav a { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 10px 16px; border-radius: 8px; font-size: 15px; }
+.v6-mobile-menu nav a:hover, .v6-mobile-menu nav a:focus-visible { background: hsl(var(--v6-bubble)); color: hsl(var(--v6-sage)); outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.v6-mobile-menu nav svg { width: 16px; height: 16px; color: hsl(var(--v6-sage)); }
+.v6-mobile-menu-divider { height: 1px; margin: 6px 16px; background: hsl(var(--border)); }
 .v6-header > .v6-wrap { width: calc(100% - 96px); height: 126px; transition: height .35s ease; }
 .v6-logo { width: 174px; height: auto; transition: width .35s ease; }
 .v6-header-compact > .v6-wrap { height: 70px; }

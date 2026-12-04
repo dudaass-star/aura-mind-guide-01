@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ArrowRight, Check, Menu, X, ShieldCheck, Compass, Moon, AudioLines, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { checkoutHref, trackLandingCta, useLandingEngagement, type CtaSource } from '@/lib/landing-analytics';
 import { PLAN_LABELS, PLAN_MONTHLY_EQUIVALENT, annualPlanSavings, fmtBRL, type PlanId } from '@/lib/plan-pricing';
@@ -22,6 +23,7 @@ import '@/styles/v6-theme.css';
 const V = 'v6' as const;
 const entry = offerForCheckout(INITIAL_OFFER.plan, INITIAL_OFFER.billing);
 const links = [{ href: '#recursos', label: 'Conheça a Aura' }, { href: '#planos', label: 'Planos' }];
+const mobileLinks = [{ href: '#recursos', label: 'Como funciona' }, { href: '#historias', label: 'Depoimentos' }, { href: '#planos', label: 'Planos' }, { href: '#duvidas', label: 'Dúvidas' }];
 
 function Cta({ source, label = `Começar por R$ ${entry.today}`, className = '' }: { source: CtaSource; label?: string; className?: string }) {
   return <Button asChild size="lg" className={`v6-cta ${className}`}><Link to={checkoutHref(source, V)} onClick={() => trackLandingCta(source, label, V)}>{label}<ArrowRight /></Link></Button>;
@@ -35,18 +37,34 @@ function Header() {
     update(); window.addEventListener('scroll', update, { passive: true });
     return () => window.removeEventListener('scroll', update);
   }, []);
-  return <header className={`sticky top-0 z-40 bg-background v6-header ${compact ? 'v6-header-compact' : ''}`}>
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+  return <>
+    {open && <div className="v6-menu-backdrop md:hidden" aria-hidden="true" />}
+    <header className={`sticky top-0 z-40 bg-background v6-header ${open ? 'v6-header-menu-open' : ''} ${compact ? 'v6-header-compact' : ''}`}>
     <div className="v6-wrap flex items-center justify-between gap-3">
       <a href="#inicio" aria-label="Olá Aura — início"><img src={logo} alt="Olá Aura" className="v6-logo" /></a>
       <nav aria-label="Principal" className="hidden md:flex items-center gap-8 text-sm">{links.map(l => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>
       <div className="v6-header-actions flex items-center gap-3">
         <Link to="/meu-espaco" className="hidden md:block text-sm">Entrar</Link>
         <Cta source="header" label="Começar" />
-        <Button variant="ghost" size="icon" className="v6-menu-toggle md:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="v6-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild><Button variant="ghost" size="icon" className="v6-menu-toggle md:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'}>{open ? <X /> : <Menu />}</Button></PopoverTrigger>
+          <PopoverContent align="end" side="bottom" sideOffset={10} collisionPadding={18} className="theme-v6 v6-mobile-menu md:hidden" aria-label="Navegação">
+            <nav id="v6-menu" aria-label="Menu móvel">
+              {mobileLinks.map(l => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}
+              <div className="v6-mobile-menu-divider" />
+              <Link to="/meu-espaco" onClick={() => setOpen(false)}>Entrar<ArrowRight aria-hidden="true" /></Link>
+            </nav>
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
-    {open && <nav id="v6-menu" aria-label="Menu móvel" className="v6-wrap pb-5 flex flex-col gap-4 md:hidden">{links.map(l => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}<Link to="/meu-espaco" onClick={() => setOpen(false)}>Entrar</Link></nav>}
-  </header>;
+  </header></>;
 }
 
 function LifeChanges() {
