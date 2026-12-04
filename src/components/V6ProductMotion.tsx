@@ -171,7 +171,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
               </div>
             </div>
             <div className="v6-voice-capsule-meta">
-              <span>{`0:${String(Math.floor(voiceTime > 0 ? voiceTime : voiceDuration)).padStart(2, '0')}`}</span>
+              <span>{`0:${String(voiceTime > 0 ? Math.floor(voiceTime) : Math.round(voiceDuration)).padStart(2, '0')}`}</span>
               <Button variant="ghost" size="sm" aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button>
             </div>
             {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
