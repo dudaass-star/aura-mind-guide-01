@@ -103,7 +103,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     return () => window.clearInterval(timer);
   }, [running, scene]);
 
-  const step = reduced ? (scene === 'naturalidade' || scene === 'encontros' ? 5 : 3) : phase;
+  const step = reduced ? (scene === 'naturalidade' || scene === 'encontros' ? 5 : scene === 'praticidade' ? 4 : 3) : phase;
   const readOpen = reading === true;
   const restart = () => {
     audio.current?.pause();
@@ -154,10 +154,12 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         </div>
       </>}
       {scene === 'praticidade' && <>
-        <Piece visible className="v6-autonomy-intro"><CalendarDays /><span>Quando fica bom para você?</span></Piece>
-        <Piece visible={step >= 1} className="v6-schedule-demo"><strong>Você escolhe o horário.</strong><div className="v6-demo-slot"><span>Domingo</span><strong>19:00</strong></div><Button variant="default" onClick={() => { setScheduled(!scheduled); setPaused(true); }}>{scheduled ? <><Check />Horário escolhido</> : <>Escolher este horário<ArrowRight /></>}</Button><small>Exemplo ilustrativo · não cria agendamento</small></Piece>
-        <Piece visible={step >= 2} className="v6-autonomy-line"><Check /><div><strong>Conversa disponível, 24h.</strong><span>Quando você quiser conversar.</span></div></Piece>
-        <Piece visible={step >= 3} className="v6-autonomy-line"><Check /><div><strong>A assinatura fica nas suas mãos.</strong><span>Gerencie ou cancele pelo aplicativo.</span></div></Piece>
+        <div className="v6-guided-intro v6-scheduling-intro" data-docked={step >= 2}><strong>No seu tempo</strong><p data-visible={step >= 1} aria-hidden={step < 1}>Sua rotina · Suas escolhas</p></div>
+        <div className="v6-scheduling-moment" data-reserved={scheduled}>
+          <Piece visible={step >= 3} className="v6-scheduling-slot"><CalendarDays aria-hidden="true" /><span>Domingo <span>·</span> <strong>20:30</strong></span></Piece>
+          <Piece visible={step >= 4} className="v6-scheduling-action"><Button variant="default" className="v6-scheduling-reserve" disabled={scheduled || step < 4} onClick={() => { setScheduled(true); setPaused(true); }}>{scheduled ? <>Reservado para você<Check aria-hidden="true" /></> : <>Reservar este momento<ArrowRight aria-hidden="true" /></>}</Button></Piece>
+          <div className="v6-scheduling-reply" aria-live="polite">{scheduled && <Bubble time="20:30">Combinado. No domingo eu te espero aqui, sem pressa.</Bubble>}</div>
+        </div>
       </>}
       {scene === 'oracoes' && <>
         <Piece visible className="v6-motion-prayer-cover"><img src={nightArtwork.url} alt="Pintura texturizada de uma paisagem noturna serena" loading="lazy" /></Piece>
@@ -175,7 +177,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
       </>}
     </div>
-    <div className="v6-motion-bottom">{scene !== 'encontros' && scene !== 'naturalidade' && <span>Demonstração ilustrativa</span>}<div className="v6-motion-controls">
+    <div className="v6-motion-bottom">{scene === 'oracoes' && <span>Demonstração ilustrativa</span>}<div className="v6-motion-controls">
       {scene !== 'oracoes' && <Button variant="ghost" size="icon" disabled={reduced} aria-label={`${paused ? 'Continuar' : 'Pausar'} demonstração: ${label}`} title={reduced ? 'Movimento reduzido ativado' : paused ? 'Continuar demonstração' : 'Pausar demonstração'} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play /> : <Pause />}</Button>}
       <Button variant="ghost" size="icon" aria-label={scene === 'oracoes' ? 'Reiniciar prévia da oração' : `Reiniciar demonstração: ${label}`} title={scene === 'oracoes' ? 'Reiniciar prévia da oração' : 'Reiniciar demonstração'} onClick={restart}><RotateCcw /></Button>
     </div></div>

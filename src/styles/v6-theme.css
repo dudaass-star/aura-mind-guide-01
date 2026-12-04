@@ -593,6 +593,40 @@
   .v6-guided-intro, .v6-guided-intro > strong, .v6-guided-intro > p { transition: none; }
 }
 
+/* Agendamento: um momento escolhido, sem formulário ou moldura na conversa. */
+.theme-v6 .v6-motion-praticidade { padding: 32px 32px 48px; }
+.theme-v6 .v6-motion-praticidade .v6-motion-composition {
+  position: relative; width: min(100%, 380px); height: 100%; margin-inline: auto;
+  display: block; overflow: visible;
+}
+.v6-scheduling-intro { color: hsl(var(--foreground)); }
+.v6-scheduling-moment { position: absolute; top: 82px; bottom: 0; inset-inline: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
+.v6-scheduling-slot { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; padding: 12px 24px; border-radius: 999px; background: hsl(var(--card)); color: hsl(var(--v6-session-ink)); box-shadow: var(--v6-motion-shadow); font-size: 20px; }
+.v6-scheduling-slot > svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.v6-scheduling-slot > span { white-space: nowrap; }
+.v6-scheduling-slot span > span { margin-inline: 4px; color: hsl(var(--muted-foreground)); }
+.v6-scheduling-slot strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.v6-scheduling-action { width: 100%; display: flex; justify-content: center; }
+.theme-v6 .v6-scheduling-reserve { min-height: 44px; height: 44px; border-radius: 999px; padding-inline: 22px; gap: 12px; font-size: 14px; background: hsl(var(--v6-chat-user)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+.theme-v6 .v6-scheduling-reserve:hover { background: hsl(var(--v6-sage)); }
+.theme-v6 .v6-scheduling-reserve:disabled { opacity: 1; }
+.v6-scheduling-reply { width: 100%; min-height: 76px; }
+.v6-scheduling-reply .v6-motion-bubble { width: 100%; font-size: 15px; line-height: 1.4; padding: 12px 16px 8px; animation: v6-scheduling-arrive .3s ease both; }
+.v6-motion-praticidade .v6-motion-bottom { justify-content: flex-end; }
+@keyframes v6-scheduling-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1100px) {
+  .theme-v6 .v6-motion-praticidade { padding: 28px 24px 44px; }
+  .v6-scheduling-moment { top: 74px; gap: 12px; }
+}
+@media (max-width: 767px) {
+  .theme-v6 .v6-motion-praticidade { padding: 24px 22px 40px; }
+  .v6-scheduling-moment { top: 68px; gap: 10px; }
+  .v6-scheduling-slot { min-height: 48px; padding: 10px 20px; font-size: 18px; }
+  .v6-scheduling-reply { min-height: 70px; }
+  .v6-scheduling-reply .v6-motion-bubble { font-size: 14px; padding: 10px 14px 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .v6-scheduling-reply .v6-motion-bubble { animation: none; } }
+
 /* Escuta Real: mesma abertura editorial, com conversa e voz sem rolagem interna. */
 .theme-v6 .v6-motion-naturalidade { padding: 28px 32px 48px; }
 .theme-v6 .v6-motion-naturalidade .v6-motion-composition {

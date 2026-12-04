@@ -13,8 +13,19 @@ test('escuta abre com título, revela subtítulo, ancora e apresenta mensagem, r
 });
 
 test('as demais demonstrações completam as entradas em menos de três segundos sem reinício automático', () => {
-  expect(v6DemoPhase('praticidade', 1600)).toBe(2);
-  expect(v6DemoPhase('praticidade', 18000)).toBe(3);
+  expect(v6DemoPhase('oracoes', 1600)).toBe(2);
+  expect(v6DemoPhase('oracoes', 18000)).toBe(3);
+});
+
+test('agendamento apresenta subtítulo, ancora o título e revela horário e ação em até três segundos', () => {
+  expect(v6DemoPhase('praticidade', 349)).toBe(0);
+  expect(v6DemoPhase('praticidade', 350)).toBe(1);
+  expect(v6DemoPhase('praticidade', 949)).toBe(1);
+  expect(v6DemoPhase('praticidade', 950)).toBe(2);
+  expect(v6DemoPhase('praticidade', 1550)).toBe(3);
+  expect(v6DemoPhase('praticidade', 2199)).toBe(3);
+  expect(v6DemoPhase('praticidade', 2200)).toBe(4);
+  expect(v6DemoPhase('praticidade', 18000)).toBe(4);
 });
 
 test('encontro abre com título, acrescenta duração, sobe e só depois revela as três etapas', () => {
