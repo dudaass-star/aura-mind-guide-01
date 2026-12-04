@@ -12,7 +12,7 @@ import { trackMetaViewContent } from '@/lib/meta-pixel';
 import V6ProductMotion from '@/components/V6ProductMotion';
 import V6OpeningConversation from '@/components/V6OpeningConversation';
 import logo from '@/assets/logo-ola-aura-horizontal.png';
-import lifeSpace from '@/assets/v6-life-space-vibrant.webp.asset.json';
+import lifeSpace from '@/assets/v6-life-space-warm.webp.asset.json';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
@@ -57,7 +57,7 @@ function LifeChanges() {
         <p className="v6-lede">O que você entende na conversa pode mudar a forma como vive fora dela.</p>
       </div>
       <figure className="v6-life-scene">
-        <img src={lifeSpace.url} alt="Mulher relaxada em um sofá verde sálvia, entre almofadas lavanda e plantas iluminadas pelo sol, com o celular deixado de lado." loading="lazy" width="1792" height="1008" />
+        <img src={lifeSpace.url} alt="Mulher deitada de bruços no sofá verde sálvia, pés levantados, rindo à vontade com o celular nas mãos, na luz dourada do fim de tarde." loading="lazy" width="1792" height="1008" />
         <ul className="v6-life-moments" aria-label="Possibilidades para a sua vida">
           <li className="v6-life-limit"><ShieldCheck aria-hidden="true" /><span>Dizer não.<small>Sem se deixar de lado.</small></span></li>
           <li className="v6-life-choice"><Compass aria-hidden="true" /><span>Enxergar uma saída.<small>Onde só parecia haver dúvida.</small></span></li>

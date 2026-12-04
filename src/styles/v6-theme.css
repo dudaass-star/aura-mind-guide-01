@@ -173,14 +173,14 @@
   .v6-transformation { margin-top: 0; }
   .v6-transformation-heading .v6-lede { margin-top: 22px; }
   .v6-life-scene { height: var(--v6-stage-height); margin-top: 32px; border-radius: 36px; }
-  .v6-life-scene > img { object-position: 50% center; }
-  .v6-life-moments li { padding: 12px 14px; border-radius: 20px; gap: 0; max-width: 156px; }
+  .v6-life-scene > img { object-position: 38% center; }
+  .v6-life-moments li { padding: 10px 12px; border-radius: 20px; gap: 0; max-width: 150px; }
   .v6-life-moments svg { display: none; }
-  .v6-life-moments span { font-size: 15px; }
-  .v6-life-moments small { font-size: 11px; margin-top: 4px; }
+  .v6-life-moments span { font-size: 14px; }
+  .v6-life-moments small { font-size: 10px; margin-top: 3px; }
   .v6-life-limit { left: 12px; top: 16px; }
   .v6-life-limit { max-width: calc(50% - 26px); }
-  .v6-life-choice { right: 12px; top: auto; bottom: 98px; }
+  .v6-life-choice { right: 12px; top: auto; bottom: 12px; }
   .v6-life-self { left: 16px; bottom: 16px; }
   .v6-life-caption { max-width: 290px; margin: 16px auto 0; font-size: 10px; }
   .v6-transformation + .v6-benefits { padding-top: 24px; }
