@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Harmonizar Escuta Real com abertura central, título ancorado, duas mensagens e voz sem rolagem ou legenda; seis tamanhos conferidos sem sobreposição, leitura independente do áudio, reprodução e reinício reais verificados, três testes passaram; V5 preservada, sem publicar.
 - [x] Trocar a cena da transformação por uma foto mais despojada e quente: mulher deitada no sofá, pés levantados, rindo com o celular na luz dourada do fim de tarde; conferida em 1440×900, 1366×577 e 393×852, rosto e celular livres das pílulas no celular com enquadramento e tamanhos ajustados, V5 preservada, sem publicar.
 - [x] Testar transformação como cena humana central com três possibilidades concretas, substituindo a lista; seis tamanhos conferidos, imagem carregada e textos contidos, V5 preservada, sem publicar.
 - [x] Corrigir apresentação dos seis benefícios para composição editorial aberta, sem caixas ou bordas, com símbolos sólidos e espaçamento amplo; conferidos 320/393/536/1366/1440px, sem transbordamento, build OK; textos, V5 e demonstrações preservados, sem publicar.

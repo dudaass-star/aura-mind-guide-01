@@ -1,11 +1,15 @@
 import { test, expect } from 'bun:test';
 import { v6DemoPhase } from '../src/lib/v6-demo-timing';
 
-test('conversa revela a primeira resposta em menos de um segundo e termina em três segundos', () => {
-  expect(v6DemoPhase('naturalidade', 799)).toBe(1);
-  expect(v6DemoPhase('naturalidade', 800)).toBe(2);
-  expect(v6DemoPhase('naturalidade', 2999)).toBe(5);
-  expect(v6DemoPhase('naturalidade', 3000)).toBe(6);
+test('escuta abre com título, revela subtítulo, ancora e apresenta mensagem, resposta e voz em até três segundos', () => {
+  expect(v6DemoPhase('naturalidade', 349)).toBe(0);
+  expect(v6DemoPhase('naturalidade', 350)).toBe(1);
+  expect(v6DemoPhase('naturalidade', 950)).toBe(2);
+  expect(v6DemoPhase('naturalidade', 1550)).toBe(3);
+  expect(v6DemoPhase('naturalidade', 2200)).toBe(4);
+  expect(v6DemoPhase('naturalidade', 2799)).toBe(4);
+  expect(v6DemoPhase('naturalidade', 2800)).toBe(5);
+  expect(v6DemoPhase('naturalidade', 18000)).toBe(5);
 });
 
 test('as demais demonstrações completam as entradas em menos de três segundos sem reinício automático', () => {
