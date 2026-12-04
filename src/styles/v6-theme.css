@@ -194,9 +194,11 @@
 .theme-v6 main > .v6-stories { background: hsl(var(--secondary)); }
 .theme-v6 .v6-stories { padding-block: 52px; }
 .theme-v6 .v6-stories h2 { font-size: 34px; text-align: center; }
-.v6-stories-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
-.v6-story { grid-column: span 2; min-width: 0; margin: 0; padding: 28px; border-radius: 28px; background: hsl(var(--v6-chat-paper)); display: flex; flex-direction: column; gap: 22px; }
-.v6-story:nth-last-child(-n + 2) { grid-column: span 3; }
+.v6-stories-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
+.v6-story { grid-column: span 4; min-width: 0; margin: 0; padding: 28px; border-radius: 28px; background: hsl(var(--v6-chat-paper)); display: flex; flex-direction: column; gap: 22px; }
+.v6-story:nth-last-child(2) { grid-column: 3 / span 4; }
+.v6-story:last-child { grid-column: 7 / span 4; }
+.v6-stories-grid:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 6px; }
 .v6-story h3 { font-size: 21px; line-height: 1.25; color: hsl(var(--v6-session-ink)); text-wrap: pretty; }
 .v6-story blockquote { margin: 0; display: grid; gap: 16px; }
 .v6-story p { font-size: 15px; line-height: 1.6; color: hsl(var(--foreground)); text-wrap: pretty; }
@@ -210,9 +212,10 @@
 @media (max-width: 767px) {
   .theme-v6 .v6-stories { padding-block: 36px; }
   .theme-v6 .v6-stories h2 { font-size: 28px; }
-  .v6-stories-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 24px; }
+  .v6-stories-grid { display: flex; gap: 12px; margin-top: 24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .v6-stories-grid::-webkit-scrollbar { display: none; }
   .v6-story, .v6-story:nth-last-child(-n + 2) { grid-column: auto; }
-  .v6-story { padding: 24px; border-radius: 24px; gap: 18px; }
+  .v6-story { flex: 0 0 86%; scroll-snap-align: start; padding: 24px; border-radius: 24px; gap: 18px; }
   .v6-story blockquote { gap: 12px; }
   .v6-story h3 { font-size: 19px; text-wrap: pretty; }
   .v6-story p { font-size: 15px; }

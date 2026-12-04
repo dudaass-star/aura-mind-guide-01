@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Aplicar deslize horizontal nativo nos cinco depoimentos no celular, com próximo cartão parcialmente visível, e centralizar a segunda linha com larguras iguais no computador; cinco tamanhos, acesso a todas as falas e teclado conferidos, sem transbordamento nem erros, build OK; falas e V5 preservadas, sem publicar.
 - [x] Substituir os depoimentos pelas cinco falas recebidas, preservando textos e assinaturas; composição de três mais dois no computador e cartões empilhados no celular, conferidos em 320/393/820/1366px sem transbordamento, build OK; V5 preservada, sem publicar.
 - [x] Compactar seção entre recursos e planos como chamadas editoriais sem depoimentos inventados; FAQ encurtado sem restringir todos os usos dos dados ao histórico. Conferidos 320/393/455/1366px, sem transbordamento nem erros, abertura da política funcionando e build OK; V5 preservada, sem publicar.
 - [x] Criar três relatos viscerais entre recursos e planos, conforme autorização do usuário, identificando personagens e histórias como fictícios; não apresentar como prova social real nem incluir índices sem comprovação. Conferidos em 320/393/1366px, sem transbordamento.

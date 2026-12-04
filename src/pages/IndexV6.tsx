@@ -90,7 +90,7 @@ function EverydayStories() {
   return <section id="historias" className="v6-section v6-stories" aria-labelledby="v6-stories-title">
     <div className="v6-wrap">
       <h2 id="v6-stories-title">Quem já começou.</h2>
-      <div className="v6-stories-grid">
+      <div className="v6-stories-grid" role="region" aria-label="Depoimentos de quem já começou" tabIndex={0}>
         {stories.map(story => <figure key={story.name} className="v6-story">
           <blockquote>
             <h3>“{story.title}”</h3>
