@@ -81,23 +81,18 @@ function ProductBenefits() {
 
 function EverydayStories() {
   const stories = [
-    { name: 'Camila', title: 'Eu também entrei na minha lista.', quote: 'Eu achava que precisava dar conta de tudo sozinha. Ter esse espaço para falar sem julgamento me fez perceber quantas vezes eu dizia sim e me deixava de lado.' },
-    { name: 'Rodrigo', title: 'Não era mais uma dica óbvia.', quote: 'O que me surpreendeu foi a profundidade dos encontros. Ela conecta o que eu contei antes e me faz olhar para aquilo que eu vinha evitando nas minhas escolhas.' },
-    { name: 'Mariana', title: 'A noite ganhou um momento meu.', quote: 'Eu terminava o dia resolvendo tudo para todo mundo. Ouvir a voz da Aura na oração virou uma pausa em que eu não precisava resolver mais nada.' },
+    { title: 'Parar de se colocar sempre por último.', text: 'Reconhecer quando você engole o que sente para não criar atrito. Um encontro para olhar também para as suas necessidades.' },
+    { title: 'As perguntas que você evita se fazer.', text: 'Ir além da superfície, investigar a raiz e enxergar outras perspectivas. Acolhimento de verdade, sem concordar com tudo.' },
+    { title: 'Um espaço seu, sem medo de julgamento.', text: 'Falar abertamente sobre o que você vive, sem precisar parecer forte o tempo todo. No seu tempo, no seu ritmo.' },
   ];
   return <section id="historias" className="v6-section v6-stories" aria-labelledby="v6-stories-title">
     <div className="v6-wrap">
-      <div className="max-w-3xl mx-auto text-center">
-        <p className="v6-kicker">Um novo olhar, na vida de todos os dias.</p>
-        <h2 id="v6-stories-title">Pequenas viradas.<br />Novas possibilidades.</h2>
-        <p className="mt-5 text-sm text-foreground">Relatos ilustrativos com personagens fictícios, não depoimentos de clientes.</p>
-      </div>
+      <h2 id="v6-stories-title">Um novo olhar para você.</h2>
       <div className="v6-stories-grid">
-        {stories.map(story => <figure key={story.name} className="v6-story">
+        {stories.map(story => <article key={story.title} className="v6-story">
           <h3>{story.title}</h3>
-          <blockquote>“{story.quote}”</blockquote>
-          <figcaption>{story.name}<span>Personagem fictício · relato ilustrativo</span></figcaption>
-        </figure>)}
+          <p>{story.text}</p>
+        </article>)}
       </div>
     </div>
   </section>;
@@ -132,7 +127,7 @@ function Questions() {
     ['A AURA substitui atendimento psicológico?', 'Não. A AURA não realiza diagnóstico nem substitui atendimento psicológico profissional. É uma experiência de acompanhamento emocional, reflexão e direção. Em uma emergência, procure ajuda especializada.'],
     ['Posso cancelar quando quiser?', 'Você pode gerenciar e cancelar a assinatura pelo menu da sua conta no aplicativo. O cancelamento interrompe as próximas renovações; o acesso continua até o fim do período já pago.'],
     ['Posso conversar por áudio?', 'Sim. Você pode enviar mensagens de áudio e receber respostas na voz da AURA. Também pode ler as mensagens de voz sem precisar ouvi-las.'],
-    ['Minhas conversas são privadas?', 'Suas conversas não ficam públicas nem são exibidas a outros clientes. O histórico é armazenado para dar continuidade ao acompanhamento, com acesso restrito. Seus dados são processados pelos serviços necessários ao funcionamento da Olá Aura, conforme nossa política de privacidade. Você pode solicitar acesso, correção ou exclusão dos seus dados pelo e-mail suporte@olaaura.com.br.'],
+    ['Minhas conversas são privadas?', 'Sim. Seus dados são protegidos por criptografia e suas conversas têm acesso restrito. A Aura usa seu histórico para lembrar do que você compartilha e dar continuidade ao acompanhamento. Os demais usos necessários ao serviço e seus direitos previstos na LGPD estão descritos na nossa política de privacidade.'],
   ];
   return <section id="duvidas" className="v6-section"><div className="v6-wrap max-w-3xl"><p className="v6-kicker text-center">Antes de começar.</p><h2 className="text-center mb-10">Vamos tirar suas dúvidas.</h2><Accordion type="single" collapsible>{questions.map(([q, a], i) => <AccordionItem key={q} value={`v6-${i}`} className="border-border"><AccordionTrigger className="text-left text-lg py-6 hover:no-underline">{q}</AccordionTrigger><AccordionContent className="text-base text-muted-foreground leading-relaxed pb-6">{a}{i === questions.length - 1 && <Link to="/privacidade" className="mt-3 block text-foreground underline underline-offset-4">Leia a política de privacidade</Link>}</AccordionContent></AccordionItem>)}</Accordion></div></section>;
 }
