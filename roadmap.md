@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Trocar a cena da transformação por uma foto mais despojada e quente: mulher deitada no sofá, pés levantados, rindo com o celular na luz dourada do fim de tarde; conferida em 1440×900, 1366×577 e 393×852, rosto e celular livres das pílulas no celular com enquadramento e tamanhos ajustados, V5 preservada, sem publicar.
 - [x] Testar transformação como cena humana central com três possibilidades concretas, substituindo a lista; seis tamanhos conferidos, imagem carregada e textos contidos, V5 preservada, sem publicar.
 - [x] Corrigir apresentação dos seis benefícios para composição editorial aberta, sem caixas ou bordas, com símbolos sólidos e espaçamento amplo; conferidos 320/393/536/1366/1440px, sem transbordamento, build OK; textos, V5 e demonstrações preservados, sem publicar.
 - [x] Incluir seis benefícios de transformação após a abertura, com apresentação editorial em duas colunas no computador e uma no celular; cinco tamanhos conferidos (320/393/536/1366/1440px), sem transbordamento nem erros, demonstrações preservadas em 350px móvel e 400–520px desktop. Build OK; V5 preservada, sem publicar.
