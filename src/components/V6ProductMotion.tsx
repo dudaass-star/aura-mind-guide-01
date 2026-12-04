@@ -136,7 +136,21 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
           <Piece visible={step >= 4}><Bubble time="16:25">Você tá cansada de cuidar de tudo, ou de se sentir sozinha no meio de tanta gente?</Bubble></Piece>
         </div>
         <p className="v6-listening-transcript" hidden={!readOpen}>Cuidar de tudo vira um hábito tão silencioso que as pessoas ao redor se acostumam a ver você de pé o tempo todo. Só que ser forte sempre não é virtude, é solidão. Me conta onde começou essa obrigação de dar conta de tudo.</p>
-        <Piece visible={step >= 5} className="v6-listening-voice"><div className="v6-motion-bubble v6-motion-voice"><audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /><div className="v6-motion-audio"><Button variant="ghost" size="icon" className="v6-motion-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} title={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button><Wave active={playing && !reduced} /><img src={portrait.url} alt="" /></div><div className="v6-motion-audio-meta"><span aria-label="Duração: 13 segundos">0:13</span><Button variant="ghost" size="icon" aria-label={readOpen ? 'Ocultar texto' : 'Ler mensagem'} title={readOpen ? 'Ocultar texto' : 'Ler mensagem'} aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}</Button></div>{audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}</div></Piece>
+        <Piece visible={step >= 5} className="v6-listening-voice">
+          <div className="v6-voice-capsule" data-playing={playing}>
+            <audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+            <div className="v6-voice-capsule-main">
+              <div className="v6-voice-portrait"><img src={portrait.url} alt="Aura" /><span><Mic aria-hidden="true" /></span></div>
+              <div className="v6-voice-identity"><strong>Voz da Aura</strong><Wave active={playing && !reduced} /></div>
+              <Button variant="ghost" size="icon" className="v6-voice-capsule-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} title={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+            </div>
+            <div className="v6-voice-capsule-meta">
+              <span aria-label="Duração: 13 segundos">0:13</span>
+              <Button variant="ghost" size="sm" aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button>
+            </div>
+            {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
+          </div>
+        </Piece>
         </div>
       </>}
       {scene === 'praticidade' && <>

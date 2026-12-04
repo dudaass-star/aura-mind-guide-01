@@ -603,9 +603,9 @@
 .v6-listening-intro > p { font-size: 13px; }
 .v6-listening-dialogue {
   position: absolute; top: 78px; bottom: 0; inset-inline: 0;
-  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
 }
-.theme-v6 .v6-listening-dialogue .v6-motion-bubble { width: 92%; font-size: 15px; line-height: 1.35; padding: 12px 14px 8px; }
+.theme-v6 .v6-listening-dialogue .v6-motion-bubble { width: 92%; font-size: 15px; line-height: 1.35; padding: 8px 14px 6px; }
 .theme-v6 .v6-listening-dialogue .v6-motion-mine { width: 94%; }
 .theme-v6 .v6-listening-dialogue .v6-motion-bubble > p { font-size: inherit; line-height: inherit; }
 .theme-v6 .v6-listening-voice .v6-motion-bubble { padding-block: 6px 4px; }
@@ -618,6 +618,25 @@
 .v6-listening-dialogue[data-reading="true"] > .v6-conversation-turn { display: none; }
 .v6-listening-transcript { font-size: 15px; line-height: 1.5; color: hsl(var(--foreground)); }
 .v6-motion-naturalidade .v6-motion-bottom { justify-content: flex-end; }
+.v6-voice-capsule { width: 100%; padding: 10px 16px 6px; border-radius: 24px; background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: var(--v6-method-shadow); }
+.v6-voice-capsule-main { display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
+.v6-voice-portrait { position: relative; width: 46px; height: 46px; }
+.v6-voice-portrait > img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid hsl(var(--accent)); }
+.v6-voice-portrait > span { position: absolute; right: -2px; bottom: -1px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: hsl(var(--card)); color: hsl(var(--v6-sage)); }
+.v6-voice-portrait svg { width: 11px; height: 11px; }
+.v6-voice-identity { min-width: 0; }
+.v6-voice-identity > strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.v6-voice-identity .v6-motion-wave { height: 22px; margin-top: 4px; gap: 2px; color: hsl(var(--v6-sage)); }
+.v6-voice-identity .v6-motion-wave i { width: 3px; opacity: .6; }
+.v6-voice-capsule[data-playing="true"] .v6-motion-wave i { opacity: 1; }
+.theme-v6 .v6-voice-capsule-play { width: 40px; height: 40px; border-radius: 50%; background: hsl(var(--v6-chat-user)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+.theme-v6 .v6-voice-capsule-play:hover { background: hsl(var(--v6-sage)); color: hsl(var(--primary-foreground)); }
+.v6-voice-capsule-play svg { width: 18px; height: 18px; fill: currentColor; }
+.v6-voice-capsule-meta { display: flex; align-items: center; justify-content: space-between; padding-left: 58px; margin-top: 4px; min-height: 20px; color: hsl(var(--muted-foreground)); }
+.v6-voice-capsule-meta > span { font-size: 11px; font-variant-numeric: tabular-nums; }
+.v6-voice-capsule-meta button { height: 20px; min-height: 20px; padding: 0; gap: 5px; font-size: 11px; font-weight: 600; color: hsl(var(--v6-sage)); background: transparent; }
+.v6-voice-capsule-meta button:hover { background: transparent; text-decoration: underline; }
+.v6-voice-capsule-meta button svg { width: 12px; height: 12px; }
 @media (max-width: 1100px) {
   .theme-v6 .v6-motion-naturalidade { padding: 24px 22px 42px; }
   .v6-listening-dialogue { top: 68px; gap: 8px; }
@@ -634,12 +653,21 @@
 }
 @media (max-width: 767px) {
   .theme-v6 .v6-motion-naturalidade { padding: 20px 20px 40px; }
-  .v6-listening-dialogue { top: 62px; }
+  .v6-voice-capsule { padding: 8px 12px; border-radius: 22px; }
+  .v6-voice-capsule-main { grid-template-columns: 38px minmax(0, 1fr) 36px; gap: 10px; }
+  .v6-voice-portrait { width: 38px; height: 38px; }
+  .v6-voice-identity > strong { font-size: 14px; }
+  .v6-voice-identity .v6-motion-wave { height: 18px; margin-top: 3px; }
+  .theme-v6 .v6-voice-capsule-play { width: 36px; height: 36px; }
+  .v6-voice-capsule-meta { padding-left: 48px; min-height: 18px; }
+  .v6-voice-capsule-meta button { height: 18px; min-height: 18px; }
+  .v6-listening-dialogue { top: 58px; }
   .theme-v6 .v6-listening-dialogue .v6-motion-bubble { padding-block: 6px 4px; }
   .theme-v6 .v6-listening-dialogue .v6-motion-receipt { margin-top: 2px; }
   .v6-listening-dialogue { gap: 6px; }
 }
 @media (max-width: 359px) {
   .theme-v6 .v6-motion-naturalidade { padding-inline: 16px; }
+  .v6-listening-dialogue { top: 52px; gap: 4px; }
   .theme-v6 .v6-listening-dialogue .v6-motion-bubble { font-size: 13px; }
 }
