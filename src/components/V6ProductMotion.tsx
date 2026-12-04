@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCheck, Pause, Play, RotateCcw, Mic, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route, BookOpen, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { CheckCheck, Pause, Play, RotateCcw, CalendarDays, Check, ArrowRight, ScanSearch, HeartHandshake, Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
 import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
 import nightAudio from '@/assets/prayer-night-audio.asset.json';
@@ -23,10 +22,15 @@ function Bubble({ children, mine = false, time }: { children: ReactNode; mine?: 
   </div>;
 }
 
-function Wave({ active }: { active: boolean }) {
-  return <div className={`v6-motion-wave ${active ? 'v6-motion-wave-active' : ''}`} aria-hidden="true">
-    {Array.from({ length: 26 }, (_, i) => <i key={i} />)}
-  </div>;
+function Wave({ progress }: { progress: number }) {
+  const clipId = useId();
+  const heights = [3, 5, 8, 12, 17, 14, 9, 6, 10, 18, 22, 16, 11, 7, 4, 6, 12, 19, 16, 10, 7, 11, 17, 21, 15, 8, 5, 9, 14, 18, 12, 7, 4, 6, 10, 13, 8, 5, 3, 2];
+  const bars = heights.map((height, index) => <line key={index} x1={index * 5 + 2} x2={index * 5 + 2} y1={(24 - height) / 2} y2={(24 + height) / 2} />);
+  return <svg className="v6-voice-wave" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true">
+    <defs><clipPath id={clipId}><rect width={Math.min(1, Math.max(0, progress)) * 200} height="24" /></clipPath></defs>
+    <g className="v6-voice-wave-pending">{bars}</g>
+    <g clipPath={`url(#${clipId})`}>{bars}</g>
+  </svg>;
 }
 
 // Composição ilustrativa com elementos do App, sem fingir uma gravação ou resultado de cliente.
@@ -37,6 +41,8 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
   const [prayerTime, setPrayerTime] = useState(0);
+  const [voiceTime, setVoiceTime] = useState(0);
+  const [voiceDuration, setVoiceDuration] = useState(13);
   const elapsed = useRef(0);
   const [inView, setInView] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -118,6 +124,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
     if (audio.current) audio.current.currentTime = 0;
     elapsed.current = 0;
     setPrayerTime(0);
+    setVoiceTime(0);
     setPhase(0); setReading(null); setScheduled(false); setPaused(false);
   };
   // Ao voltar a uma demonstração depois de sair totalmente da tela, ela começa do início.
@@ -146,15 +153,26 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         <p className="v6-listening-transcript" hidden={!readOpen}>Cuidar de tudo vira um hábito tão silencioso que as pessoas ao redor se acostumam a ver você de pé o tempo todo. Só que ser forte sempre não é virtude, é solidão. Me conta onde começou essa obrigação de dar conta de tudo.</p>
         <Piece visible={step >= 5} className="v6-listening-voice">
           <div className="v6-voice-capsule" data-playing={playing}>
-            <audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+            <audio ref={audio} src={voiceSample.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onLoadedMetadata={event => {
+              const duration = event.currentTarget.duration;
+              if (Number.isFinite(duration) && duration > 0) setVoiceDuration(duration);
+            }} onTimeUpdate={event => setVoiceTime(event.currentTarget.currentTime)} />
             <div className="v6-voice-capsule-main">
-              <div className="v6-voice-portrait"><img src={portrait.url} alt="Aura" /><span><Mic aria-hidden="true" /></span></div>
-              <div className="v6-voice-identity"><strong>Voz da Aura</strong><Wave active={playing && !reduced} /></div>
               <Button variant="ghost" size="icon" className="v6-voice-capsule-play" aria-label={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} title={playing ? 'Pausar voz da AURA' : 'Ouvir voz da AURA'} onClick={toggleAudio}>{playing ? <Pause /> : <Play />}</Button>
+              <div className="v6-voice-track">
+                <Wave progress={voiceTime / voiceDuration} />
+                <input type="range" min={0} max={voiceDuration} step={0.05} value={Math.min(voiceTime, voiceDuration)} aria-label="Posição da mensagem de voz" onChange={event => {
+                  const element = audio.current;
+                  if (!element || element.readyState === 0) return;
+                  const next = Number(event.currentTarget.value);
+                  element.currentTime = next;
+                  setVoiceTime(next);
+                }} />
+              </div>
             </div>
             <div className="v6-voice-capsule-meta">
-              <span aria-label="Duração: 13 segundos">0:13</span>
-              <Button variant="ghost" size="sm" aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? <X aria-hidden="true" /> : <BookOpen aria-hidden="true" />}{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button>
+              <span>{`0:${String(Math.floor(voiceTime > 0 ? voiceTime : voiceDuration)).padStart(2, '0')}`}</span>
+              <Button variant="ghost" size="sm" aria-expanded={readOpen} onClick={() => { setReading(!readOpen); setPaused(true); }}>{readOpen ? 'Ocultar texto' : 'Ler mensagem'}</Button>
             </div>
             {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
           </div>
