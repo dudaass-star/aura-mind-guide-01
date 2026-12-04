@@ -81,18 +81,23 @@ function ProductBenefits() {
 
 function EverydayStories() {
   const stories = [
-    { title: 'Parei de me colocar sempre por último.', text: 'Percebi que eu sempre engolia o que sentia para não criar atrito. O primeiro encontro já me deu uma clareza que eu não tinha há anos.' },
-    { title: 'As perguntas certas que eu fugia de me fazer.', text: 'Achei que seria superficial, mas ela vai direto na raiz sem rodeios. Não passa a mão na cabeça, mas acolhe de verdade.' },
-    { title: 'Um espaço seguro, sem medo de julgamento.', text: 'Sempre tive dificuldade de desabafar e parecer frágil. Poder falar abertamente a qualquer momento mudou o meu ritmo.' },
+    { name: 'Carol', title: 'Finalmente tenho um espaço só meu.', text: 'Sempre fui aquela pessoa que escuta todo mundo, mas nunca tinha com quem falar sobre o que eu sentia. Na Aura, consigo falar sobre coisas que normalmente guardo para mim, sem medo de ser julgada. Ter esse espaço na minha rotina faz muita diferença.' },
+    { name: 'Luíza', title: 'Achei que seria só mais uma inteligência artificial.', text: 'Confesso que assinei desconfiada. Mas a experiência me surpreendeu. A Aura retoma assuntos que já conversamos, faz perguntas que me ajudam a refletir e conduz os encontros de uma forma muito diferente de uma conversa comum com uma IA.' },
+    { name: 'Clara', title: 'Comecei a entender melhor o que eu sentia.', text: 'Muitas vezes eu nem sabia explicar por que estava me sentindo mal. As conversas com a Aura me ajudaram a organizar meus pensamentos, perceber comportamentos que eu repetia e refletir sobre situações que antes eu simplesmente aceitava.' },
+    { name: 'Camila', title: 'Virou um dos meus momentos favoritos do dia.', text: 'Tem dias em que quero conversar, outros em que só preciso desacelerar. Gosto de ter os encontros, as meditações e as orações em um mesmo lugar. Principalmente à noite, quando finalmente tenho um tempo para mim.' },
+    { name: 'Raquel', title: 'Percebi que também precisava investir em mim.', text: 'Sempre gastava com tantas coisas e deixava o meu bem-estar para depois. Pensei bastante antes de assinar, mas hoje vejo o quanto gosto de ter esse momento reservado para mim. É uma assinatura que realmente faz sentido na minha rotina.' },
   ];
   return <section id="historias" className="v6-section v6-stories" aria-labelledby="v6-stories-title">
     <div className="v6-wrap">
       <h2 id="v6-stories-title">Quem já começou.</h2>
       <div className="v6-stories-grid">
-        {stories.map(story => <article key={story.title} className="v6-story">
-          <h3>{story.title}</h3>
-          <blockquote><p>“{story.text}”</p></blockquote>
-        </article>)}
+        {stories.map(story => <figure key={story.name} className="v6-story">
+          <blockquote>
+            <h3>“{story.title}”</h3>
+            <p>{story.text}</p>
+          </blockquote>
+          <figcaption>{story.name}</figcaption>
+        </figure>)}
       </div>
     </div>
   </section>;
