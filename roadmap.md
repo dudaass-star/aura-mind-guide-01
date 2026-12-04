@@ -5,6 +5,9 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## Acesso público ao cancelamento
+- [x] Remover os links de cancelamento dos rodapés de todas as versões e atualizar Termos e Guia para o App; oito páginas conferidas no navegador, build OK. Fluxo do App e links enviados preservados, sem publicar.
+
 ## V6 editorial para comparação
 - [x] Aplicar ancoragem anual com mensal regular riscado, economia pelo cálculo compartilhado e total à vista claro; mensal/anual e entrada na contratação conferidos em 320/393/1366px, três testes passaram e build OK; mensal, cobrança e V5 preservados, sem publicar.
 - [x] Aplicar deslize horizontal nativo nos cinco depoimentos no celular, com próximo cartão parcialmente visível, e centralizar a segunda linha com larguras iguais no computador; cinco tamanhos, acesso a todas as falas e teclado conferidos, sem transbordamento nem erros, build OK; falas e V5 preservadas, sem publicar.

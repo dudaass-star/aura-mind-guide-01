@@ -22,7 +22,7 @@ const TermsOfService = () => {
         <div className="container mx-auto px-4 max-w-4xl">
           <h1 className="text-4xl font-bold text-center mb-8">Termos de Uso</h1>
           <p className="text-muted-foreground text-center mb-12">
-            Última atualização: Setembro de 2026
+            Última atualização: Dezembro de 2026
           </p>
 
           <div className="space-y-8 text-foreground/90">
@@ -81,7 +81,7 @@ const TermsOfService = () => {
             <section>
               <h2 className="text-2xl font-semibold mb-4">6. Cancelamento e Reembolso</h2>
               <p className="leading-relaxed">
-                Você pode cancelar sua assinatura a qualquer momento através do link disponível no rodapé do site 
+                Você pode cancelar sua assinatura a qualquer momento pelo aplicativo Olá Aura, no menu da sua conta, em “Pausar ou cancelar”,
                 ou entrando em contato com nosso suporte. Não oferecemos reembolso por períodos parciais, mas você 
                 manterá acesso ao serviço até o fim do ciclo de cobrança atual.
               </p>

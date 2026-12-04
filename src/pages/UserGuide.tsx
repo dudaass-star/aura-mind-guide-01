@@ -571,7 +571,7 @@ const UserGuide = () => {
               },
               {
                 q: "Como cancelo minha assinatura?",
-                a: "Você pode cancelar a qualquer momento, sem multa. Basta acessar o link de cancelamento enviado por email ou falar com a AURA."
+                a: "Você pode cancelar a qualquer momento, sem multa. No aplicativo Olá Aura, abra o menu da sua conta e escolha “Pausar ou cancelar”. Se precisar de ajuda, entre em contato com nosso suporte."
               },
               {
                 q: "Meus dados ficam seguros?",
