@@ -81,17 +81,17 @@ function ProductBenefits() {
 
 function EverydayStories() {
   const stories = [
-    { title: 'Parar de se colocar sempre por último.', text: 'Reconhecer quando você engole o que sente para não criar atrito. Um encontro para olhar também para as suas necessidades.' },
-    { title: 'As perguntas que você evita se fazer.', text: 'Ir além da superfície, investigar a raiz e enxergar outras perspectivas. Acolhimento de verdade, sem concordar com tudo.' },
-    { title: 'Um espaço seu, sem medo de julgamento.', text: 'Falar abertamente sobre o que você vive, sem precisar parecer forte o tempo todo. No seu tempo, no seu ritmo.' },
+    { title: 'Parei de me colocar sempre por último.', text: 'Percebi que eu sempre engolia o que sentia para não criar atrito. O primeiro encontro já me deu uma clareza que eu não tinha há anos.' },
+    { title: 'As perguntas certas que eu fugia de me fazer.', text: 'Achei que seria superficial, mas ela vai direto na raiz sem rodeios. Não passa a mão na cabeça, mas acolhe de verdade.' },
+    { title: 'Um espaço seguro, sem medo de julgamento.', text: 'Sempre tive dificuldade de desabafar e parecer frágil. Poder falar abertamente a qualquer momento mudou o meu ritmo.' },
   ];
   return <section id="historias" className="v6-section v6-stories" aria-labelledby="v6-stories-title">
     <div className="v6-wrap">
-      <h2 id="v6-stories-title">Um novo olhar para você.</h2>
+      <h2 id="v6-stories-title">Quem já começou.</h2>
       <div className="v6-stories-grid">
         {stories.map(story => <article key={story.title} className="v6-story">
           <h3>{story.title}</h3>
-          <p>{story.text}</p>
+          <blockquote><p>“{story.text}”</p></blockquote>
         </article>)}
       </div>
     </div>
