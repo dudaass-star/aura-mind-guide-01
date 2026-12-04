@@ -6,6 +6,8 @@
 # Roadmap
 
 ## V6 editorial para comparação
+- [x] Criar três relatos viscerais entre recursos e planos, conforme autorização do usuário, identificando personagens e histórias como fictícios; não apresentar como prova social real nem incluir índices sem comprovação. Conferidos em 320/393/1366px, sem transbordamento.
+- [x] Incluir privacidade nas dúvidas e junto aos planos, sem sigilo absoluto ou cancelamento em um toque; preservar comparação com IA comum e V5, sem publicar. Dúvida e link da política conferidos em três tamanhos; sete testes passaram e build OK.
 - [x] Destacar o preço dos primeiros sete dias nos planos mensais, com renovação legível e botão alinhado; mensal/anual e contratação Direção com atribuição V6 conferidos em 320/393/1366px, sem transbordamento; três testes passaram e build OK. Anual, preços e cobrança preservados, sem publicar.
 - [x] Integrar player da oração ao palco, sem cápsula de conversa, e ampliar a faixa da letra; quatro tamanhos conferidos, áudio, pausa e avanço reais funcionando, verso mais longo inteiro e quatro testes passaram; sem publicar.
 - [x] Harmonizar agendamento com abertura editorial, horário e reserva demonstrativa em um toque, confirmação em balão e respiro sem rolagem; seis tamanhos, reinício e movimento reduzido conferidos, quatro testes passaram e build OK. App e V5 preservados, sem publicar.

@@ -79,6 +79,30 @@ function ProductBenefits() {
   return <section id="recursos" className="v6-benefits"><div className="v6-wrap"><div className="v6-benefits-heading"><p className="v6-kicker">Simples para começar. Profundo para continuar.</p><h2>Profundidade para mudar o olhar.<br />Leveza para fazer parte da vida.</h2></div>{benefits.map(item => <article className={`v6-benefit v6-benefit-${item.tone}`} key={item.id} id={item.id}><div className="v6-benefit-art"><V6ProductMotion scene={item.id} label={item.note} /></div><div className="v6-benefit-copy v6-reveal"><div className="v6-benefit-symbol"><item.icon strokeWidth={1.3} /></div><h3>{item.title}</h3><p>{item.text}</p><span className="v6-channel"><item.icon />{item.note}</span></div></article>)}</div></section>;
 }
 
+function EverydayStories() {
+  const stories = [
+    { name: 'Camila', title: 'Eu também entrei na minha lista.', quote: 'Eu achava que precisava dar conta de tudo sozinha. Ter esse espaço para falar sem julgamento me fez perceber quantas vezes eu dizia sim e me deixava de lado.' },
+    { name: 'Rodrigo', title: 'Não era mais uma dica óbvia.', quote: 'O que me surpreendeu foi a profundidade dos encontros. Ela conecta o que eu contei antes e me faz olhar para aquilo que eu vinha evitando nas minhas escolhas.' },
+    { name: 'Mariana', title: 'A noite ganhou um momento meu.', quote: 'Eu terminava o dia resolvendo tudo para todo mundo. Ouvir a voz da Aura na oração virou uma pausa em que eu não precisava resolver mais nada.' },
+  ];
+  return <section id="historias" className="v6-section v6-stories" aria-labelledby="v6-stories-title">
+    <div className="v6-wrap">
+      <div className="max-w-3xl mx-auto text-center">
+        <p className="v6-kicker">Um novo olhar, na vida de todos os dias.</p>
+        <h2 id="v6-stories-title">Pequenas viradas.<br />Novas possibilidades.</h2>
+        <p className="mt-5 text-sm text-foreground">Relatos ilustrativos com personagens fictícios, não depoimentos de clientes.</p>
+      </div>
+      <div className="v6-stories-grid">
+        {stories.map(story => <figure key={story.name} className="v6-story">
+          <h3>{story.title}</h3>
+          <blockquote>“{story.quote}”</blockquote>
+          <figcaption>{story.name}<span>Personagem fictício · relato ilustrativo</span></figcaption>
+        </figure>)}
+      </div>
+    </div>
+  </section>;
+}
+
 function Pricing() {
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
   const plans: { id: PlanId; sessions: number; rhythm: string }[] = [{ id: 'essencial', sessions: 2, rhythm: 'Um encontro a cada duas semanas' }, { id: 'direcao', sessions: 4, rhythm: 'Um encontro por semana' }, { id: 'transformacao', sessions: 8, rhythm: 'Dois encontros por semana' }];
@@ -93,6 +117,11 @@ function Pricing() {
       <Button asChild variant={p.id === 'direcao' ? 'default' : 'outline'} className="rounded-full"><Link to={checkoutHref('pricing', V)} state={{ plan: p.id, billing: cycle }} onClick={() => trackLandingCta('pricing', `${PLAN_LABELS[p.id]} ${cycle}`, V)}>{cycle === 'monthly' ? `Começar por R$ ${offer.today}` : `Escolher ${PLAN_LABELS[p.id]}`}<ArrowRight /></Link></Button>
     </article>; })}</div>
     <p className="text-sm text-muted-foreground text-center mt-6">{cycle === 'monthly' ? 'Após os primeiros 7 dias, a assinatura continua no valor mensal do plano escolhido.' : 'O plano anual é pago integralmente na contratação, sem semana inicial.'}</p>
+    <div className="mt-6 flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+      <p className="flex items-center justify-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />Conversas com acesso restrito.</p>
+      <p>Gerencie e cancele a assinatura pelo aplicativo.</p>
+      <Link to="/privacidade" className="text-foreground underline underline-offset-4">Conheça nossa política de privacidade</Link>
+    </div>
   </div></section>;
 }
 
@@ -103,8 +132,9 @@ function Questions() {
     ['A AURA substitui atendimento psicológico?', 'Não. A AURA não realiza diagnóstico nem substitui atendimento psicológico profissional. É uma experiência de acompanhamento emocional, reflexão e direção. Em uma emergência, procure ajuda especializada.'],
     ['Posso cancelar quando quiser?', 'Você pode gerenciar e cancelar a assinatura pelo menu da sua conta no aplicativo. O cancelamento interrompe as próximas renovações; o acesso continua até o fim do período já pago.'],
     ['Posso conversar por áudio?', 'Sim. Você pode enviar mensagens de áudio e receber respostas na voz da AURA. Também pode ler as mensagens de voz sem precisar ouvi-las.'],
+    ['Minhas conversas são privadas?', 'Suas conversas não ficam públicas nem são exibidas a outros clientes. O histórico é armazenado para dar continuidade ao acompanhamento, com acesso restrito. Seus dados são processados pelos serviços necessários ao funcionamento da Olá Aura, conforme nossa política de privacidade. Você pode solicitar acesso, correção ou exclusão dos seus dados pelo e-mail suporte@olaaura.com.br.'],
   ];
-  return <section id="duvidas" className="v6-section"><div className="v6-wrap max-w-3xl"><p className="v6-kicker text-center">Antes de começar.</p><h2 className="text-center mb-10">Vamos tirar suas dúvidas.</h2><Accordion type="single" collapsible>{questions.map(([q, a], i) => <AccordionItem key={q} value={`v6-${i}`} className="border-border"><AccordionTrigger className="text-left text-lg py-6 hover:no-underline">{q}</AccordionTrigger><AccordionContent className="text-base text-muted-foreground leading-relaxed pb-6">{a}</AccordionContent></AccordionItem>)}</Accordion></div></section>;
+  return <section id="duvidas" className="v6-section"><div className="v6-wrap max-w-3xl"><p className="v6-kicker text-center">Antes de começar.</p><h2 className="text-center mb-10">Vamos tirar suas dúvidas.</h2><Accordion type="single" collapsible>{questions.map(([q, a], i) => <AccordionItem key={q} value={`v6-${i}`} className="border-border"><AccordionTrigger className="text-left text-lg py-6 hover:no-underline">{q}</AccordionTrigger><AccordionContent className="text-base text-muted-foreground leading-relaxed pb-6">{a}{i === questions.length - 1 && <Link to="/privacidade" className="mt-3 block text-foreground underline underline-offset-4">Leia a política de privacidade</Link>}</AccordionContent></AccordionItem>)}</Accordion></div></section>;
 }
 
 export default function IndexV6() {
@@ -137,6 +167,7 @@ export default function IndexV6() {
         </div></section>
         <LifeChanges />
         <ProductBenefits />
+        <EverydayStories />
         <Pricing />
         <Questions />
         <section className="v6-section v6-final text-center"><div className="v6-wrap max-w-3xl"><p className="v6-kicker">Você também merece esse espaço.</p><h2>Dê o primeiro passo por você.</h2><div className="mt-8"><Cta source="final" label="Começar por mim" /></div><p className="text-sm text-muted-foreground mt-4">Comece com 7 dias no Essencial por R$ {entry.today}.</p></div></section>
