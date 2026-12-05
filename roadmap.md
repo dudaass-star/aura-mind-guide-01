@@ -5,6 +5,10 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## Prévia visual isolada do App
+- [x] Criar /previa-app com telas atuais, exemplos fictícios e aparência alinhada ao site, sem alterar o App oficial.
+- [x] Conferir todas as áreas em 320/393/1280px, conversa local, calendário, confirmação ilustrativa, filtros, imagens e Escape, sem transbordamento nem operações de clientes; entrada oficial separada, build OK. Não publicado.
+
 ## Teste público da V6
 - [x] Direcionar raiz e V2–V5 à V6 com parâmetros preservados, retorno padrão compartilhado e medição direta habilitada; nove testes passaram, entradas e contratação conferidas no navegador sem erros, celular/computador sem transbordamento e build OK. Publicação solicitada para olaaura.com.br; conclusão da implantação ainda não confirmada.
 

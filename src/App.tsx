@@ -14,6 +14,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import PortalLogin from "./pages/PortalLogin";
 import { LEGACY_PUBLIC_LANDINGS, publicLandingDestination } from "./lib/public-landing";
 const IndexV6 = lazy(() => import("./pages/IndexV6"));
+const AppVisualPreview = lazy(() => import("./pages/AppVisualPreview"));
 const Quiz = lazy(() => import("./pages/Quiz"));
 const CheckoutV2 = lazy(() => import("./pages/CheckoutV2"));
 const ThankYou = lazy(() => import("./pages/ThankYou"));
@@ -120,6 +121,7 @@ const App = () => (
             <Route path="/" element={<RootRedirect />} />
             {LEGACY_PUBLIC_LANDINGS.map(path => <Route key={path} path={path} element={<RootRedirect />} />)}
             <Route path="/v6" element={<IndexV6 />} />
+            <Route path="/previa-app" element={<AppVisualPreview />} />
             <Route path="/quiz" element={<Quiz />} />
             <Route path="/checkout" element={<LegacyCheckoutRedirect />} />
             <Route path="/v2/checkout" element={<CheckoutV2 />} />
