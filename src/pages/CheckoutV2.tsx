@@ -46,6 +46,7 @@ import "@fontsource/figtree/600.css";
 import "@/styles/v6-theme.css";
 import "@/styles/checkout-v6-theme.css";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
+import { DEFAULT_PUBLIC_LANDING } from "@/lib/public-landing";
 
 type PlanId = "essencial" | "direcao" | "transformacao";
 type BillingPeriod = "monthly" | "quarterly" | "semestral" | "yearly";
@@ -231,7 +232,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
   /**
    * Origem do lead: `?lp=v2`, `?lp=v3`, etc. O botão "Voltar" precisa devolver
    * o usuário pra mesma landing que trouxe ele. Se não vier `lp`, tentamos ler
-   * o referrer do mesmo domínio; só então caímos no /v2 histórico.
+   * o referrer do mesmo domínio; só então caímos na entrada pública padrão.
    */
   const backHref = (() => {
     if (isV6) return "/v6";
@@ -255,7 +256,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
     } catch {
       /* noop */
     }
-    return "/v5";
+    return DEFAULT_PUBLIC_LANDING;
   })();
 
   const initialPlan = planFromUrl || planFromState || "essencial";

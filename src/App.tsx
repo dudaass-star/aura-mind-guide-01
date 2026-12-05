@@ -12,11 +12,7 @@ import GA4RouteTracker from "./components/GA4RouteTracker";
 import MetaRouteTracker from "./components/MetaRouteTracker";
 import ScrollToTop from "./components/ScrollToTop";
 import PortalLogin from "./pages/PortalLogin";
-
-const IndexV2 = lazy(() => import("./pages/IndexV2"));
-const IndexV3 = lazy(() => import("./pages/IndexV3"));
-const IndexV4 = lazy(() => import("./pages/IndexV4"));
-const IndexV5 = lazy(() => import("./pages/IndexV5"));
+import { LEGACY_PUBLIC_LANDINGS, publicLandingDestination } from "./lib/public-landing";
 const IndexV6 = lazy(() => import("./pages/IndexV6"));
 const Quiz = lazy(() => import("./pages/Quiz"));
 const CheckoutV2 = lazy(() => import("./pages/CheckoutV2"));
@@ -86,13 +82,13 @@ const queryClient = new QueryClient({
 });
 
 /**
- * Redireciona a raiz para /v5 preservando query string e hash.
+ * Redireciona a raiz e as versões anteriores preservando query string e hash.
  * Sem isso o fbclid do anúncio é descartado e o Meta perde a atribuição
  * do clique (Landing Page Views zeradas).
  */
 const RootRedirect = () => (
   <Navigate
-    to={`/v5${window.location.search}${window.location.hash}`}
+    to={publicLandingDestination(window.location.search, window.location.hash)}
     replace
   />
 );
@@ -122,10 +118,7 @@ const App = () => (
           <Suspense fallback={<div className="min-h-screen bg-background" aria-label="Abrindo Olá Aura" />}>
           <Routes>
             <Route path="/" element={<RootRedirect />} />
-            <Route path="/v2" element={<IndexV2 />} />
-            <Route path="/v3" element={<IndexV3 />} />
-            <Route path="/v4" element={<IndexV4 />} />
-            <Route path="/v5" element={<IndexV5 />} />
+            {LEGACY_PUBLIC_LANDINGS.map(path => <Route key={path} path={path} element={<RootRedirect />} />)}
             <Route path="/v6" element={<IndexV6 />} />
             <Route path="/quiz" element={<Quiz />} />
             <Route path="/checkout" element={<LegacyCheckoutRedirect />} />

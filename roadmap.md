@@ -5,6 +5,9 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## Teste público da V6
+- [x] Direcionar raiz e V2–V5 à V6 com parâmetros preservados, retorno padrão compartilhado e medição direta habilitada; nove testes passaram, entradas e contratação conferidas no navegador sem erros, celular/computador sem transbordamento e build OK. Publicação solicitada para olaaura.com.br; conclusão da implantação ainda não confirmada.
+
 ## Acesso público ao cancelamento
 - [x] Remover os links de cancelamento dos rodapés de todas as versões e atualizar Termos e Guia para o App; oito páginas conferidas no navegador, build OK. Fluxo do App e links enviados preservados, sem publicar.
 
