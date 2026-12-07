@@ -54,6 +54,37 @@ test("uma frase média não troca de bloco várias vezes", () => {
   expect(prayerCaptionSegments(cues[0].text, 6)).toHaveLength(1);
   expect(prayerCaptionFrameAt(cues, 0)?.key).toBe(prayerCaptionFrameAt(cues, 5.9)?.key);
 });
+test("a frase da imagem termina na vírgula sem puxar pelo do abraço", () => {
+  const text = "Obrigado pela vida dessas pessoas, pelo riso que reconheço, pelo abraço que faz falta, pelas pequenas coisas que tornam cada uma insubstituível.";
+  const segments = prayerCaptionSegments(text, 32.34 - 21.36).map((part) => part.join(" "));
+  expect(segments).toContain("pelo riso que reconheço,");
+  expect(segments.some((part) => part.endsWith("reconheço, pelo"))).toBe(false);
+  expect(segments.join(" ")).toBe(text);
+});
+test("vocativos e frases completas depois de vírgula não são mutilados", () => {
+  for (const text of ["Olá, Deus.", "Renova minhas forças, Deus.", "O Teu cuidado, não."]) {
+    expect(prayerCaptionSegments(text, 4).map((part) => part.join(" "))).toEqual([text]);
+  }
+});
+test("nenhuma oração deixa artigo, conectivo ou palavra incompleta após a vírgula no fim do bloco", () => {
+  const dependents = new Set("a o as os um uma uns umas de do da dos das em no na nos nas pelo pela pelos pelas por para pra com sem sobre sob entre até e ou nem mas que se meu minha meus minhas seu sua seus suas".split(" "));
+  const files = readdirSync(new URL(".", import.meta.url)).filter((file) => /^prayer-.*-cues\.json$/.test(file));
+  let checked = 0;
+  for (const file of files) {
+    const cues = JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+    for (const cue of cues) {
+      const segments = prayerCaptionSegments(cue.text, cue.end - cue.start);
+      for (const part of segments.slice(0, -1)) {
+        const last = part[part.length - 1];
+        if (/[.!?,;:]$/.test(last)) continue;
+        expect(dependents.has(last.toLowerCase())).toBe(false);
+        expect(/[.!?,;:]$/.test(part[part.length - 2])).toBe(false);
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(50);
+});
 test("pausa, avanço e retorno usam apenas a posição do áudio", () => {
   const cues = [{ start: 0, end: 6, text: "Quero estar aqui. Quero seguir adiante." }, { start: 7, end: 9, text: "Amém." }];
   expect(prayerCaptionFrameAt(cues, 2)?.words).toEqual(["Quero", "estar", "aqui.", "Quero", "seguir", "adiante."]);

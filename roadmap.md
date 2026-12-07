@@ -468,5 +468,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Cinco testes passaram; áudio real, tempo crescente, palavras graduais, legenda abaixo do tempo, pausa e retorno por toque/teclado conferidos em 320/393/1280px; build OK, sem publicar.
 
 ## Revisão do ritmo das legendas
+- [x] Corrigir palavras órfãs e fragmentos incompletos após vírgula; 11 testes passaram nas 16 orações, 777 blocos conferidos em 320/393/1280px sem cortes, trecho da imagem corrigido no player oficial e reprodução, pausa, tempo crescente, texto opcional e dissolução preservados. Build OK; sem publicar.
 - [x] Rever segmentação, permanência nas pausas e transições de todas as orações: blocos completos sem teletipo, dissolução de 500ms e pausas preservadas sem invadir a próxima fala; áudio e player aprovado mantidos.
 - [x] Catálogo completo e pausas testados; 753 blocos conferidos no player oficial em 320/393/1280px (até 3 linhas em 320px e 2 nos demais), áudio real, tempo crescente, pausa, retorno, legenda opcional e movimento reduzido conferidos. Build OK; sem publicar.

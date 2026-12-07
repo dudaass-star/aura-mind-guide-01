@@ -2,7 +2,7 @@
 
 - Meditation artwork is mapped by stable track ID and shared by the library, featured track and player; this preserves each track’s visual identity across views.
 - Prayers share one catalog/player; BRT daily highlights rotate morning/day/night on entry, preserving playback.
-- Prayer captions balance readable units using cue duration and text length, show whole blocks with a two-layer dissolve and retain them through short gaps (bounded by the next cue); audio time remains the sole clock, preventing accelerated karaoke, drift and text jumps.
+- Prayer captions balance readable units using cue duration and text length, reject dangling dependent words and incomplete one-word tails after punctuation, and preserve complete vocatives; whole blocks dissolve and hold through short gaps bounded by the next cue, keeping audio as the sole clock without accelerated karaoke.
 - In-App Movement join is one tap using the profile name, with the role chosen by explicit button; the manual form remains only as fallback when no name exists, keeping consent explicit without friction.
 - Movement gift prompts share one cadence helper (paid members only, stored per user on the device); this keeps post-session and post-prayer invites rare and consistent.
 - Saved session takeaways are `user_milestones` rows with `source='user_saved'` and `session_id`, written only by manage-portal-session from the session's own closure, unique per user+session; prevents duplicates and client-forged text.
