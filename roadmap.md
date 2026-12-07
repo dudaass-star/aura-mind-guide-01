@@ -471,3 +471,7 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Corrigir palavras órfãs e fragmentos incompletos após vírgula; 11 testes passaram nas 16 orações, 777 blocos conferidos em 320/393/1280px sem cortes, trecho da imagem corrigido no player oficial e reprodução, pausa, tempo crescente, texto opcional e dissolução preservados. Build OK; sem publicar.
 - [x] Rever segmentação, permanência nas pausas e transições de todas as orações: blocos completos sem teletipo, dissolução de 500ms e pausas preservadas sem invadir a próxima fala; áudio e player aprovado mantidos.
 - [x] Catálogo completo e pausas testados; 753 blocos conferidos no player oficial em 320/393/1280px (até 3 linhas em 320px e 2 nos demais), áudio real, tempo crescente, pausa, retorno, legenda opcional e movimento reduzido conferidos. Build OK; sem publicar.
+
+## Capas restantes das orações
+- [x] Gerar e revisar as 13 capas cinematográficas verticais 2:3, preservando as três aprovadas.
+- [x] Integrar ao catálogo compartilhado; todas as 16 capas e fundos de player conferidos em 320/393/1280px, títulos únicos e filtro Manhã, sem transbordamento. Áudio e legendas preservados; build OK, sem publicar.

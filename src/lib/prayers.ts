@@ -1,7 +1,7 @@
-import nightImage from "@/assets/prayer-night-painting.webp.asset.json";
+import nightImage from "@/assets/prayer-night-cinema.webp.asset.json";
 import nightAudio from "@/assets/prayer-night-audio.asset.json";
 import nightCues from "@/lib/prayer-night-cues.json";
-import directionImage from "@/assets/prayer-direction-painting.webp.asset.json";
+import directionImage from "@/assets/prayer-direction-cinema.webp.asset.json";
 import directionAudio from "@/assets/prayer-direction-audio.asset.json";
 import directionCues from "@/lib/prayer-direction-cues.json";
 import restlessMindImage from "@/assets/prayer-restless-cinema.webp.asset.json";
@@ -13,37 +13,37 @@ import lovedOnesCues from "@/lib/prayer-loved-ones-cues.json";
 import strengthImage from "@/assets/prayer-strength-cinema.webp.asset.json";
 import strengthAudio from "@/assets/prayer-strength-audio.asset.json";
 import strengthCues from "@/lib/prayer-strength-cues.json";
-import stepsImage from "@/assets/prayer-steps-painting.webp.asset.json";
+import stepsImage from "@/assets/prayer-steps-cinema.webp.asset.json";
 import stepsAudio from "@/assets/prayer-steps-audio.asset.json";
 import stepsCues from "@/lib/prayer-steps-cues.json";
-import courageImage from "@/assets/prayer-courage-painting.webp.asset.json";
+import courageImage from "@/assets/prayer-courage-cinema.webp.asset.json";
 import courageAudio from "@/assets/prayer-courage-audio.asset.json";
 import courageCues from "@/lib/prayer-courage-cues.json";
-import authenticityImage from "@/assets/prayer-authenticity-painting.webp.asset.json";
+import authenticityImage from "@/assets/prayer-authenticity-cinema.webp.asset.json";
 import authenticityAudio from "@/assets/prayer-authenticity-audio.asset.json";
 import authenticityCues from "@/lib/prayer-authenticity-cues.json";
-import gratitudeImage from "@/assets/prayer-gratitude-painting.webp.asset.json";
+import gratitudeImage from "@/assets/prayer-gratitude-cinema.webp.asset.json";
 import gratitudeAudio from "@/assets/prayer-gratitude-audio.asset.json";
 import gratitudeCues from "@/lib/prayer-gratitude-cues.json";
-import lifeCompanionsImage from "@/assets/prayer-life-companions-painting.webp.asset.json";
+import lifeCompanionsImage from "@/assets/prayer-life-companions-cinema.webp.asset.json";
 import lifeCompanionsAudio from "@/assets/prayer-life-companions-audio.asset.json";
 import lifeCompanionsCues from "@/lib/prayer-life-companions-cues.json";
-import morningPresenceImage from "@/assets/prayer-morning-presence-painting.webp.asset.json";
+import morningPresenceImage from "@/assets/prayer-morning-presence-cinema.webp.asset.json";
 import morningPresenceAudio from "@/assets/prayer-morning-presence-audio.asset.json";
 import morningPresenceCues from "@/lib/prayer-morning-presence-cues.json";
-import morningGuidanceImage from "@/assets/prayer-morning-guidance-painting.webp.asset.json";
+import morningGuidanceImage from "@/assets/prayer-morning-guidance-cinema.webp.asset.json";
 import morningGuidanceAudio from "@/assets/prayer-morning-guidance-audio.asset.json";
 import morningGuidanceCues from "@/lib/prayer-morning-guidance-cues.json";
-import hopeImage from "@/assets/prayer-hope-painting.webp.asset.json";
+import hopeImage from "@/assets/prayer-hope-cinema.webp.asset.json";
 import hopeAudio from "@/assets/prayer-hope-audio.asset.json";
 import hopeCues from "@/lib/prayer-hope-cues.json";
-import flourishImage from "@/assets/prayer-flourish-painting.webp.asset.json";
+import flourishImage from "@/assets/prayer-flourish-cinema.webp.asset.json";
 import flourishAudio from "@/assets/prayer-flourish-audio.asset.json";
 import flourishCues from "@/lib/prayer-flourish-cues.json";
-import closenessImage from "@/assets/prayer-closeness-painting.webp.asset.json";
+import closenessImage from "@/assets/prayer-closeness-cinema.webp.asset.json";
 import closenessAudio from "@/assets/prayer-closeness-audio.asset.json";
 import closenessCues from "@/lib/prayer-closeness-cues.json";
-import trustImage from "@/assets/prayer-trust-painting.webp.asset.json";
+import trustImage from "@/assets/prayer-trust-cinema.webp.asset.json";
 import trustAudio from "@/assets/prayer-trust-audio.asset.json";
 import trustCues from "@/lib/prayer-trust-cues.json";
 
@@ -74,7 +74,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Entrega e descanso",
     description: "Uma conversa inacabada. Uma preocupação que ficou. Uma oração para entregar o dia inteiro.",
     image: nightImage.url,
-    imageAlt: "Pintura texturizada de uma paisagem noturna serena, sem pessoas",
+    imageAlt: "Lago sereno sob o luar entre montanhas, com céu azul-marinho e nuvens lavanda",
+    artworkFormat: "portrait",
     audioUrl: nightAudio.url,
     duration: 108.228,
     cues: nightCues,
@@ -87,7 +88,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Discernimento e coragem",
     description: "Entre seguir e esperar, uma oração por clareza para escolher e coragem para dar o próximo passo.",
     image: directionImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa diante de caminhos entre montanhas e luz no nevoeiro",
+    imageAlt: "Pessoa diante de vales montanhosos sob uma abertura de luz dourada",
+    artworkFormat: "portrait",
     audioUrl: directionAudio.url,
     duration: 107.606,
     cues: directionCues,
@@ -142,7 +144,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Força e amparo",
     description: "Encontrar firmeza, reconhecer a beleza da vida e seguir com o coração aberto ao cuidado de Deus.",
     image: stepsImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa caminhando pelo bosque com luz sobre a trilha",
+    imageAlt: "Pessoa caminhando por uma trilha de floresta iluminada por raios dourados",
+    artworkFormat: "portrait",
     audioUrl: stepsAudio.url,
     duration: 143.505,
     cues: stepsCues,
@@ -155,7 +158,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Coragem e presença",
     description: "Abrir o coração à vida, escolher com consciência e encontrar em Deus coragem para amar, aprender e participar.",
     image: courageImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa em um planalto diante de um horizonte amplo",
+    imageAlt: "Pessoa em um planalto verde diante de montanhas ao entardecer",
+    artworkFormat: "portrait",
     audioUrl: courageAudio.url,
     duration: 145.729,
     cues: courageCues,
@@ -168,7 +172,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Coragem e presença",
     description: "Reconhecer o próprio valor, viver com verdade e crescer com Deus sem se abandonar para caber na vida dos outros.",
     image: authenticityImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa descalça diante do oceano iluminado",
+    imageAlt: "Mulher de costas na praia diante do oceano iluminado",
+    artworkFormat: "portrait",
     audioUrl: authenticityAudio.url,
     duration: 155.260,
     cues: authenticityCues,
@@ -181,7 +186,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Gratidão e cuidado",
     description: "Reconhecer a beleza do cotidiano, receber o cuidado com alegria e levar a gratidão para a maneira de viver.",
     image: gratitudeImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa junto a um riacho em um campo luminoso",
+    imageAlt: "Pessoa junto a um riacho em um campo banhado pela luz dourada",
+    artworkFormat: "portrait",
     audioUrl: gratitudeAudio.url,
     duration: 120.798,
     cues: gratitudeCues,
@@ -194,7 +200,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Gratidão e cuidado",
     description: "Agradecer pela vida, reconhecer o amor nos encontros e demonstrar hoje o carinho que podemos oferecer.",
     image: lifeCompanionsImage.url,
-    imageAlt: "Pintura texturizada de três pessoas caminhando juntas por um prado junto ao rio",
+    imageAlt: "Três pessoas caminhando juntas por um prado junto ao rio ao entardecer",
+    artworkFormat: "portrait",
     audioUrl: lifeCompanionsAudio.url,
     duration: 141.411,
     cues: lifeCompanionsCues,
@@ -207,7 +214,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Manhã e presença",
     description: "Abrir o coração à presença de Deus e atravessar o dia com atenção, liberdade e amor nas pequenas escolhas.",
     image: morningPresenceImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa contemplando um lago de montanha ao amanhecer",
+    imageAlt: "Pessoa contemplando um lago de montanha ao nascer do sol",
+    artworkFormat: "portrait",
     audioUrl: morningPresenceAudio.url,
     duration: 149.918,
     cues: morningPresenceCues,
@@ -220,7 +228,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Manhã e presença",
     description: "Caminhar com Deus nas escolhas, nos encontros e no cotidiano, com discernimento, atenção e liberdade para escolher o bem.",
     image: morningGuidanceImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa caminhando em direção a um vale à luz da manhã",
+    imageAlt: "Pessoa caminhando pela encosta em direção a um vale à luz da manhã",
+    artworkFormat: "portrait",
     audioUrl: morningGuidanceAudio.url,
     duration: 155.532,
     cues: morningGuidanceCues,
@@ -233,7 +242,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Esperança e vida",
     description: "Manter o coração aberto à vida, reconhecer o bem presente e encontrar em Deus esperança para amar, aprender e seguir.",
     image: hopeImage.url,
-    imageAlt: "Pintura texturizada de uma mulher saindo da sombra para um vale verde amplo",
+    imageAlt: "Mulher saindo da sombra em direção a um vale verde iluminado após a tempestade",
+    artworkFormat: "portrait",
     audioUrl: hopeAudio.url,
     duration: 133.322,
     cues: hopeCues,
@@ -246,7 +256,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Esperança e vida",
     description: "Cuidar das próprias raízes, acolher o tempo de crescer e abrir espaço para a vida com liberdade, ternura e Deus por perto.",
     image: flourishImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa junto às raízes de uma árvore com novos brotos",
+    imageAlt: "Pessoa ao lado de uma árvore viva com flores silvestres e luz da manhã",
+    artworkFormat: "portrait",
     audioUrl: flourishAudio.url,
     duration: 171.776,
     cues: flourishCues,
@@ -259,7 +270,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Fé e presença de Deus",
     description: "Estar com Deus pelo amor de quem Ele é. Um encontro de confiança, entrega e gratidão pela Sua presença.",
     image: closenessImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa em uma clareira entre árvores monumentais",
+    imageAlt: "Pessoa em uma clareira entre árvores monumentais e feixes de luz",
+    artworkFormat: "portrait",
     audioUrl: closenessAudio.url,
     duration: 142.885,
     cues: closenessCues,
@@ -272,7 +284,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Fé e confiança",
     description: "Deus é fiel. Entregar o coração, cuidar do que nos cabe e aprender a confiar sem ter todas as respostas.",
     image: trustImage.url,
-    imageAlt: "Pintura texturizada de uma mulher sobre rocha firme diante de montanhas e um mar de nuvens",
+    imageAlt: "Mulher sobre uma rocha firme diante de um mar de nuvens ao amanhecer",
+    artworkFormat: "portrait",
     audioUrl: trustAudio.url,
     duration: 166.860,
     cues: trustCues,

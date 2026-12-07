@@ -12,4 +12,4 @@
 - Standalone reactivation and PIX pages share a scoped light shell and local fonts; page styling stays separate from portal dialogs and billing behavior.
 - Official home refinements stay scoped to `.portal-home-surface`; Figtree interface overrides must not replace Nunito message typography or change authenticated actions.
 
-- Prayer posters render catalog titles as live Figtree overlays on clean artwork; the player opens with captions off, central controls and sharp full-screen artwork. Short caption segments derive from existing cue intervals; timed immersion only runs during unblocked playback and resets on interaction, preserving audio and keyboard access.
+- Prayer posters use clean cinematic 2:3 CDN artwork from the shared catalog for cards and full-screen playback, rendering titles as live Figtree overlays; the player opens with captions off, central controls and sharp full-screen artwork. Short caption segments derive from existing cue intervals; timed immersion only runs during unblocked playback and resets on interaction, preserving audio and keyboard access.
