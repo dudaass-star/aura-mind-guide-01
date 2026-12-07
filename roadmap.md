@@ -447,3 +447,7 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Adaptar visual e telas de pagamento com o checkout existente, preservando V5 e demais entradas.
 - [x] Compartilhar os depoimentos e FAQ aprovados com a V6.
 - [x] Conferir entrada pela V6, seleção, formulário, escolha de cartão, CPF do PIX, carrossel, FAQ e aviso anual em 320/393/1366px; V5 preservada e três testes passaram. Sem gerar cobrança, confirmar pagamento ou publicar; QR e confirmação financeira não exercitados.
+
+## Lapidação do Início oficial
+- [x] Aplicar paisagem de login, Figtree no Início, card claro da AURA e Jornadas fosca lavanda sem mudar ações ou outras telas; sem publicar.
+- [x] Conferir tela oficial autenticada em 320/393/1280px, imagens, fontes, navegação e Nunito nas falas, sem enviar mensagem; build OK.

@@ -10,3 +10,4 @@
 - Portal dialogs render outside the App area, so pending/new ones use the shared `.portal-dialog` surface and `DayStrip` for dates; keeps windows in the App's look without touching already-approved ones.
 - App help is a live chat via `portal-support-chat` (JWT subject only) with deterministic turn cap and human hand-off rules in `_shared/support-chat-rules.ts`; hand-offs become e-mail tickets with the transcript, keeping support out of the AURA chat.
 - Standalone reactivation and PIX pages share a scoped light shell and local fonts; page styling stays separate from portal dialogs and billing behavior.
+- Official home refinements stay scoped to `.portal-home-surface`; Figtree interface overrides must not replace Nunito message typography or change authenticated actions.
