@@ -10,7 +10,7 @@
 - [x] Impedir recuperação Woovi obsoleta de afetar contrato atual e preservar acesso vigente na escrita final.
 - [x] Validar datas e inconsistência de acesso nos rascunhos; oito testes passaram, funções verificadas e implantadas.
 - [x] Conferir diagnóstico no agente e no painel reais, sem envio; reconciliar perfil com contrato pago.
-- [ ] Conferir rascunho final no painel após a correção.
+- [x] Conferir rascunho final no painel e entrada no App como Erika, sem bloqueio e sem abrir conversa ou enviar email.
 
 ## Prévia visual isolada do App
 - [x] Criar /previa-app com telas atuais, exemplos fictícios e aparência alinhada ao site, sem alterar o App oficial.
