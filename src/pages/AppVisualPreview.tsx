@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ElementType } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, Compass, Headphones, HeartHandshake, Home, MessageCircle, Mic, Moon, MoreVertical, Plus, Send, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, Compass, Headphones, HeartHandshake, Home, MessageCircle, Mic, Moon, MoreVertical, Play, Plus, Send, Sparkles, Sun, UserRound, X } from "lucide-react";
 import aura from "@/assets/aura-fundo-lavanda.png.asset.json";
 import prayer from "@/assets/prayer-night-painting.webp.asset.json";
 import meditation from "@/assets/meditation-breath.jpg";
@@ -50,6 +50,7 @@ export default function AppVisualPreview() {
   const [time, setTime] = useState("19:00");
   const [category, setCategory] = useState("Todas");
   const [reading, setReading] = useState("");
+  const [voiceReading, setVoiceReading] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const month = new Date(Date.UTC(2026, 11 + monthOffset, 1));
   const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(month);
@@ -92,19 +93,23 @@ export default function AppVisualPreview() {
     <div className={`ap-shell ${area === "conversar" ? "ap-shell-chat" : ""}`}>
       {area === "conversar" ? <header className="ap-chat-header">{iconButton(ArrowLeft, "Voltar para conversas", () => open("inicio"))}<span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i /></span><div><h1>AURA</h1><p>Conversa ilustrativa</p></div></header> : <header className="ap-header">
         {area !== "inicio" && iconButton(ArrowLeft, "Voltar ao início", () => open("inicio"))}
-        <div><p>{area === "inicio" ? "Olá, Marina" : area === "insights" ? "Sua evolução" : area === "sessoes" ? "Seus encontros" : "Seu espaço"}</p><h1>{titles[area]}</h1></div>
+        <div><p>{area === "inicio" ? "Seu espaço" : area === "insights" ? "Sua evolução" : area === "sessoes" ? "Seus encontros" : "Seu espaço"}</p><h1>{area === "inicio" ? "Olá, Marina." : titles[area]}</h1></div>
         <div className="ap-account">{iconButton(MoreVertical, "Abrir menu da conta", () => setMenu(!menu))}{menu && <div className="ap-account-menu"><strong>Marina · exemplo fictício</strong><button onClick={() => sample("A alteração de plano")}>Meu plano</button><button onClick={() => sample("A ajuda e suporte")}>Ajuda e suporte</button><button onClick={() => sample("O gerenciamento da assinatura")}>Pausar ou cancelar</button><small>Sem acesso a uma conta real.</small></div>}</div>
       </header>}
       <div className={`ap-content ${area === "conversar" ? "ap-chat-canvas" : ""}`} ref={contentRef}>
         {notice && <div className="ap-inline-notice" role="status"><span>{notice}</span>{iconButton(X, "Fechar aviso", () => setNotice(""))}</div>}
         {area === "inicio" && <div className="ap-home">
-          <button type="button" className="ap-conversation-card" onClick={() => open("conversar")} aria-label="Abrir conversa com a AURA"><span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i /></span><span><span className="ap-conversation-title"><strong>Converse com a AURA</strong><small>17:25</small></span><span className="ap-conversation-subtitle">Como foi ouvir sua própria ideia…<ChevronRight size={17} /></span></span></button>
+          <button type="button" className="ap-conversation-card" onClick={() => open("conversar")} aria-label="Abrir conversa com a AURA">
+            <span className="ap-conversation-presence"><span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i /></span><span><small>AURA · por aqui</small><strong>Continuar com a AURA</strong></span></span>
+            <span className="ap-conversation-subtitle">Como foi ouvir sua própria ideia em voz alta?</span>
+            <span className="ap-conversation-cta">Vamos conversar<ArrowRight size={18} strokeWidth={1.6} /></span>
+          </button>
           <button type="button" className="ap-feature" onClick={() => open("hoje")} aria-label="Abrir Hoje"><span className="ap-area-icon"><Sun size={21} /></span><span><small>Seu momento</small><strong>Hoje com a AURA</strong><p>O que te acompanha agora</p></span><ChevronRight size={17} /></button>
           <section><h2>Um momento para você</h2>{practices}</section>
           <section><h2>Para se aprofundar</h2><button type="button" className="ap-feature ap-lilac" onClick={() => open("jornadas")} aria-label="Abrir Jornadas"><span className="ap-area-icon"><BookOpen size={21} /></span><span><strong>Jornadas</strong><p>8 trilhas com 8 episódios: ansiedade, autoconfiança, relacionamentos e mais.</p></span><ChevronRight size={17} /></button></section>
           <section><h2>Faça parte de algo maior</h2><article className="ap-movement"><img src={movement} alt="Pessoas abraçadas no Movimento Olá Aura" /><div><p className="ap-kicker"><HeartHandshake size={16} />Movimento Olá Aura</p><h3>Lembrou de alguém que está passando por um momento difícil?</h3><p>Faça parte do Movimento e leve esse apoio para quem você ama. Ninguém deveria enfrentar tudo sozinho.</p><button type="button" className="ap-primary" onClick={() => open("movimento")}>Fazer parte do Movimento<ArrowRight size={17} /></button></div></article></section>
         </div>}
-        {area === "conversar" && <><div className="ap-day-label">Hoje · conversa fictícia</div><div className="ap-message-list">{messages.map((message, index) => <article key={index} className={`ap-bubble ${message.mine ? "ap-mine" : ""}`}><p>{message.text}</p><span>{message.time}{message.mine && <CheckCheck size={14} />}</span></article>)}</div><p className="ap-chat-disclaimer">Aqui você testa o visual. Não há conversa com a AURA real.</p></>}
+        {area === "conversar" && <><div className="ap-day-label">Hoje · conversa fictícia</div><div className="ap-message-list">{messages.map((message, index) => <article key={index} className={`ap-bubble ${message.mine ? "ap-mine" : ""}`}><p>{message.text}</p><span>{message.time}{message.mine && <CheckCheck size={14} />}</span></article>)}<article className="ap-bubble ap-voice"><div className="ap-voice-line"><button type="button" className="ap-voice-play" aria-label="Testar player ilustrativo" onClick={() => sample("O player de voz")}><Play size={18} fill="currentColor" /></button><div className="ap-wave" aria-hidden="true">{[9, 16, 24, 13, 20, 30, 18, 10, 23, 16, 27, 12, 19, 31, 17, 10, 22, 15, 26, 12, 18, 9].map((height, i) => <i key={i} style={{ height }} />)}</div></div><div className="ap-voice-meta"><span>0:18 · voz ilustrativa</span><button type="button" aria-expanded={voiceReading} onClick={() => setVoiceReading(!voiceReading)}>{voiceReading ? "Ocultar texto" : "Ler mensagem"}<BookOpen size={14} /></button></div>{voiceReading && <p className="ap-voice-text">Você não precisou deixar de sentir nervosismo para participar. Hoje, encontrou uma forma de começar.</p>}</article></div><p className="ap-chat-disclaimer">Aqui você testa o visual. Não há conversa com a AURA real.</p></>}
         {area === "sessoes" && <div className="ap-stack">
           <div className="ap-calendar"><div className="ap-month">{iconButton(ChevronLeft, "Mês anterior", () => setMonthOffset(monthOffset - 1))}<div><p className="ap-kicker">Sua agenda</p><h2>{monthLabel}</h2></div>{iconButton(ChevronRight, "Próximo mês", () => setMonthOffset(monthOffset + 1))}</div><div className="ap-calendar-grid">{["D", "S", "T", "Q", "Q", "S", "S"].map((day, index) => <small key={`week-${index}`}>{day}</small>)}{Array.from({ length: month.getUTCDay() }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: days }, (_, index) => <button type="button" key={index} className={chosenDay === index + 1 ? "ap-selected-day" : ""} aria-label={`Selecionar dia ${index + 1}`} aria-pressed={chosenDay === index + 1} onClick={() => setChosenDay(index + 1)}>{index + 1}{monthOffset === 0 && [2, 9, 23].includes(index + 1) && <i />}</button>)}</div></div>
           <button type="button" className="ap-primary" onClick={() => setSchedule(true)}><Plus size={18} />Agendar sessão</button>

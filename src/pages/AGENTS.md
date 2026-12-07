@@ -1,6 +1,7 @@
 # Landing experiments
 
 - `/previa-app` uses isolated visual styles and local fictitious fixtures only; it never imports authenticated portal actions, so reviewing an appearance cannot change customer data or the official App.
+- Preview atmosphere, surfaces and voice samples use tokens scoped to `.app-preview`; illustrative playback never loads customer audio, keeping design review independent of live conversations.
 
 - V6 experiments stay scoped to `.theme-v6`, lead with product interaction and use managed product media plus shared pricing and attribution; this preserves V5 and commercial behavior.
 - V6 benefit scenes use isolated App elements with viewport-gated, pausable timelines and reduced-motion stills; scheduling, guided-method and listening omit footnotes, while scheduling confirmation remains local to the demonstration and never creates an appointment.
