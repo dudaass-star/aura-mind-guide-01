@@ -1819,5 +1819,5 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
     .ap-overlay { padding: 0; }
     .ap-sheet { border-radius: 28px 28px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 40px); }
   }
-  @media (max-width: 350px) { .ap-content { padding-inline: 16px; } .ap-conversation-card { padding: 20px; } .ap-practice { flex-basis: 96%; gap: 12px; } .ap-practice > img { width: 80px; } .ap-tag { left: 104px; }  .ap-conversation-title strong { font-size: 14px; } .ap-conversation-subtitle { font-size: 11px; } .ap-practice-copy { padding: 12px; } .ap-practice-copy strong { font-size: 18px; } .ap-evolution { padding: 16px; gap: 10px; } }
+  @media (max-width: 350px) { .ap-content { padding-inline: 16px; } .ap-conversation-card { padding: 20px; } .ap-practice { flex-basis: 96%; gap: 12px; } .ap-practice > img { width: 80px; } .ap-tag { left: 104px; }  .ap-conversation-subtitle { font-size: 20px; } .ap-practice-copy { padding: 12px; } .ap-practice-copy strong { font-size: 18px; } .ap-evolution { padding: 16px; gap: 10px; } }
 }
