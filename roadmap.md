@@ -462,3 +462,7 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 
 ## Player contemplativo de orações
 - [x] Centralizar controles, limpar informações, oferecer frases curtas opcionais e imersão sálvia/lavanda; três testes passaram, reprodução, pausa e retorno por toque/teclado conferidos em 320/393/1280px, build OK; sem publicar.
+
+## Ritmo contemplativo do player
+- [x] Mostrar tempo crescente e palavras suaves com legenda elevada na imersão.
+- [x] Cinco testes passaram; áudio real, tempo crescente, palavras graduais, legenda abaixo do tempo, pausa e retorno por toque/teclado conferidos em 320/393/1280px; build OK, sem publicar.

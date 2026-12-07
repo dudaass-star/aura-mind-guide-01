@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, CloudMoon, Compass, Heart, Headphones, Loader2, Moon, Pause, Play, RotateCcw, RotateCw, Sprout, Sunrise, Text } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { prayerCaptionAt, PRAYER_IMMERSION_DELAY } from "@/lib/prayer-player";
+import { prayerCaptionFrameAt, PRAYER_IMMERSION_DELAY } from "@/lib/prayer-player";
 import { requestDegustacaoContent } from "@/lib/degustacao";
 import { MovementGiftPrompt } from "@/components/movement/MovementGiftPrompt";
 import { canOfferGift, readGiftState, writeGiftState } from "@/lib/movement-gift-cadence";
@@ -101,7 +101,7 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
   const [immersed, setImmersed] = useState(false);
   const [interaction, setInteraction] = useState(0);
   const [error, setError] = useState("");
-  const caption = prayerCaptionAt(cues, currentTime);
+  const caption = prayerCaptionFrameAt(cues, currentTime);
   const revealControls = () => { setImmersed(false); setInteraction((value) => value + 1); };
   useEffect(() => {
     if (!playing || waiting || error || !open) { setImmersed(false); return; }
@@ -153,17 +153,17 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
       </header>
       {immersed ? <>
         <Button variant="ghost" className="prayer-immersion-return" onClick={revealControls} aria-label="Mostrar controles da oração" />
-        <p className="prayer-immersion-clock" aria-label="Tempo restante">{formatTime(Math.max(0, duration - currentTime))}</p>
+        <p className="prayer-immersion-clock" aria-label="Tempo decorrido">{formatTime(currentTime)}</p>
       </> : <div className="prayer-controls prayer-center-controls">
           <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => seek(currentTime - 10)} aria-label="Voltar 10 segundos" title="Voltar 10 segundos"><RotateCcw /></Button>
           <Button size="icon" className="prayer-main-play rounded-full" onClick={() => void togglePlay()} aria-label={playing ? "Pausar oração" : error ? "Tentar tocar novamente" : "Tocar oração"} disabled={waiting && !playing}>{waiting ? <Loader2 className="animate-spin" /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Button>
           <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => seek(currentTime + 10)} aria-label="Avançar 10 segundos" title="Avançar 10 segundos"><RotateCw /></Button>
       </div>}
       <footer className="prayer-player-footer">
-        <div className="prayer-caption" aria-label="Texto da oração">{showText && caption && <p key={caption} className="prayer-caption-line">{caption}</p>}</div>
+        <div className="prayer-caption" aria-label="Texto da oração">{showText && caption && <p key={caption.key} className="prayer-caption-line" aria-label={caption.words.slice(0, caption.visibleWords).join(" ")}>{caption.words.map((word, index) => <span key={index} className="prayer-caption-word" data-visible={index < caption.visibleWords} aria-hidden="true">{word}{index < caption.words.length - 1 ? " " : ""}</span>)}</p>}</div>
         {!immersed && <div className="prayer-controls space-y-4">
           {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
-          <div className="space-y-2"><Slider value={[currentTime]} min={0} max={duration} step={0.1} onValueChange={([value]) => seek(value)} aria-label="Progresso da oração" /><div className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>−{formatTime(Math.max(0, duration - currentTime))}</span></div></div>
+          <div className="space-y-2"><Slider value={[currentTime]} min={0} max={duration} step={0.1} onValueChange={([value]) => seek(value)} aria-label="Progresso da oração" /><div className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div></div>
           <div className="flex justify-center"><Button variant="ghost" size="sm" role="switch" aria-checked={showText} aria-label="Texto da oração" className="gap-2 text-xs" onClick={() => setShowText((value) => !value)}><Text className="h-4 w-4" />{showText ? "Com texto" : "Sem texto"}<span className="prayer-text-switch" data-checked={showText} aria-hidden="true" /></Button></div>
         </div>}
       </footer>
