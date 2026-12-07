@@ -1827,6 +1827,30 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
   .ap-bottom-nav button[aria-current] { color: hsl(var(--primary)); }
   .ap-bottom-nav button[aria-current] > span { background: hsl(var(--secondary)); }
   .ap-home { gap: 24px; }
+  .ap-header .ap-home-greeting { color: hsl(var(--primary)); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 5px; }
+  .ap-home .ap-conversation-card { flex-direction: row; align-items: center; gap: 12px; padding: 20px 16px; border-radius: 16px; border: 1px solid hsl(var(--secondary)); background: hsl(var(--card)); }
+  .ap-home .ap-conversation-card .ap-avatar-wrap img { width: 56px; height: 56px; box-shadow: none; }
+  .ap-home .ap-conversation-copy { flex: 1; min-width: 0; }
+  .ap-home .ap-conversation-title { gap: 8px; }
+  .ap-home .ap-conversation-title strong { font-size: 16px; line-height: 1.25; color: hsl(var(--foreground)); }
+  .ap-home .ap-conversation-title small { flex-shrink: 0; font-size: 11px; color: hsl(var(--muted-foreground)); }
+  .ap-conversation-preview { display: flex; align-items: center; gap: 8px; margin-top: 5px; color: hsl(var(--muted-foreground)); font-size: 14px; }
+  .ap-conversation-preview > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ap-conversation-preview > svg { flex-shrink: 0; }
+  .ap-home-today { padding: 14px 16px; border-radius: 16px; }
+  .ap-home-today small { font-size: 10px; font-weight: 600; text-transform: uppercase; opacity: .75; }
+  .ap-home .ap-practices { padding: 0; }
+  .ap-home .ap-practice { display: block; aspect-ratio: 3/4; border-radius: 24px; }
+  .ap-home .ap-practice > img { position: absolute; inset: 0; height: 100%; width: 100%; aspect-ratio: auto; object-fit: cover; }
+  .ap-home .ap-practice-veil { display: block; position: absolute; inset: 0; background: hsl(var(--ap-scrim) / .4); }
+  .ap-home .ap-tag { position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 99px; font-size: 10px; font-weight: 600; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+  .ap-home .ap-practice:first-child .ap-tag { background: hsl(var(--ap-rose)); color: hsl(var(--ap-rose-foreground)); }
+  .ap-home .ap-practice-copy { position: absolute; inset: auto 0 0; padding: 14px; gap: 5px; background: hsl(var(--ap-scrim) / .82); color: hsl(var(--foreground)); }
+  .ap-home .ap-practice-copy > svg { display: block; width: 18px; height: 18px; color: hsl(var(--accent)); margin-bottom: 3px; }
+  .ap-home .ap-practice:first-child .ap-practice-copy > svg { color: hsl(var(--ap-rose)); }
+  .ap-home .ap-practice-copy strong { font-size: 18px; }
+  .ap-home .ap-practice-copy small { font-size: 12px; line-height: 1.35; color: hsl(var(--foreground) / .85); }
+  .ap-home .ap-practice-copy > span { font-size: 11px; color: hsl(var(--primary)); margin-top: 7px; }
   .ap-home .ap-list { border-radius: 18px; }
   .ap-panel, .ap-calendar, .ap-practice-feature, .ap-list, .ap-movement { border-radius: 20px; }
   .ap-percurso { gap: 28px; }

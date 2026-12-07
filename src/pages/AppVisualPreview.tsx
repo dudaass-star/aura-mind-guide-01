@@ -112,18 +112,17 @@ export default function AppVisualPreview() {
     <div className={`ap-shell ${area === "conversar" ? "ap-shell-chat" : ""}`}>
       {area === "conversar" ? <header className="ap-chat-header">{iconButton(ArrowLeft, "Voltar para conversas", () => open("inicio"))}<span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i /></span><div><h1>AURA</h1><p>Conversa ilustrativa</p></div></header> : <header className="ap-header">
         {area !== "inicio" && iconButton(ArrowLeft, "Voltar ao início", () => open("inicio"))}
-        <div><p>{area === "inicio" ? "Seu espaço" : area === "insights" ? "Sua evolução" : area === "sessoes" ? "Seus encontros" : "Seu espaço"}</p><h1>{area === "inicio" ? "Olá, Marina." : titles[area]}</h1></div>
+        <div><p className={area === "inicio" ? "ap-home-greeting" : undefined}>{area === "inicio" ? "Olá, Marina" : area === "insights" ? "Sua evolução" : area === "sessoes" ? "Seus encontros" : "Seu espaço"}</p><h1>{titles[area]}</h1></div>
         <div className="ap-account">{iconButton(MoreVertical, "Abrir menu da conta", () => setMenu(!menu))}{menu && <div className="ap-account-menu"><strong>Marina · exemplo fictício</strong><button onClick={() => sample("A alteração de plano")}>Meu plano</button><button onClick={() => sample("A ajuda e suporte")}>Ajuda e suporte</button><button onClick={() => sample("O gerenciamento da assinatura")}>Pausar ou cancelar</button><small>Sem acesso a uma conta real.</small></div>}</div>
       </header>}
       <div className={`ap-content ${area === "conversar" ? "ap-chat-canvas" : ""}`} ref={contentRef}>
         {notice && <div className="ap-inline-notice" role="status"><span>{notice}</span>{iconButton(X, "Fechar aviso", () => setNotice(""))}</div>}
         {area === "inicio" && <div className="ap-home">
           <button type="button" className="ap-conversation-card" onClick={() => open("conversar")} aria-label="Abrir conversa com a AURA">
-            <span className="ap-conversation-presence"><span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i /></span><span><small>AURA · por aqui</small><strong>Continuar com a AURA</strong></span></span>
-            <span className="ap-conversation-subtitle">Como foi ouvir sua própria ideia em voz alta?</span>
-            <span className="ap-conversation-cta">Vamos conversar<ArrowRight size={18} strokeWidth={1.6} /></span>
+            <span className="ap-avatar-wrap"><img src={aura.url} alt="AURA" /><i aria-label="AURA disponível" /></span>
+            <span className="ap-conversation-copy"><span className="ap-conversation-title"><strong>Converse com a AURA</strong><small>17:26</small></span><span className="ap-conversation-preview"><span>Como foi ouvir sua própria ideia em voz alta?</span><ChevronRight size={16} /></span></span>
           </button>
-          <section><h2>Seu acompanhamento</h2><div className="ap-list">{row("hoje", "Hoje", "O que te acompanha agora", Sun)}{row("sessoes", "Sessões", "Seus encontros com a AURA", CalendarDays)}{row("insights", "Seu Percurso", "Rever o que fez sentido", Sparkles)}{row("sobre", "Sobre você", "Sua história reunida", UserRound)}</div></section>
+          <button type="button" className="ap-feature ap-home-today" onClick={() => open("hoje")} aria-label="Abrir Hoje"><span className="ap-area-icon"><Sun size={20} strokeWidth={1.6} /></span><span><small>Seu momento</small><strong>Hoje com a AURA</strong><p>O que te acompanha agora</p></span><ChevronRight size={16} /></button>
           <section><h2>Um momento para você</h2>{practices}</section>
           <section><h2>Para se aprofundar</h2><button type="button" className="ap-feature ap-lilac" onClick={() => open("jornadas")} aria-label="Abrir Jornadas"><span className="ap-area-icon"><BookOpen size={21} /></span><span><strong>Jornadas</strong><p>8 trilhas com 8 episódios: ansiedade, autoconfiança, relacionamentos e mais.</p></span><ChevronRight size={17} /></button></section>
           <section><h2>Faça parte de algo maior</h2><article className="ap-movement"><img src={movement} alt="Pessoas abraçadas no Movimento Olá Aura" /><div><p className="ap-kicker"><HeartHandshake size={16} />Movimento Olá Aura</p><h3>Lembrou de alguém que está passando por um momento difícil?</h3><p>Faça parte do Movimento e leve esse apoio para quem você ama. Ninguém deveria enfrentar tudo sozinho.</p><button type="button" className="ap-primary" onClick={() => open("movimento")}>Fazer parte do Movimento<ArrowRight size={17} /></button></div></article></section>

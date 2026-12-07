@@ -13,6 +13,7 @@
 - [x] Conferir rascunho final no painel e entrada no App como Erika, sem bloqueio e sem abrir conversa ou enviar email.
 
 ## Prévia visual isolada do App
+- [x] Alinhar somente o Início da prévia: cabeçalho, conversa horizontal com retrato, Hoje e práticas 3:4; navegação e imagens conferidas em 320/455/1280px, build OK. App oficial e outras abas preservados; sem publicar.
 - [x] Corrigir fidelidade da prévia: Hoje sem blocos extras, conversa de 13px com doodles/player slim e leitura independente, calendário no agendamento, Percurso com livros/evolução/marcos, capas proporcionais; navegação, agendamento/reagendamento, capítulos e filtros conferidos em 320/393/1280px, sem operações de clientes e build OK. Conteúdo fictício; App oficial preservado, sem publicar.
 - [x] Lapidar somente prévia com base marinho fosco, paleta completa V6, Figtree e Percurso editorial; áreas, capítulos, confirmação ilustrativa e conversa local conferidos em 320/393/1280px sem operações de clientes. App oficial preservado; sem publicar.
 - [x] Refinar apenas a prévia com atmosfera pérola/sálvia, conversa protagonista, práticas horizontais, superfícies orgânicas, amostra de voz e navegação translúcida; telas e controles conferidos em 320/393/1280px, sem chamadas de ações de clientes, entrada oficial separada. Sem publicar ou aplicar ao App oficial.
