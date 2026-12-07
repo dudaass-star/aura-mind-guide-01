@@ -4,6 +4,7 @@ import { sendMessage, sendAudio, sendProactive } from "../_shared/whatsapp-provi
 import { getInstanceConfigForUser } from "../_shared/instance-helper.ts";
 import { sendDunningWhatsApp } from "../_shared/dunning-whatsapp.ts";
 import { routeNotification } from "../_shared/notification-router.ts";
+import { canRunWooviTask } from './woovi-task-policy.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Recuperação do PIX Automático (Woovi): utilitários
@@ -298,11 +299,30 @@ Deno.serve(async (req) => {
         console.log(`🔧 Processing task ${task.id}: type=${task.task_type}, user=${task.user_id}`);
 
         // Get user profile for phone and instance config
-        const { data: profileRow } = await supabase
+        const { data: profileRow, error: profileError } = await supabase
           .from('profiles')
-          .select('phone, name, whatsapp_instance_id')
+          .select('id, phone, name, whatsapp_instance_id, card_gateway, plan_expires_at')
           .eq('user_id', task.user_id)
           .maybeSingle();
+        if (profileError) throw profileError;
+
+        const payload = task.payload as Record<string, any>;
+        const isWooviRecovery = task.task_type.startsWith('woovi_')
+          || (task.task_type === 'dunning_pix_followup' && payload.provider === 'woovi');
+        if (isWooviRecovery) {
+          const subscriptionId = String(payload.subscription_id || '');
+          const { data: mandate, error: mandateError } = await supabase.from('woovi_subscriptions')
+            .select('user_id,status,replaced_by_subscription_id').eq('subscription_id', subscriptionId).maybeSingle();
+          if (mandateError) throw mandateError;
+          if (!canRunWooviTask(profileRow, mandate, payload.source === 'mandate_never_authorized')) {
+            await cancelWooviRecovery(supabase, subscriptionId);
+            const { error } = await supabase.from('scheduled_tasks')
+              .update({ status: 'canceled', executed_at: new Date().toISOString() }).eq('id', task.id);
+            if (error) throw error;
+            console.log('🛡️ Recuperação Woovi obsoleta ignorada: contrato atual preservado');
+            continue;
+          }
+        }
 
         if (!profileRow?.phone && !PHONELESS_TASK_TYPES.has(task.task_type)) {
           console.warn(`⚠️ No phone found for user ${task.user_id}, marking as failed`);
@@ -326,8 +346,6 @@ Deno.serve(async (req) => {
             console.warn('⚠️ Could not get instance config, using env vars');
           }
         }
-
-        const payload = task.payload as Record<string, any>;
 
         // ====================================================================
         // TASK TYPE HANDLERS
@@ -1258,7 +1276,9 @@ Deno.serve(async (req) => {
               .from('profiles')
               // canceled_at é o que libera o winback (D+3/D+14/D+30).
               .update({ payment_failed_at: new Date().toISOString(), status: 'canceled', canceled_at: new Date().toISOString() })
-              .eq('user_id', task.user_id);
+              .eq('user_id', task.user_id)
+              .or('card_gateway.eq.woovi,card_gateway.is.null')
+              .lte('plan_expires_at', new Date().toISOString());
             console.log(`🛑 woovi ${subscriptionId} encerrado após recuperação silenciosa`);
             break;
           }

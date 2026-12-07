@@ -16,6 +16,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+import { hasPaidAccessMismatch, unsupportedDraftDates } from './draft-integrity.ts';
+
 const log = (s: string, d?: unknown) => console.log(`[SUPPORT-AGENT] ${s}${d ? ` - ${JSON.stringify(d)}` : ""}`);
 
 // Formata timestamp Unix (segundos) em string BRT legível: "26/05/2026 14:30 BRT".
@@ -132,7 +134,8 @@ IMPORTANTE:
 - Para reembolso de alto valor (>R$100) ou casos jurídicos, sugira "none" e escale ao admin no rascunho
 
 REGRA DE ACESSO AO PORTAL (INVIOLÁVEL):
-- Se o ticket é sobre acesso ao /meu-espaco — ex.: "não consigo entrar", "esqueci a senha", "como acesso", "não recebi o link", "quero ver minhas sessões/cápsulas/jornadas/insights no portal" — suggested_action.type DEVE ser "send_portal_link".
+- Antes de orientar login, compare o direito pago e o status do perfil. Pagamento vigente com perfil bloqueado é uma inconsistência de liberação: classifique como bug, ação none e revisão humana. Não atribua ao login nem confirme restabelecimento sem registro de correção.
+- Se o direito de acesso estiver coerente e o problema for a entrada no /meu-espaco, suggested_action.type deve ser "send_portal_link".
 - O draft_body DEVE conter literalmente a URL https://olaaura.com.br/meu-espaco (texto puro, sem placeholder tipo {{PORTAL_LINK}}, sem "?t=...", sem encurtador).
 - Explique em uma linha curta: "entre com o mesmo email da sua conta — pode usar Google ou pedir um código de 8 dígitos por email". Não há senha cadastrada.
 - PROIBIDO redirecionar o cliente pro WhatsApp pra resolver acesso ao portal.
@@ -218,7 +221,7 @@ serve(async (req) => {
     ) || customerRequestedRefund([ticket.subject]);
 
     // Build customer context
-    const context: Record<string, unknown> = { ticket: { subject: ticket.subject, category: ticket.category } };
+    const context: Record<string, unknown> = { current_date_brt: fmtBRT(Date.now() / 1000), ticket: { subject: ticket.subject, category: ticket.category } };
     let retentionOffers: SupportRetentionOffer[] = [];
     let retentionLookupFailed = false;
 
@@ -274,7 +277,7 @@ serve(async (req) => {
     if (ticket.profile_user_id) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id, user_id, name, phone, email, plan, billing_cycle, status, trial_started_at, plan_expires_at, sessions_used_this_month, created_at")
+        .select("id, user_id, name, phone, email, plan, billing_cycle, card_gateway, status, canceled_at, payment_failed_at, trial_started_at, plan_expires_at, sessions_used_this_month, created_at")
         .eq("user_id", ticket.profile_user_id)
         .single();
       context.profile = profile;
@@ -349,6 +352,7 @@ serve(async (req) => {
                 id: s.id, status: s.status,
                 cancel_at_period_end: s.cancel_at_period_end,
                 is_active_now: isActiveNow,
+                latest_invoice_id: typeof s.latest_invoice === 'string' ? s.latest_invoice : s.latest_invoice?.id ?? null,
                 price_id: item?.price.id,
                 amount_cents: item?.price.unit_amount,
                 amount_brl: fmtBRL(item?.price.unit_amount ?? null),
@@ -359,10 +363,10 @@ serve(async (req) => {
                 trial_start_brt: fmtBRT(s.trial_start),
                 trial_end: s.trial_end,
                 trial_end_brt: fmtBRT(s.trial_end),
-                current_period_start: (item as { current_period_start?: number } | undefined)?.current_period_start ?? null,
-                current_period_start_brt: fmtBRT((item as { current_period_start?: number } | undefined)?.current_period_start ?? null),
-                current_period_end: (item as { current_period_end?: number } | undefined)?.current_period_end ?? null,
-                current_period_end_brt: fmtBRT((item as { current_period_end?: number } | undefined)?.current_period_end ?? null),
+                current_period_start: (item as { current_period_start?: number } | undefined)?.current_period_start ?? s.current_period_start ?? null,
+                current_period_start_brt: fmtBRT((item as { current_period_start?: number } | undefined)?.current_period_start ?? s.current_period_start),
+                current_period_end: (item as { current_period_end?: number } | undefined)?.current_period_end ?? s.current_period_end ?? null,
+                current_period_end_brt: fmtBRT((item as { current_period_end?: number } | undefined)?.current_period_end ?? s.current_period_end),
                 canceled_at: s.canceled_at,
                 canceled_at_brt: fmtBRT(s.canceled_at),
                 ended_at: s.ended_at,
@@ -431,15 +435,16 @@ serve(async (req) => {
     // Sem isto o agente era cego para o PIX Automático e mandava cliente antigo
     // para o /v2 (checkout de cliente novo).
     try {
-      let prof: { id: string; user_id: string; plan: string | null; billing_cycle: string | null; status: string | null; card_gateway: string | null; plan_expires_at: string | null } | null = null;
+      type RenewalProfile = { id: string; user_id: string; plan: string | null; billing_cycle: string | null; status: string | null; card_gateway: string | null; plan_expires_at: string | null };
+      let prof: RenewalProfile | null = null;
       const sel = "id, user_id, plan, billing_cycle, status, card_gateway, plan_expires_at";
       if (ticket.profile_user_id) {
         const { data } = await supabase.from("profiles").select(sel).eq("user_id", ticket.profile_user_id).maybeSingle();
-        prof = data as typeof prof;
+        prof = data as RenewalProfile | null;
       }
       if (!prof && ticket.customer_email) {
         const { data } = await supabase.from("profiles").select(sel).ilike("email", ticket.customer_email).limit(1).maybeSingle();
-        prof = data as typeof prof;
+        prof = data as RenewalProfile | null;
       }
       if (renew_retention_offer_id && (!prof || prof.card_gateway !== "woovi")) {
         throw new Error("Renovação de oferta indisponível para este provedor");
@@ -829,6 +834,19 @@ ${ticket.profile_user_id ? "" : `- CADASTRO NÃO LOCALIZADO: não confirme statu
       args.suggested_action = args.suggested_actions[0];
     }
 
+    const accessMismatch = hasPaidAccessMismatch(context);
+    const invalidDates = unsupportedDraftDates(args.draft_response || '', context);
+    if (accessMismatch || invalidDates.length) {
+      args.category = 'bug';
+      args.severity = 'media';
+      args.draft_response = accessMismatch
+        ? 'Olá! Confirmei um pagamento e uma assinatura vigente, mas o cadastro está com o acesso bloqueado. Há uma inconsistência na liberação que precisa ser corrigida pela equipe. Desculpe pela interrupção. Vamos verificar a correção antes de confirmar que o acesso voltou.'
+        : 'Olá! Precisamos conferir os registros deste atendimento antes de confirmar datas e condições. A equipe vai revisar essas informações para responder com segurança.';
+      args.suggested_actions = [{ type: 'none', reason: accessMismatch ? 'Inconsistência entre pagamento vigente e perfil bloqueado: revisão humana necessária' : 'Data do rascunho ausente dos registros: revisão humana necessária' }];
+      args.suggested_action = args.suggested_actions[0];
+      args.summary = accessMismatch ? 'Pagamento vigente com perfil bloqueado; não é diagnóstico de login.' : 'Rascunho rejeitado por datas não comprovadas no contexto.';
+    }
+
     // Mark previous drafts as not current
     await supabase.from("support_ticket_drafts").update({ is_current: false }).eq("ticket_id", ticket_id);
 
@@ -848,7 +866,7 @@ ${ticket.profile_user_id ? "" : `- CADASTRO NÃO LOCALIZADO: não confirme statu
     const previouslyAutoReplied = (ticket.auto_reply_attempts || 0) > 0 || !!ticket.reopened_at;
     const manualReview = (messages || []).some(m => m.direction === "inbound" && m.headers?.["manual-review"] === true);
     const hasRetentionContext = retentionLookupFailed || retentionOffers.some(offerWasPromised) || !!renew_retention_offer_id;
-    const autoEligible = !hasRetentionContext && !manualReview && isSafeCategory && isSafeAction && hasGoodKbMatch && isLowSeverity && !recurringCustomer && !previouslyAutoReplied;
+    const autoEligible = !accessMismatch && !invalidDates.length && !hasRetentionContext && !manualReview && isSafeCategory && isSafeAction && hasGoodKbMatch && isLowSeverity && !recurringCustomer && !previouslyAutoReplied;
 
     log("Auto-reply eligibility", {
       ticket_id,
