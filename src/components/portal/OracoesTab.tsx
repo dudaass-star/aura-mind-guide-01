@@ -98,7 +98,7 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
   const [waiting, setWaiting] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(prayer.duration);
-  const [showText, setShowText] = useState(false);
+  const [showText, setShowText] = useState(true);
   const [error, setError] = useState("");
   const [lyricsHeight, setLyricsHeight] = useState(0);
   const previousCueRef = useRef<number | null>(null);
