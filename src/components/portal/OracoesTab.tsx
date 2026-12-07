@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, CloudMoon, Compass, Heart, Headphones, Loader2, Moon, Pause, Play, RotateCcw, RotateCw, Sprout, Sunrise, Text } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { prayerCaptionFrameAt, PRAYER_IMMERSION_DELAY } from "@/lib/prayer-player";
+import { prayerCaptionFrameAt, PRAYER_IMMERSION_DELAY, PRAYER_CAPTION_DISSOLVE_MS, type PrayerCaptionFrame } from "@/lib/prayer-player";
 import { requestDegustacaoContent } from "@/lib/degustacao";
 import { MovementGiftPrompt } from "@/components/movement/MovementGiftPrompt";
 import { canOfferGift, readGiftState, writeGiftState } from "@/lib/movement-gift-cadence";
@@ -160,7 +160,7 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
           <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => seek(currentTime + 10)} aria-label="Avançar 10 segundos" title="Avançar 10 segundos"><RotateCw /></Button>
       </div>}
       <footer className="prayer-player-footer">
-        <div className="prayer-caption" aria-label="Texto da oração">{showText && caption && <p key={caption.key} className="prayer-caption-line" aria-label={caption.words.slice(0, caption.visibleWords).join(" ")}>{caption.words.map((word, index) => <span key={index} className="prayer-caption-word" data-visible={index < caption.visibleWords} aria-hidden="true">{word}{index < caption.words.length - 1 ? " " : ""}</span>)}</p>}</div>
+        <PrayerCaption frame={showText ? caption : null} enabled={showText} />
         {!immersed && <div className="prayer-controls space-y-4">
           {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
           <div className="space-y-2"><Slider value={[currentTime]} min={0} max={duration} step={0.1} onValueChange={([value]) => seek(value)} aria-label="Progresso da oração" /><div className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div></div>
@@ -170,4 +170,20 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
       <audio ref={audioRef} src={prayer.audioUrl} preload="metadata" onLoadedMetadata={(event) => { const value = event.currentTarget.duration; if (Number.isFinite(value)) setDuration(value); }} onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)} onPlay={() => { setPlaying(true); if (!startedRef.current) { startedRef.current = true; onStarted?.(); } }} onPause={() => setPlaying(false)} onPlaying={() => setWaiting(false)} onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)} onEnded={() => { setPlaying(false); setWaiting(false); onEnded?.(); }} onError={() => { setPlaying(false); setWaiting(false); setError("Não foi possível carregar a oração. Tente novamente."); }} />
     </Dialog.Content>
   </Dialog.Portal></Dialog.Root>;
+}
+
+// Duas camadas na mesma área: a frase anterior dissolve sem deslocar a seguinte.
+function PrayerCaption({ frame, enabled }: { frame: PrayerCaptionFrame | null; enabled: boolean }) {
+  const [layers, setLayers] = useState<{ current: PrayerCaptionFrame | null; previous: PrayerCaptionFrame | null }>({ current: frame, previous: null });
+  const key = frame?.key ?? null;
+  useEffect(() => {
+    if (!enabled) { setLayers({ current: null, previous: null }); return; }
+    setLayers((old) => old.current?.key === key ? old : { current: frame, previous: old.current });
+    const timer = window.setTimeout(() => setLayers((old) => ({ ...old, previous: null })), PRAYER_CAPTION_DISSOLVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [key, enabled]);
+  return <div className="prayer-caption" aria-label="Texto da oração">
+    {enabled && layers.previous && <p key={`old:${layers.previous.key}`} className="prayer-caption-line prayer-caption-out" aria-hidden="true">{layers.previous.words.join(" ")}</p>}
+    {enabled && layers.current && <p key={layers.current.key} className="prayer-caption-line prayer-caption-current">{layers.current.words.join(" ")}</p>}
+  </div>;
 }

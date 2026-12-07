@@ -978,10 +978,12 @@
 .prayer-player .prayer-main-play { width: clamp(5rem, 20vw, 7rem); height: clamp(5rem, 20vw, 7rem); background: hsl(var(--primary) / 0.82); color: hsl(var(--primary-foreground)); border: 1px solid hsl(var(--foreground) / 0.3); box-shadow: 0 6px 30px hsl(var(--background) / 0.15); }
 .prayer-main-play svg { width: 2rem; height: 2rem; }
 .prayer-player-footer { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 42rem); padding: 0 1.5rem max(1.25rem, env(safe-area-inset-bottom)); }
-.prayer-caption { display: flex; align-items: center; justify-content: center; min-height: 5.5rem; margin-bottom: 0.75rem; pointer-events: none; }
-.prayer-caption-line { max-width: 30rem; margin: 0; font-family: "Figtree", sans-serif; font-size: clamp(1.125rem, 4.8vw, 1.5rem); font-weight: 400; line-height: 1.5; text-align: center; text-wrap: balance; color: hsl(var(--foreground)); text-shadow: 0 2px 6px hsl(var(--background) / 0.9); }
-.prayer-caption-word { opacity: 0; transition: opacity 650ms ease; }
-.prayer-caption-word[data-visible="true"] { opacity: 1; }
+.prayer-caption { display: grid; align-items: center; justify-items: center; min-height: 6.5rem; margin-bottom: 0.75rem; pointer-events: none; }
+.prayer-caption-line { grid-area: 1 / 1; width: 100%; max-width: 30rem; margin: 0; font-family: "Figtree", sans-serif; font-size: clamp(1.125rem, 4.8vw, 1.5rem); font-weight: 400; line-height: 1.5; text-align: center; text-wrap: balance; color: hsl(var(--foreground)); text-shadow: 0 2px 6px hsl(var(--background) / 0.9); }
+.prayer-caption-current { animation: prayer-caption-in 500ms ease both; }
+.prayer-caption-out { animation: prayer-caption-out 500ms ease both; }
+@keyframes prayer-caption-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes prayer-caption-out { from { opacity: 1; } to { opacity: 0; } }
 .prayer-text-switch { width: 1.75rem; height: 1rem; border-radius: 1rem; background: hsl(var(--foreground) / 0.2); padding: 2px; }
 .prayer-text-switch::after { content: ""; display: block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: hsl(var(--foreground)); transition: transform 200ms; }
 .prayer-text-switch[data-checked="true"] { background: hsl(var(--primary) / 0.8); }
@@ -991,10 +993,10 @@
 .prayer-immersion-clock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: clamp(3.5rem, 16vw, 6rem); line-height: 1.1; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; pointer-events: none; }
 .prayer-player[data-immersed="true"][data-reading="true"] .prayer-immersion-clock { top: 39%; }
 .prayer-player[data-immersed="true"] .prayer-player-footer { top: calc(39% + clamp(3rem, 9vw, 4rem)); bottom: auto; pointer-events: none; }
-.prayer-player[data-immersed="true"] .prayer-caption-line { font-size: clamp(1.5rem, 6vw, 2rem); }
+.prayer-player[data-immersed="true"] .prayer-caption-line { font-size: clamp(1.375rem, 5.5vw, 1.75rem); }
 .prayer-controls { animation: prayer-controls-in 350ms ease; }
 @keyframes prayer-controls-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .prayer-controls { animation: none; } .prayer-player-shade::after, .prayer-text-switch::after, .prayer-caption-word { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .prayer-controls, .prayer-caption-current { animation: none; } .prayer-caption-out { display: none; } .prayer-player-shade::after, .prayer-text-switch::after { transition: none; } }
 .prayer-player .prayer-title { text-wrap: balance; }
 .prayer-player .font-display { font-family: "Figtree", sans-serif; }
 .prayer-body { grid-template-rows: auto minmax(0, 1fr); }
