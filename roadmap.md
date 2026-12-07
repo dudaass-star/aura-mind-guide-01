@@ -459,3 +459,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 
 ## Legenda de cinema nas orações
 - [x] Mostrar somente a frase sincronizada atual sobre a arte nítida, sem lista ou desfoque; quatro orações conferidas em 320/393/1280px, todas as frases dos quatro catálogos (incluindo a mais longa), áudio real, pausa, avanço e alternância sem cortes. Build OK; sem publicar.
+
+## Player contemplativo de orações
+- [x] Centralizar controles, limpar informações, oferecer frases curtas opcionais e imersão sálvia/lavanda; três testes passaram, reprodução, pausa e retorno por toque/teclado conferidos em 320/393/1280px, build OK; sem publicar.

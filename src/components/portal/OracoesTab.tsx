@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, CloudMoon, Compass, Heart, Headphones, Loader2, Moon, Pause, Play, RotateCcw, RotateCw, Sprout, Sunrise, Text } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { prayerCaptionAt, PRAYER_IMMERSION_DELAY } from "@/lib/prayer-player";
 import { requestDegustacaoContent } from "@/lib/degustacao";
 import { MovementGiftPrompt } from "@/components/movement/MovementGiftPrompt";
 import { canOfferGift, readGiftState, writeGiftState } from "@/lib/movement-gift-cadence";
@@ -91,15 +92,25 @@ export function OracoesTab({ isActive = true, isDegustacao = false, userId, prof
 function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { prayer: PrayerTrack; open: boolean; onEnded?: () => void; onStarted?: () => void; onOpenChange: (value: boolean) => void }) {
   const startedRef = useRef(false);
   const cues = prayer.cues;
-  const Icon = iconForPrayer(prayer.id);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(prayer.duration);
-  const [showText, setShowText] = useState(true);
+  const [showText, setShowText] = useState(false);
+  const [immersed, setImmersed] = useState(false);
+  const [interaction, setInteraction] = useState(0);
   const [error, setError] = useState("");
-  const activeIndex = cues.reduce((active, cue, index) => currentTime >= cue.start ? index : active, 0);
+  const caption = prayerCaptionAt(cues, currentTime);
+  const revealControls = () => { setImmersed(false); setInteraction((value) => value + 1); };
+  useEffect(() => {
+    if (!playing || waiting || error || !open) { setImmersed(false); return; }
+    const timer = window.setTimeout(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      setImmersed(true);
+    }, PRAYER_IMMERSION_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [playing, waiting, error, open, interaction]);
   useEffect(() => {
     if (!open) { audioRef.current?.pause(); setPlaying(false); setWaiting(false); setCurrentTime(0); setError(""); }
   }, [open]);
@@ -131,28 +142,30 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
   };
   return <Dialog.Root open={open} onOpenChange={onOpenChange}><Dialog.Portal>
     <Dialog.Overlay className="prayer-theme fixed inset-0 z-50 bg-background" />
-    <Dialog.Content className="prayer-theme prayer-player fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none" data-reading={showText} aria-describedby="prayer-description">
+    <Dialog.Content className="prayer-theme prayer-player fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none" data-reading={showText} data-immersed={immersed} aria-describedby="prayer-description" onPointerDown={() => setInteraction((value) => value + 1)} onKeyDown={() => setInteraction((value) => value + 1)} onClick={(event) => { if (event.target === event.currentTarget && playing) setImmersed(true); }}>
       <div className="prayer-player-scene" aria-hidden="true"><img src={prayer.image} alt="" className="prayer-player-backdrop" /><div className="prayer-player-shade" /></div>
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
+      <p id="prayer-description" className="sr-only">Reprodução da oração {prayer.title}</p>
+      <header className="prayer-controls prayer-player-header">
+        {!immersed && <>
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => onOpenChange(false)} aria-label="Fechar oração" title="Fechar oração"><ChevronDown /></Button>
-        <div className="text-center"><p className="text-xs font-semibold text-primary">Olá Aura</p><p id="prayer-description" className="text-xs text-muted-foreground">{prayer.moment}</p></div>
-        <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowText((value) => !value)} aria-label={showText ? "Só ouvir" : "Mostrar texto"} title={showText ? "Só ouvir" : "Mostrar texto"} aria-pressed={!showText}>{showText ? <Headphones /> : <Text />}</Button>
+        </>}
+        <Dialog.Title className={`prayer-title ${immersed ? "sr-only" : ""}`}>{prayer.title}</Dialog.Title>
       </header>
-      <div className={`prayer-body mx-auto grid min-h-0 w-full max-w-2xl flex-1 gap-3 px-6 sm:px-8 ${showText ? "" : "prayer-listen-only"}`}>
-        <div className="prayer-artwork flex min-w-0 flex-col justify-center">
-          <div className="mt-4 space-y-2"><p className="flex items-center gap-2 text-xs font-semibold text-primary"><Icon className="h-3.5 w-3.5" /> {prayer.theme}</p><Dialog.Title className="prayer-title font-display text-2xl font-medium leading-tight">{prayer.title}</Dialog.Title><p className="text-xs text-muted-foreground">Oração guiada · Com música suave</p></div>
-        </div>
-        {showText && <div className="prayer-caption" aria-label="Texto da oração"><p key={activeIndex} data-cue={activeIndex} aria-current="true" className="prayer-caption-line">{cues[activeIndex]?.text}</p></div>}
-      </div>
-      <footer className="mx-auto w-full max-w-2xl shrink-0 space-y-4 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-8">
-        {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
-        <div className="space-y-2"><Slider value={[currentTime]} min={0} max={duration} step={0.1} onValueChange={([value]) => seek(value)} aria-label="Progresso da oração" /><div className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div></div>
-        <div className="flex items-center justify-center gap-8">
+      {immersed ? <>
+        <Button variant="ghost" className="prayer-immersion-return" onClick={revealControls} aria-label="Mostrar controles da oração" />
+        <p className="prayer-immersion-clock" aria-label="Tempo restante">{formatTime(Math.max(0, duration - currentTime))}</p>
+      </> : <div className="prayer-controls prayer-center-controls">
           <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => seek(currentTime - 10)} aria-label="Voltar 10 segundos" title="Voltar 10 segundos"><RotateCcw /></Button>
-          <Button size="icon" className="h-16 w-16 rounded-full [&_svg]:h-7 [&_svg]:w-7" onClick={() => void togglePlay()} aria-label={playing ? "Pausar oração" : error ? "Tentar tocar novamente" : "Tocar oração"} disabled={waiting && !playing}>{waiting ? <Loader2 className="animate-spin" /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Button>
+          <Button size="icon" className="prayer-main-play rounded-full" onClick={() => void togglePlay()} aria-label={playing ? "Pausar oração" : error ? "Tentar tocar novamente" : "Tocar oração"} disabled={waiting && !playing}>{waiting ? <Loader2 className="animate-spin" /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Button>
           <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => seek(currentTime + 10)} aria-label="Avançar 10 segundos" title="Avançar 10 segundos"><RotateCw /></Button>
-        </div>
-        <div className="flex justify-center"><Button variant="ghost" size="sm" className="gap-2 text-xs text-muted-foreground" onClick={() => setShowText((value) => !value)}>{showText ? <Headphones /> : <Text />}{showText ? "Só ouvir" : "Acompanhar oração"}</Button></div>
+      </div>}
+      <footer className="prayer-player-footer">
+        <div className="prayer-caption" aria-label="Texto da oração">{showText && caption && <p key={caption} className="prayer-caption-line">{caption}</p>}</div>
+        {!immersed && <div className="prayer-controls space-y-4">
+          {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
+          <div className="space-y-2"><Slider value={[currentTime]} min={0} max={duration} step={0.1} onValueChange={([value]) => seek(value)} aria-label="Progresso da oração" /><div className="flex justify-between text-xs tabular-nums text-muted-foreground"><span>{formatTime(currentTime)}</span><span>−{formatTime(Math.max(0, duration - currentTime))}</span></div></div>
+          <div className="flex justify-center"><Button variant="ghost" size="sm" role="switch" aria-checked={showText} aria-label="Texto da oração" className="gap-2 text-xs" onClick={() => setShowText((value) => !value)}><Text className="h-4 w-4" />{showText ? "Com texto" : "Sem texto"}<span className="prayer-text-switch" data-checked={showText} aria-hidden="true" /></Button></div>
+        </div>}
       </footer>
       <audio ref={audioRef} src={prayer.audioUrl} preload="metadata" onLoadedMetadata={(event) => { const value = event.currentTarget.duration; if (Number.isFinite(value)) setDuration(value); }} onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)} onPlay={() => { setPlaying(true); if (!startedRef.current) { startedRef.current = true; onStarted?.(); } }} onPause={() => setPlaying(false)} onPlaying={() => setWaiting(false)} onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)} onEnded={() => { setPlaying(false); setWaiting(false); onEnded?.(); }} onError={() => { setPlaying(false); setWaiting(false); setError("Não foi possível carregar a oração. Tente novamente."); }} />
     </Dialog.Content>

@@ -967,11 +967,29 @@
 .prayer-player { height: 100dvh; letter-spacing: 0; isolation: isolate; overflow: hidden; --muted-foreground: 150 12% 82%; }
 .prayer-player-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .prayer-player-backdrop { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.prayer-player-shade { position: absolute; inset: 0; background: linear-gradient(180deg, hsl(var(--background) / 0.6) 0%, hsl(var(--background) / 0.12) 28%, hsl(var(--background) / 0.35) 50%, hsl(var(--background) / 0.9) 78%, hsl(var(--background) / 0.98) 100%); }
-.prayer-player .prayer-artwork { justify-content: flex-end; padding-bottom: 1rem; }
-.prayer-player[data-reading="true"] .prayer-artwork { justify-content: flex-start; padding-bottom: 0; }
-.prayer-caption { display: flex; align-items: flex-end; justify-content: center; min-height: 0; padding-bottom: 0.5rem; }
-.prayer-caption-line { max-width: 36rem; margin: 0; font-family: "Figtree", sans-serif; font-size: clamp(1.0625rem, 4.6vw, 1.5rem); font-weight: 500; line-height: 1.45; text-align: center; text-wrap: pretty; color: hsl(var(--foreground)); text-shadow: 0 2px 6px hsl(var(--background) / 0.9), 0 1px 2px hsl(var(--background)); }
+/* O recolhimento usa a paleta da Olá Aura sem desfocar a fotografia. */
+.prayer-player { --prayer-veil-sage: 147 29% 25%; --prayer-veil-lilac: 270 42% 64%; }
+.prayer-player-shade { position: absolute; inset: 0; background: linear-gradient(180deg, hsl(var(--background) / 0.48), hsl(var(--background) / 0.08) 35%, hsl(var(--background) / 0.16) 58%, hsl(var(--background) / 0.82)); }
+.prayer-player-shade::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 800ms ease; background: linear-gradient(165deg, hsl(var(--prayer-veil-lilac) / 0.42), hsl(var(--prayer-veil-sage) / 0.65) 65%, hsl(var(--background) / 0.74)); }
+.prayer-player[data-immersed="true"] .prayer-player-shade::after { opacity: 1; }
+.prayer-player-header { position: absolute; inset: 0 0 auto; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 0; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: start; gap: 0.75rem; }
+.prayer-player-header .prayer-title:not(.sr-only) { font-family: "Figtree", sans-serif; font-size: clamp(1.2rem, 4.8vw, 1.8rem); text-align: center; font-weight: 500; margin: 0.5rem auto 0; }
+.prayer-center-controls { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: clamp(1rem, 5vw, 2.5rem); }
+.prayer-player .prayer-main-play { width: clamp(5rem, 20vw, 7rem); height: clamp(5rem, 20vw, 7rem); background: hsl(var(--primary) / 0.82); color: hsl(var(--primary-foreground)); border: 1px solid hsl(var(--foreground) / 0.3); box-shadow: 0 6px 30px hsl(var(--background) / 0.15); }
+.prayer-main-play svg { width: 2rem; height: 2rem; }
+.prayer-player-footer { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 42rem); padding: 0 1.5rem max(1.25rem, env(safe-area-inset-bottom)); }
+.prayer-caption { display: flex; align-items: center; justify-content: center; height: 4.5rem; margin-bottom: 0.75rem; pointer-events: none; }
+.prayer-caption-line { max-width: 28rem; margin: 0; font-family: "Figtree", sans-serif; font-size: clamp(0.9rem, 3.8vw, 1.125rem); font-weight: 400; line-height: 1.45; text-align: center; text-wrap: balance; color: hsl(var(--foreground)); text-shadow: 0 2px 6px hsl(var(--background) / 0.9); }
+.prayer-text-switch { width: 1.75rem; height: 1rem; border-radius: 1rem; background: hsl(var(--foreground) / 0.2); padding: 2px; }
+.prayer-text-switch::after { content: ""; display: block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: hsl(var(--foreground)); transition: transform 200ms; }
+.prayer-text-switch[data-checked="true"] { background: hsl(var(--primary) / 0.8); }
+.prayer-text-switch[data-checked="true"]::after { transform: translateX(0.75rem); }
+.prayer-player .prayer-immersion-return { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; background: transparent; }
+.prayer-player .prayer-immersion-return:hover { background: transparent; }
+.prayer-immersion-clock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; font-size: clamp(3.5rem, 16vw, 6rem); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; pointer-events: none; }
+.prayer-controls { animation: prayer-controls-in 350ms ease; }
+@keyframes prayer-controls-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .prayer-controls { animation: none; } .prayer-player-shade::after, .prayer-text-switch::after { transition: none; } }
 .prayer-player .prayer-title { text-wrap: balance; }
 .prayer-player .font-display { font-family: "Figtree", sans-serif; }
 .prayer-body { grid-template-rows: auto minmax(0, 1fr); }
