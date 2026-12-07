@@ -964,7 +964,15 @@
   --destructive: 0 75% 78%;
   font-family: "Figtree", sans-serif;
 }
-.prayer-player { height: 100dvh; letter-spacing: 0; }
+.prayer-player { height: 100dvh; letter-spacing: 0; isolation: isolate; overflow: hidden; --muted-foreground: 150 12% 82%; }
+.prayer-player-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.prayer-player-backdrop { width: 100%; height: 100%; object-fit: cover; object-position: center; transition: filter 450ms ease, opacity 450ms ease; }
+.prayer-player-shade { position: absolute; inset: 0; background: linear-gradient(180deg, hsl(var(--background) / 0.6) 0%, hsl(var(--background) / 0.12) 28%, hsl(var(--background) / 0.35) 50%, hsl(var(--background) / 0.9) 78%, hsl(var(--background) / 0.98) 100%); }
+.prayer-player[data-reading="true"] .prayer-player-backdrop { filter: blur(7px); opacity: 0.35; }
+.prayer-player[data-reading="true"] .prayer-player-shade { background: hsl(var(--background) / 0.65); }
+.prayer-player .prayer-artwork { justify-content: flex-end; padding-bottom: 1rem; }
+.prayer-player[data-reading="true"] .prayer-artwork { justify-content: flex-start; padding-bottom: 0; }
+.prayer-player .prayer-title { text-wrap: balance; }
 .prayer-player .font-display { font-family: "Figtree", sans-serif; }
 .prayer-body { grid-template-rows: auto minmax(0, 1fr); }
 .prayer-cover { aspect-ratio: 3 / 2; max-height: 22vh; }
@@ -974,10 +982,10 @@
 .prayer-lines { padding: 9rem 0; }
 .prayer-line { transition: color 350ms ease; letter-spacing: 0; }
 .prayer-line[aria-current="true"] { color: hsl(var(--foreground)); }
-.prayer-listen-only { grid-template-rows: minmax(0, 1fr); max-width: 38rem; }
+.prayer-listen-only { grid-template-rows: minmax(0, 1fr); }
 .prayer-listen-only .prayer-cover { max-height: 45vh; }
 @media (min-width: 768px) {
-  .prayer-body { grid-template-rows: minmax(0, 1fr); padding-top: 2rem; padding-bottom: 1rem; }
+  .prayer-body { padding-top: 2rem; padding-bottom: 1rem; }
   .prayer-cover { max-height: 55vh; aspect-ratio: 1; }
   .prayer-title { font-size: 2rem; }
   .prayer-lines { padding: 35vh 0; }
@@ -989,7 +997,7 @@
   .prayer-player footer { padding-top: 0.75rem; }
 }
 .prayer-cover.prayer-cover-portrait { aspect-ratio: 2 / 3; object-fit: contain; width: auto; max-width: 100%; align-self: center; }
-@media (prefers-reduced-motion: reduce) { .prayer-line { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .prayer-line, .prayer-player-backdrop { transition: none; } }
 
 /* Identidade própria de Meditações; imagens e reprodução separadas de Orações. */
 .meditations-theme {

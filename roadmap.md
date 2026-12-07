@@ -169,6 +169,7 @@
 - [x] Aplicar a prévia aprovada com áreas agrupadas, práticas visuais e Movimento próprio; navegação autenticada de Eduardo, Orações, Meditações, Movimento, conversa e telas pequena/grande conferidos sem erros. Aguarda publicação do App.
 
 ## Orações
+- [x] Incorporar capa em tela inteira no player oficial, com modo só ouvir inicial e fundo suavizado na leitura; três capas conferidas em 320/393/1280px, áudio real, pausa, avanço e fechamento funcionando, build OK. Sem publicar.
 - [x] Tornar o destaque dinâmico por horário de Brasília e dia: manhã 5h–12h, noite 18h–5h e demais temas à tarde; alternância cobre as 16 orações. Limites, madrugada, capas e reprodução dos três períodos conferidos na conta de Eduardo, sem erros; player preservado e build OK. Aguarda publicação do App.
 - [x] Incluir “Deus, em Ti eu confio” no tema Fé com gravação enviada (166,860 s), capa própria e 26 frases sincronizadas à narração. Áudio hospedado idêntico ao envio; reprodução, pausa, busca por frase, modo só ouvir e retorno ao tema conferidos na conta de Eduardo, sem erros; build OK. Aguarda publicação do App.
 - [x] Incluir “Deus, quero estar mais perto de Ti” no tema Fé com gravação enviada (142,885 s), capa própria e 25 frases sincronizadas; transcrições independentes coincidem e áudio hospedado é idêntico ao envio. Reprodução, pausa, busca por frase, modo só ouvir e retorno ao tema conferidos na conta de Eduardo, sem erros; build OK. Aguarda publicação do App.

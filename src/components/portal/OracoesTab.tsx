@@ -98,7 +98,7 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
   const [waiting, setWaiting] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(prayer.duration);
-  const [showText, setShowText] = useState(true);
+  const [showText, setShowText] = useState(false);
   const [error, setError] = useState("");
   const [lyricsHeight, setLyricsHeight] = useState(0);
   const previousCueRef = useRef<number | null>(null);
@@ -163,15 +163,15 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
   };
   return <Dialog.Root open={open} onOpenChange={onOpenChange}><Dialog.Portal>
     <Dialog.Overlay className="prayer-theme fixed inset-0 z-50 bg-background" />
-    <Dialog.Content className="prayer-theme prayer-player fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none" aria-describedby="prayer-description">
+    <Dialog.Content className="prayer-theme prayer-player fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none" data-reading={showText} aria-describedby="prayer-description">
+      <div className="prayer-player-scene" aria-hidden="true"><img src={prayer.image} alt="" className="prayer-player-backdrop" /><div className="prayer-player-shade" /></div>
       <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => onOpenChange(false)} aria-label="Fechar oração" title="Fechar oração"><ChevronDown /></Button>
         <div className="text-center"><p className="text-xs font-semibold text-primary">Olá Aura</p><p id="prayer-description" className="text-xs text-muted-foreground">{prayer.moment}</p></div>
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowText((value) => !value)} aria-label={showText ? "Só ouvir" : "Mostrar texto"} title={showText ? "Só ouvir" : "Mostrar texto"} aria-pressed={!showText}>{showText ? <Headphones /> : <Text />}</Button>
       </header>
-      <div className={`prayer-body mx-auto grid min-h-0 w-full max-w-5xl flex-1 gap-5 px-6 sm:px-8 ${showText ? "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:gap-12" : "prayer-listen-only"}`}>
+      <div className={`prayer-body mx-auto grid min-h-0 w-full max-w-2xl flex-1 gap-5 px-6 sm:px-8 ${showText ? "" : "prayer-listen-only"}`}>
         <div className="prayer-artwork flex min-w-0 flex-col justify-center">
-          <img src={prayer.image} alt={prayer.imageAlt} width={1536} height={1024} className={`prayer-cover w-full rounded-lg object-cover ${prayer.artworkFormat === "portrait" ? "prayer-cover-portrait" : ""}`} />
           <div className="mt-4 space-y-2"><p className="flex items-center gap-2 text-xs font-semibold text-primary"><Icon className="h-3.5 w-3.5" /> {prayer.theme}</p><Dialog.Title className="prayer-title font-display text-2xl font-medium leading-tight">{prayer.title}</Dialog.Title><p className="text-xs text-muted-foreground">Oração guiada · Com música suave</p></div>
         </div>
         {showText && <div ref={lyricsRef} className="prayer-lyrics relative min-h-0 overflow-y-auto overscroll-contain" aria-label="Texto da oração"><div className="prayer-lines space-y-5">{cues.map((cue, index) => <Button key={cue.start} data-cue={index} aria-current={index === activeIndex ? "true" : undefined} variant="ghost" className={`prayer-line h-auto w-full justify-start whitespace-normal rounded-lg px-2 py-1 text-left font-display text-xl font-medium leading-relaxed md:text-2xl ${index === activeIndex ? "text-foreground" : "text-muted-foreground"}`} onClick={() => seek(cue.start)} aria-label={`Ir para: ${cue.text}`}>{cue.text}</Button>)}</div></div>}
