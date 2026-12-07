@@ -2,7 +2,7 @@
 
 - Meditation artwork is mapped by stable track ID and shared by the library, featured track and player; this preserves each track’s visual identity across views.
 - Prayers share one catalog/player; BRT daily highlights rotate morning/day/night on entry, preserving playback.
-- Prayer lyrics use cue-relative progress and measured visible bounds for long-line scrolling; this keeps all words readable without shrinking text or moving playback controls.
+- Prayer captions render only the active catalog cue above playback controls, without a scrolling transcript; this preserves cinematic artwork and existing audio timing.
 - In-App Movement join is one tap using the profile name, with the role chosen by explicit button; the manual form remains only as fallback when no name exists, keeping consent explicit without friction.
 - Movement gift prompts share one cadence helper (paid members only, stored per user on the device); this keeps post-session and post-prayer invites rare and consistent.
 - Saved session takeaways are `user_milestones` rows with `source='user_saved'` and `session_id`, written only by manage-portal-session from the session's own closure, unique per user+session; prevents duplicates and client-forged text.
@@ -12,4 +12,4 @@
 - Standalone reactivation and PIX pages share a scoped light shell and local fonts; page styling stays separate from portal dialogs and billing behavior.
 - Official home refinements stay scoped to `.portal-home-surface`; Figtree interface overrides must not replace Nunito message typography or change authenticated actions.
 
-- Prayer posters render catalog titles as live Figtree overlays on clean artwork; the player opens with synchronized lyrics visible over that same full-screen artwork, dimmed for reading, while the optional listen-only toggle preserves playback.
+- Prayer posters render catalog titles as live Figtree overlays on clean artwork; the player opens with synchronized lyrics visible over that same full-screen artwork, kept sharp without reading-mode blur, while the optional listen-only toggle preserves playback.

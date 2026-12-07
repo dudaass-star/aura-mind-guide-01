@@ -456,3 +456,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 ## Capas cinematográficas nas orações oficiais
 - [x] Aplicar as três artes aprovadas sem texto embutido e títulos únicos sobre os cartões, preservando áudios e catálogo.
 - [x] Conferir biblioteca em 320/393/1280px, títulos únicos, imagens carregadas, filtro e reprodução/pausa reais; compilação sem erros. Sem publicar.
+
+## Legenda de cinema nas orações
+- [x] Mostrar somente a frase sincronizada atual sobre a arte nítida, sem lista ou desfoque; quatro orações conferidas em 320/393/1280px, todas as frases dos quatro catálogos (incluindo a mais longa), áudio real, pausa, avanço e alternância sem cortes. Build OK; sem publicar.
