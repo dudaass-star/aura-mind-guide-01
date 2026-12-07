@@ -71,8 +71,16 @@ export function OracoesTab({ isActive = true, isDegustacao = false, userId, prof
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5">{visiblePrayers.map((prayer) => {
       return <article key={prayer.id} className="min-w-0">
         <Button variant="ghost" className="group flex h-full w-full flex-col items-stretch justify-start gap-3 whitespace-normal rounded-lg p-0 text-left hover:bg-transparent" onClick={() => setSelectedPrayer(prayer)} aria-label={`Ouvir oração: ${prayer.title}`}>
-          <span className="relative block w-full overflow-hidden rounded-lg"><img src={prayer.image} alt={prayer.imageAlt} width={480} height={360} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" /><span className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-background/95 text-primary shadow-sm" aria-hidden="true"><Play className="h-4 w-4" fill="currentColor" /></span></span>
-          <span className="block min-w-0 space-y-1.5"><span className="block text-xs font-normal text-primary">{prayer.category} · {formatTime(prayer.duration)}</span><span className="block font-display text-base font-medium leading-snug text-foreground sm:text-xl">{prayer.title}</span><span className="block text-xs font-normal leading-relaxed text-muted-foreground sm:text-sm">{prayer.description}</span></span>
+          <span className="prayer-poster relative isolate block w-full overflow-hidden rounded-lg">
+            <img src={prayer.image} alt={prayer.imageAlt} width={480} height={640} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+            <span className="prayer-poster-shade absolute inset-0" aria-hidden="true" />
+            <span className="prayer-poster-category absolute left-3 top-3 text-xs font-medium">{prayer.category}</span>
+            <span className="prayer-poster-copy absolute inset-x-0 bottom-0 flex flex-col gap-2 p-3 sm:p-5">
+              <span className="block font-display text-base font-semibold leading-tight sm:text-2xl">{prayer.title}</span>
+              <span className="flex items-center justify-between gap-2 text-xs font-normal"><span>{formatTime(prayer.duration)} · AURA</span><span className="prayer-poster-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-hidden="true"><Play className="h-3.5 w-3.5" fill="currentColor" /></span></span>
+            </span>
+          </span>
+          <span className="block text-xs font-normal leading-relaxed text-muted-foreground sm:text-sm">{prayer.description}</span>
         </Button>
       </article>;
     })}</div></div>
@@ -163,7 +171,7 @@ function PrayerPlayer({ prayer, open, onOpenChange, onEnded, onStarted }: { pray
       </header>
       <div className={`prayer-body mx-auto grid min-h-0 w-full max-w-5xl flex-1 gap-5 px-6 sm:px-8 ${showText ? "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:gap-12" : "prayer-listen-only"}`}>
         <div className="prayer-artwork flex min-w-0 flex-col justify-center">
-          <img src={prayer.image} alt={prayer.imageAlt} width={1536} height={1024} className="prayer-cover w-full rounded-lg object-cover" />
+          <img src={prayer.image} alt={prayer.imageAlt} width={1536} height={1024} className={`prayer-cover w-full rounded-lg object-cover ${prayer.artworkFormat === "portrait" ? "prayer-cover-portrait" : ""}`} />
           <div className="mt-4 space-y-2"><p className="flex items-center gap-2 text-xs font-semibold text-primary"><Icon className="h-3.5 w-3.5" /> {prayer.theme}</p><Dialog.Title className="prayer-title font-display text-2xl font-medium leading-tight">{prayer.title}</Dialog.Title><p className="text-xs text-muted-foreground">Oração guiada · Com música suave</p></div>
         </div>
         {showText && <div ref={lyricsRef} className="prayer-lyrics relative min-h-0 overflow-y-auto overscroll-contain" aria-label="Texto da oração"><div className="prayer-lines space-y-5">{cues.map((cue, index) => <Button key={cue.start} data-cue={index} aria-current={index === activeIndex ? "true" : undefined} variant="ghost" className={`prayer-line h-auto w-full justify-start whitespace-normal rounded-lg px-2 py-1 text-left font-display text-xl font-medium leading-relaxed md:text-2xl ${index === activeIndex ? "text-foreground" : "text-muted-foreground"}`} onClick={() => seek(cue.start)} aria-label={`Ir para: ${cue.text}`}>{cue.text}</Button>)}</div></div>}

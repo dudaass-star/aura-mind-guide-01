@@ -941,7 +941,12 @@
 .prayer-feature-shade { background: var(--prayer-photo-overlay); }
 .prayer-feature-copy { text-shadow: var(--prayer-photo-shadow); }
 .prayer-feature-copy button { text-shadow: none; }
-.prayer-library .font-display { font-family: "Outfit", sans-serif; }
+.prayer-library, .prayer-library .font-display { font-family: "Figtree", sans-serif; }
+.prayer-poster { aspect-ratio: 3 / 4; color: hsl(var(--prayer-photo-text)); }
+.prayer-poster-shade { background: linear-gradient(180deg, hsl(var(--prayer-photo-shade) / 0.2), transparent 30%, hsl(var(--prayer-photo-shade) / 0.2) 48%, hsl(var(--prayer-photo-shade) / 0.94)); }
+.prayer-poster-category { background: hsl(var(--prayer-photo-shade) / 0.65); padding: 0.3rem 0.55rem; border-radius: 999px; }
+.prayer-poster-copy { text-shadow: var(--prayer-photo-shadow); }
+.prayer-poster-play { background: hsl(var(--prayer-photo-text) / 0.18); border: 1px solid hsl(var(--prayer-photo-text) / 0.4); }
 
 /* Reprodução contemplativa das orações, isolada das meditações. */
 .prayer-theme {
@@ -960,7 +965,7 @@
   font-family: "Figtree", sans-serif;
 }
 .prayer-player { height: 100dvh; letter-spacing: 0; }
-.prayer-player .font-display { font-family: "Outfit", sans-serif; }
+.prayer-player .font-display { font-family: "Figtree", sans-serif; }
 .prayer-body { grid-template-rows: auto minmax(0, 1fr); }
 .prayer-cover { aspect-ratio: 3 / 2; max-height: 22vh; }
 .prayer-title { max-width: 30rem; }
@@ -983,6 +988,7 @@
   .prayer-artwork > div { margin-top: 0.5rem; }
   .prayer-player footer { padding-top: 0.75rem; }
 }
+.prayer-cover.prayer-cover-portrait { aspect-ratio: 2 / 3; object-fit: contain; width: auto; max-width: 100%; align-self: center; }
 @media (prefers-reduced-motion: reduce) { .prayer-line { transition: none; } }
 
 /* Identidade própria de Meditações; imagens e reprodução separadas de Orações. */

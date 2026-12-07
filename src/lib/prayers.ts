@@ -4,13 +4,13 @@ import nightCues from "@/lib/prayer-night-cues.json";
 import directionImage from "@/assets/prayer-direction-painting.webp.asset.json";
 import directionAudio from "@/assets/prayer-direction-audio.asset.json";
 import directionCues from "@/lib/prayer-direction-cues.json";
-import restlessMindImage from "@/assets/prayer-restless-mind-painting.webp.asset.json";
+import restlessMindImage from "@/assets/prayer-restless-cinema.webp.asset.json";
 import restlessMindAudio from "@/assets/prayer-restless-mind-audio.asset.json";
 import restlessMindCues from "@/lib/prayer-restless-mind-cues.json";
-import lovedOnesImage from "@/assets/prayer-loved-ones-painting.webp.asset.json";
+import lovedOnesImage from "@/assets/prayer-love-cinema.webp.asset.json";
 import lovedOnesAudio from "@/assets/prayer-loved-ones-audio.asset.json";
 import lovedOnesCues from "@/lib/prayer-loved-ones-cues.json";
-import strengthImage from "@/assets/prayer-strength-painting.webp.asset.json";
+import strengthImage from "@/assets/prayer-strength-cinema.webp.asset.json";
 import strengthAudio from "@/assets/prayer-strength-audio.asset.json";
 import strengthCues from "@/lib/prayer-strength-cues.json";
 import stepsImage from "@/assets/prayer-steps-painting.webp.asset.json";
@@ -59,6 +59,7 @@ export interface PrayerTrack {
   description: string;
   image: string;
   imageAlt: string;
+  artworkFormat?: "portrait";
   audioUrl: string;
   duration: number;
   cues: { start: number; end: number; text: string }[];
@@ -99,7 +100,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Presença e descanso",
     description: "O corpo parou, mas a cabeça continua cheia. Uma oração para entregar o que não precisa ser carregado agora.",
     image: restlessMindImage.url,
-    imageAlt: "Pintura texturizada de águas tranquilas em uma paisagem de descanso, sem pessoas",
+    imageAlt: "Oceano sob o luar, nuvens lavanda e reflexo suave de uma janela",
+    artworkFormat: "portrait",
     audioUrl: restlessMindAudio.url,
     duration: 104.571,
     cues: restlessMindCues,
@@ -112,7 +114,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Amor e cuidado",
     description: "Perto ou longe, cada pessoa tem um lugar em nós. Uma oração de gratidão e cuidado por quem queremos ver bem.",
     image: lovedOnesImage.url,
-    imageAlt: "Pintura texturizada de duas pessoas lado a lado contemplando um vale luminoso",
+    imageAlt: "Mãos entrelaçadas em dupla exposição com duas pessoas diante de um vale ao entardecer",
+    artworkFormat: "portrait",
     audioUrl: lovedOnesAudio.url,
     duration: 121.854,
     cues: lovedOnesCues,
@@ -125,7 +128,8 @@ export const PRAYERS: PrayerTrack[] = [
     theme: "Força e amparo",
     description: "Entregar o cansaço, acolher os próprios limites e encontrar em Deus sustento para continuar sem se abandonar.",
     image: strengthImage.url,
-    imageAlt: "Pintura texturizada de uma pessoa no alto do morro diante do amanhecer",
+    imageAlt: "Pessoa sobre uma montanha iluminada por raios dourados do amanhecer",
+    artworkFormat: "portrait",
     audioUrl: strengthAudio.url,
     duration: 120.740,
     cues: strengthCues,

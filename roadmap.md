@@ -451,3 +451,7 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 ## Lapidação do Início oficial
 - [x] Aplicar paisagem de login, Figtree no Início, card claro da AURA e Jornadas fosca lavanda sem mudar ações ou outras telas; sem publicar.
 - [x] Conferir tela oficial autenticada em 320/393/1280px, imagens, fontes, navegação e Nunito nas falas, sem enviar mensagem; build OK.
+
+## Capas cinematográficas nas orações oficiais
+- [x] Aplicar as três artes aprovadas sem texto embutido e títulos únicos sobre os cartões, preservando áudios e catálogo.
+- [x] Conferir biblioteca em 320/393/1280px, títulos únicos, imagens carregadas, filtro e reprodução/pausa reais; compilação sem erros. Sem publicar.
