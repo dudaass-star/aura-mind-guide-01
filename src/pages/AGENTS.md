@@ -2,7 +2,7 @@
 
 - `/previa-app` uses isolated visual styles and local fictitious fixtures only; it never imports authenticated portal actions, so reviewing an appearance cannot change customer data or the official App.
 - Preview retains the official chat doodle geometry, compact bubbles and slim portrait player, scheduling behind an explicit action, and Percurso books/evolution; this keeps finish experiments from becoming structural redesigns.
-- Preview home follows the official entry hierarchy (compact conversation, Today shortcut, portrait practice cards); home-only styles do not reshape library or Explore cards, keeping visual comparisons scoped.
+- Preview home follows the official entry hierarchy (compact conversation, Today shortcut, portrait practice cards); home and Explore share portrait practice styling while library cards stay separate, keeping approved proportions consistent.
 - Preview atmosphere, solid surfaces, V6 palette and voice samples use tokens scoped to `.app-preview`; illustrative playback never loads customer audio, keeping design review independent of live conversations.
 
 - V6 experiments stay scoped to `.theme-v6`, lead with product interaction and use managed product media plus shared pricing and attribution; this preserves V5 and commercial behavior.
