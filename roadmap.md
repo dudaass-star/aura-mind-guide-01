@@ -485,6 +485,6 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Dez artes revisadas e 16 capas/fundos conferidos em 320/393/1280px; títulos únicos, filtro Manhã e sem transbordamento. Build OK; áudio e legendas intactos, sem publicar.
 
 ## Meditações no padrão das orações
-- [ ] Gerar seis capas cinematográficas próprias e revisar identidade por título.
-- [ ] Alinhar biblioteca e player ao padrão contemplativo, preservando áudio, volume, acesso e acompanhamento.
-- [ ] Conferir capas, filtros, reprodução e imersão no celular/computador; testes e build, sem publicar.
+- [x] Gerar seis capas cinematográficas próprias e revisar identidade por título.
+- [x] Alinhar biblioteca e player ao padrão contemplativo, preservando áudio, volume, acesso e acompanhamento.
+- [x] Seis capas/fundos conferidos em 320/393/455/1280px; temas, busca, duração, seis áudios reais, volume padrão, pausa, avanço/retorno, imersão e teclado conferidos. 13 testes passaram e build OK, sem publicar. Texto sincronizado não incluído sem alinhamento real das gravações.

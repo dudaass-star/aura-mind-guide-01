@@ -1027,6 +1027,10 @@
   --ring: 270 31% 45%;
   --meditation-photo-shade: 260 14% 10%;
   --meditation-photo-text: 270 30% 98%;
+  --prayer-photo-text: 270 30% 98%;
+  --prayer-photo-shade: 260 14% 10%;
+  --prayer-photo-overlay: linear-gradient(180deg, hsl(var(--prayer-photo-shade) / 0.02), hsl(var(--prayer-photo-shade) / 0.2) 25%, hsl(var(--prayer-photo-shade) / 0.88));
+  --prayer-photo-shadow: 0 2px 12px hsl(var(--prayer-photo-shade) / 0.45);
 }
 .meditation-feature { color: hsl(var(--meditation-photo-text)); }
 .meditation-feature-shade { background: linear-gradient(180deg, hsl(var(--meditation-photo-shade) / 0.02) 10%, hsl(var(--meditation-photo-shade) / 0.88) 100%); }
@@ -1046,14 +1050,7 @@
   --destructive: 0 75% 78%;
   font-family: "Figtree", sans-serif;
 }
-.meditation-player { height: 100dvh; letter-spacing: 0; }
-.meditation-player .font-display { font-family: "Outfit", sans-serif; }
-.meditation-player-cover { aspect-ratio: 1; max-height: 48dvh; }
-@media (max-height: 700px) {
-  .meditation-player-cover { aspect-ratio: 3 / 2; max-height: 30dvh; }
-  .meditation-player-body { gap: 0.75rem; }
-  .meditation-player footer { padding-top: 0.75rem; }
-}
+.meditation-player { --muted-foreground: 270 18% 86%; --prayer-veil-sage: 260 22% 22%; --prayer-veil-lilac: 270 42% 64%; }
 
 /* Áreas internas e login no mesmo visual da entrada (navy + sálvia + lavanda) */
 .portal-app-theme,

@@ -3,19 +3,19 @@ import { requestDegustacaoContent } from "@/lib/degustacao";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
-import { Headphones, Search, CheckCircle2, Moon, Wind, Focus, Play, Sparkles } from "lucide-react";
+import { Headphones, Search, CheckCircle2, Play, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PortalLoadingInline } from "./shared";
 import { MeditationPlayer, type MeditationTrack } from "./MeditationPlayer";
-import restImage from "@/assets/meditation-rest.jpg";
-import presenceImage from "@/assets/meditation-presence.jpg";
-import stormImage from "@/assets/meditation-storm.jpg";
-import muscleImage from "@/assets/meditation-muscle.jpg";
-import clarityImage from "@/assets/meditation-clarity.jpg";
-import gratitudeImage from "@/assets/meditation-gratitude.jpg";
-import breathImage from "@/assets/meditation-breath.jpg";
+import restImage from "@/assets/meditation-sono-cinema.jpg.asset.json";
+import presenceImage from "@/assets/meditation-clareza-cinema.jpg.asset.json";
+import stormImage from "@/assets/meditation-tempestade-cinema.jpg.asset.json";
+import muscleImage from "@/assets/meditation-muscular-cinema.jpg.asset.json";
+import clarityImage from "@/assets/meditation-clareza-cinema.jpg.asset.json";
+import gratitudeImage from "@/assets/meditation-gratidao-cinema.jpg.asset.json";
+import breathImage from "@/assets/meditation-respiracao-cinema.jpg.asset.json";
 import { reportPushConversion } from "@/lib/push-notifications";
 import { reportTodayDirectionProgress } from "@/lib/today-direction";
 import { recordPracticeAudio } from "@/lib/practice-analytics";
@@ -38,12 +38,12 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const MEDITATION_COVERS: Record<string, string> = {
-  "med-ansiedade-tempestade": stormImage,
-  "med-estresse-muscular": muscleImage,
-  "med-foco-clareza": clarityImage,
-  "med-gratidao-olhar": gratitudeImage,
-  "med-respiracao-478": breathImage,
-  "med-sono-relaxamento": restImage,
+  "med-ansiedade-tempestade": stormImage.url,
+  "med-estresse-muscular": muscleImage.url,
+  "med-foco-clareza": clarityImage.url,
+  "med-gratidao-olhar": gratitudeImage.url,
+  "med-respiracao-478": breathImage.url,
+  "med-sono-relaxamento": restImage.url,
 };
 
 export function MeditacoesTab({ userId, isActive = true, isDegustacao = false }: MeditacoesTabProps) {
@@ -176,36 +176,52 @@ export function MeditacoesTab({ userId, isActive = true, isDegustacao = false }:
 
   const featured = suggested.find((m) => (m.category || "").toLowerCase() === "sono")
     || withAudio.find((m) => (m.category || "").toLowerCase() === "sono") || suggested[0] || withAudio[0];
-  const imageFor = (m: MeditationTrack) => MEDITATION_COVERS[m.id] || presenceImage;
-  const moments = [
-    { category: "sono", label: "Quero descansar", icon: Moon },
-    { category: "ansiedade", label: "Acalmar a mente", icon: Wind },
-    { category: "foco", label: "Encontrar foco", icon: Focus },
-  ].filter((moment) => allCategories.includes(moment.category));
-  const card = (m: MeditationTrack) => <Button key={m.id} variant="ghost" className="h-auto w-full justify-start gap-3 whitespace-normal rounded-lg border border-border bg-card p-3 text-left" onClick={() => setSelected(m)} aria-label={`Ouvir ${m.title}`}>
-    <img src={imageFor(m)} alt="" loading="lazy" width={1024} height={1024} className="h-16 w-16 shrink-0 rounded-md object-cover" />
-    <span className="min-w-0 flex-1 space-y-1"><span className="block text-sm font-semibold leading-snug text-foreground">{m.title}</span><span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">{CATEGORY_LABELS[(m.category || "geral").toLowerCase()] || m.category} · {Math.round((m.duration_seconds || 0) / 60)} min{heardSet.has(m.id) && <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="h-3 w-3" /> já ouvi</span>}</span></span>
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[hsl(270_38%_92%)] text-[hsl(270_31%_42%)]"><Play className="h-4 w-4" fill="currentColor" /></span>
-  </Button>;
+  const imageFor = (m: MeditationTrack) => MEDITATION_COVERS[m.id] || presenceImage.url;
+  const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  const card = (m: MeditationTrack) => <article key={m.id} className="min-w-0">
+    <Button variant="ghost" className="group flex h-full w-full flex-col items-stretch justify-start gap-3 whitespace-normal rounded-lg p-0 text-left hover:bg-transparent" onClick={() => setSelected(m)} aria-label={`Ouvir ${m.title}`}>
+      <span className="prayer-poster relative isolate block w-full overflow-hidden rounded-lg">
+        <img src={imageFor(m)} alt={`Capa de ${m.title}`} width={1024} height={1536} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+        <span className="prayer-poster-shade absolute inset-0" aria-hidden="true" />
+        <span className="prayer-poster-category absolute left-3 top-3 text-xs font-medium">{CATEGORY_LABELS[(m.category || "geral").toLowerCase()] || m.category}</span>
+        <span className="prayer-poster-copy absolute inset-x-0 bottom-0 flex flex-col gap-2 p-3 sm:p-5">
+          <span className="block font-display text-base font-semibold leading-tight sm:text-2xl">{m.title}</span>
+          <span className="flex items-center justify-between gap-2 text-xs font-normal"><span>{formatTime(m.duration_seconds || 0)} · AURA</span><span className="prayer-poster-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-hidden="true"><Play className="h-3.5 w-3.5" fill="currentColor" /></span></span>
+        </span>
+      </span>
+      {m.description && <span className="block text-xs font-normal leading-relaxed text-muted-foreground sm:text-sm">{m.description}</span>}
+      {heardSet.has(m.id) && <span className="inline-flex items-center gap-1 text-xs text-primary"><CheckCircle2 className="h-3 w-3" /> já ouvi</span>}
+    </Button>
+  </article>;
 
-  return <section className="meditations-theme space-y-7">
+  return <section className="prayer-library meditations-theme space-y-7">
     <div className="space-y-2"><p className="flex items-center gap-2 text-xs font-semibold text-primary"><Headphones className="h-4 w-4" /> Um momento para você</p><h2 className="font-display text-3xl leading-tight text-foreground">Respire. O resto pode esperar.</h2><p className="text-sm text-muted-foreground">Encontre uma pausa que combine com o seu momento.</p></div>
-    {featured && <div className="meditation-feature relative isolate flex min-h-80 flex-col justify-end overflow-hidden rounded-lg p-5 sm:min-h-96 sm:p-7">
-      <img src={imageFor(featured)} width={1536} height={1024} alt={`Capa de ${featured.title}`} className="absolute inset-0 -z-20 h-full w-full object-cover" />
-      <div className="meditation-feature-shade absolute inset-0 -z-10" />
-      <div className="meditation-feature-copy max-w-lg space-y-2"><p className="text-xs font-semibold">Sua pausa de hoje · {Math.round((featured.duration_seconds || 0) / 60)} min</p><h3 className="font-display text-2xl leading-tight sm:text-3xl">{featured.title}</h3>{featured.description && <p className="text-sm leading-relaxed">{featured.description}</p>}</div>
-      <Button className="mt-4 w-fit max-w-full whitespace-normal" size="lg" onClick={() => setSelected(featured)}><Play fill="currentColor" /> Começar minha pausa</Button>
+    {featured && <div className="prayer-feature relative isolate -mx-5 overflow-hidden sm:mx-0 sm:rounded-lg">
+      <img src={imageFor(featured)} width={1024} height={1536} alt={`Capa de ${featured.title}`} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="prayer-feature-shade absolute inset-0" aria-hidden="true" />
+      <div className="prayer-feature-copy relative flex min-h-[19rem] flex-col justify-end gap-3 px-6 pb-6 pt-16 sm:min-h-[22rem] sm:px-8 sm:pb-8">
+        <p className="text-xs font-semibold">Sua pausa de hoje</p>
+        <h3 className="max-w-sm font-display text-3xl font-medium leading-tight sm:text-4xl">{featured.title}</h3>
+        {featured.description && <p className="max-w-sm text-sm leading-relaxed">{featured.description}</p>}
+        <div className="mt-1 flex items-center gap-4"><Button className="gap-2 rounded-full px-5" onClick={() => setSelected(featured)} aria-label={`Ouvir destaque: ${featured.title}`}><Play className="h-4 w-4" fill="currentColor" />Ouvir meditação</Button><span className="text-xs">{formatTime(featured.duration_seconds || 0)} · Com a Aura</span></div>
+      </div>
     </div>}
-    <section aria-label="Escolha pelo momento" className="space-y-3"><h3 className="text-base font-semibold text-foreground">Como você quer se sentir?</h3><div className="flex flex-wrap gap-2">{moments.map((moment) => <Button key={moment.category} size="sm" variant="ghost" className={category === moment.category ? "meditation-moment meditation-moment-active" : "meditation-moment"} aria-pressed={category === moment.category} onClick={() => { setCategory(category === moment.category ? "all" : moment.category); setQuery(""); setDuration("all"); }}><moment.icon />{moment.label}</Button>)}</div></section>
-    {suggested.length > 0 && category === "all" && !query && duration === "all" && <section className="space-y-3" aria-label="Sugeridas pra você"><h3 className="flex items-center gap-2 text-base font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Sugeridas pra você</h3><div className="grid gap-2 sm:grid-cols-2">{suggested.filter((m) => m.id !== featured?.id).map(card)}</div></section>}
+    <div className="space-y-3"><h3 className="font-display text-xl font-medium text-foreground">Como você quer se sentir?</h3>
+      <div role="group" aria-label="Temas das meditações" className="flex flex-wrap gap-x-1 gap-y-1 border-b border-border pb-3">
+        {["all", ...allCategories].map((item) => <Button key={item} variant="ghost" size="sm" className={`min-h-10 rounded-none border-b-2 px-3 ${category === item ? "border-primary font-semibold text-primary" : "border-transparent font-normal text-muted-foreground"}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{item === "all" ? "Todas" : CATEGORY_LABELS[item] || item}</Button>)}
+      </div>
+    </div>
+    {suggested.length > 0 && category === "all" && !query && duration === "all" && <section className="space-y-3" aria-label="Sugeridas pra você"><h3 className="flex items-center gap-2 text-base font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Sugeridas pra você</h3><div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5">{suggested.filter((m) => m.id !== featured?.id).map(card)}</div></section>}
     <section className="space-y-4" aria-label="Biblioteca de meditações">
-      <div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold text-foreground">Sua biblioteca</h3><span className="text-xs text-muted-foreground">{filtered.length} práticas</span></div>
+      <div className="flex items-center justify-between gap-3"><h3 className="font-display text-sm font-semibold text-foreground">Encontre sua meditação</h3><span role="status" className="text-xs tabular-nums text-muted-foreground">{filtered.length} {filtered.length === 1 ? "prática" : "práticas"}</span></div>
+      <details className="meditation-library-filters"><summary className="cursor-pointer text-xs text-muted-foreground">Buscar e filtrar por duração</summary><div className="mt-3 space-y-3">
       <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[hsl(220_12%_42%)]" /><Input aria-label="Buscar meditação" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar meditação..." className="bg-card pl-9" /></div>
       <div className="grid grid-cols-2 gap-2">
         <Select value={category} onValueChange={setCategory}><SelectTrigger aria-label="Categoria" className="min-w-0 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas categorias</SelectItem>{allCategories.map((c) => <SelectItem key={c} value={c}>{CATEGORY_LABELS[c] || c}</SelectItem>)}</SelectContent></Select>
         <Select value={duration} onValueChange={setDuration}><SelectTrigger aria-label="Duração" className="min-w-0 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Qualquer duração</SelectItem><SelectItem value="short">Até 5 min</SelectItem><SelectItem value="medium">5–12 min</SelectItem><SelectItem value="long">Mais de 12 min</SelectItem></SelectContent></Select>
       </div>
-      {filtered.length ? <div className="grid gap-2 sm:grid-cols-2">{filtered.map(card)}</div> : <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma meditação corresponde aos filtros.</p>}
+      </div></details>
+      {filtered.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5">{filtered.map(card)}</div> : <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma meditação corresponde aos filtros.</p>}
     </section>
     {selected && isActive && audioMap.get(selected.id) && <MeditationPlayer key={selected.id} track={selected} src={audioMap.get(selected.id)} image={imageFor(selected)} onClose={() => setSelected(null)} onPlay={() => recordAudioStarted(selected)} onEnded={() => recordPracticeAudio(userId, "meditation", "audio_completed", selected)} />}
   </section>;

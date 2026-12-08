@@ -1,6 +1,7 @@
 # Portal components
 
 - Meditation artwork is mapped by stable track ID and shared by the library, featured track and player; this preserves each track’s visual identity across views.
+- Meditation posters and playback reuse prayer presentation classes under scoped lavender tokens, with a separate playback state helper and unchanged audio sources; shared visual proportions stay aligned without inventing timed captions or changing prayer behavior.
 - Prayers share one catalog/player; BRT daily highlights rotate morning/day/night on entry, preserving playback.
 - Prayer captions balance readable units using cue duration and text length, reject dangling dependent words and incomplete one-word tails after punctuation, and preserve complete vocatives; whole blocks dissolve and hold through short gaps bounded by the next cue, keeping audio as the sole clock without accelerated karaoke.
 - In-App Movement join is one tap using the profile name, with the role chosen by explicit button; the manual form remains only as fallback when no name exists, keeping consent explicit without friction.
