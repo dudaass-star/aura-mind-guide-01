@@ -5,6 +5,10 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## V6 — entrada das etapas do Encontro Guiado
+- [x] Dar destaque ampliado às etapas 01/02/03 e assentamento suave, preservando composição e ritmo da demonstração.
+- [x] Conferir entrada ampliada, sequência, pausa, reinício e movimento reduzido em 320/393/1280px; composição sem cortes e build OK. Sem publicar.
+
 ## Conversa oficial — refúgio noturno
 - [x] Aplicar o visual aprovado somente à conversa: verde-noturno fosco, sálvia, lavanda no áudio, Figtree/Nunito, sem doodles nem recibos/horários individuais. Ações e demais abas preservadas.
 - [x] Conferir histórico autenticado, leitura sem carregar áudio, digitação sem envio e largura em 320/393/1280px; sessão simulada apenas na rede confirma tempo/progresso e fundo aprofundado, sem criar encontro real. Build OK; reprodução/envio reais não repetidos nesta alteração visual. Sem publicar.

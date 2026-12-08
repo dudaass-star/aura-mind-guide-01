@@ -602,6 +602,19 @@
 .theme-v6 .v6-guided-steps .v6-method-card {
   grid-template-columns: 36px minmax(0, 1fr) 24px; gap: 14px; padding: 0; min-height: 52px;
   border-radius: 0; background: transparent; box-shadow: none;
+  transform-origin: center; transition: none;
+}
+/* Cada etapa ganha presença antes de pousar; o movimento acompanha a pausa da cena. */
+.theme-v6 .v6-guided-steps .v6-method-card[data-visible="true"] {
+  animation: v6-guided-settle .55s cubic-bezier(.22,.68,.25,1) both;
+}
+.theme-v6 .v6-motion-encontros[data-running="false"] .v6-method-card {
+  animation-play-state: paused;
+}
+@keyframes v6-guided-settle {
+  0% { opacity: 0; transform: translateY(24px) scale(1.12); }
+  22% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .theme-v6 .v6-guided-steps .v6-method-number { width: 36px; height: 36px; background: hsl(var(--card)); }
 .theme-v6 .v6-guided-steps .v6-method-depth .v6-method-number { background: hsl(var(--v6-lilac)); }
@@ -628,6 +641,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .v6-guided-intro, .v6-guided-intro > strong, .v6-guided-intro > p { transition: none; }
+  .theme-v6 .v6-guided-steps .v6-method-card[data-visible="true"] { animation: none; transform: none; }
 }
 
 /* Agendamento: um momento escolhido, sem formulário ou moldura na conversa. */
