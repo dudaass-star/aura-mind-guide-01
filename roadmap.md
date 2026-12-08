@@ -481,5 +481,5 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Todas as dezesseis capas e fundos do player conferidos em 320/393/1280px, com títulos únicos, filtro Manhã e sem transbordamento; build OK. Áudio, legendas e Por quem eu amo preservados; sem publicar.
 
 ## Calibração humana das capas de oração
-- [ ] Ajustar dez capas que parecem publicidade, lazer ou cenário solene, preservando universos distintos e Por quem eu amo.
-- [ ] Conferir artes, catálogo e player em celular/computador; preservar áudio, legendas e publicação.
+- [x] Ajustar dez capas para intimidade contemporânea sem sacralidade excessiva; seis preservadas, incluindo Por quem eu amo.
+- [x] Dez artes revisadas e 16 capas/fundos conferidos em 320/393/1280px; títulos únicos, filtro Manhã e sem transbordamento. Build OK; áudio e legendas intactos, sem publicar.
