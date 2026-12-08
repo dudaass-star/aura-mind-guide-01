@@ -483,3 +483,8 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 ## Calibração humana das capas de oração
 - [x] Ajustar dez capas para intimidade contemporânea sem sacralidade excessiva; seis preservadas, incluindo Por quem eu amo.
 - [x] Dez artes revisadas e 16 capas/fundos conferidos em 320/393/1280px; títulos únicos, filtro Manhã e sem transbordamento. Build OK; áudio e legendas intactos, sem publicar.
+
+## Meditações no padrão das orações
+- [ ] Gerar seis capas cinematográficas próprias e revisar identidade por título.
+- [ ] Alinhar biblioteca e player ao padrão contemplativo, preservando áudio, volume, acesso e acompanhamento.
+- [ ] Conferir capas, filtros, reprodução e imersão no celular/computador; testes e build, sem publicar.
