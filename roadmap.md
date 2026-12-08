@@ -1,3 +1,6 @@
+## Jornadas — navegação de retorno
+- [x] Retorno do cabeçalho e da conclusão reabre a jornada; contexto preservado em recarga e links da vitrine/lista. Cabeçalho e atualização de perfil alinhados, sem antecipar liberações. Conferência autenticada em 320/393/1280px com escritas interceptadas, sete testes passaram e build OK; sem publicar.
+
 ## Jornadas — catálogo e leitura
 - [x] Renovar vitrine com oito capas próprias, detalhes de cada jornada e continuidade de leitura; texto existente e liberação preservados.
 - [x] Conferir sessão autenticada em 320/393/1280px, oito capas, detalhe, estado concluído/último lido, bloqueio de episódio futuro e abertura de texto (escritas interceptadas no teste); quatro testes de leitura passaram e build OK. Vídeos não inseridos, sem publicar.

@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { JourneyPageShell } from "@/components/portal/JourneyPageShell";
 import { reportPushConversion } from "@/lib/push-notifications";
 import { reportTodayDirectionProgress } from "@/lib/today-direction";
+import { journeyReturnPath } from "@/lib/journey-navigation";
 
 type JourneyAction = "open" | "progress" | "reflect" | "discuss" | "complete";
 
@@ -27,7 +28,6 @@ export default function Episode() {
   const lastProgressSent = useRef(0);
   const progressSaving = useRef(false);
 
-  const backHref = portalToken ? `/meu-espaco?t=${encodeURIComponent(portalToken)}&tab=jornadas` : "/meu-espaco?tab=jornadas";
   const { data: episode, isLoading, error } = useQuery({
     queryKey: ["episode", id],
     queryFn: async () => {
@@ -38,6 +38,8 @@ export default function Episode() {
     },
     enabled: Boolean(id),
   });
+
+  const backHref = journeyReturnPath(episode?.journey_id || searchParams.get("journey"), portalToken);
 
   const { data: progress } = useQuery({
     queryKey: ["journey-episode-progress", userId, id],
@@ -74,7 +76,7 @@ export default function Episode() {
       void queryClient.invalidateQueries({ queryKey: ["journey-episode-progress"] });
       void queryClient.invalidateQueries({ queryKey: ["portal-journey-progress"] });
       void queryClient.invalidateQueries({ queryKey: ["portal-journey-history"] });
-      if (result?.status === "journey_completed") void queryClient.invalidateQueries({ queryKey: ["portal-profile"] });
+      if (type === "complete") void queryClient.invalidateQueries({ queryKey: ["portal-profile"] });
     },
   });
 
@@ -155,7 +157,7 @@ export default function Episode() {
   };
   return <>
     <Helmet><title>{`EP ${episode.episode_number} — ${title} | Aura`}</title><meta name="robots" content="noindex, nofollow" /></Helmet>
-    <JourneyPageShell eyebrow="Conteúdos para você" title="Jornadas" backHref={backHref}>
+    <JourneyPageShell eyebrow={`Episódio ${episode.episode_number} de ${totalEpisodes}`} title={journey?.title || "Jornada"} backHref={backHref} backLabel="Voltar para a jornada">
       <main className="portal-app-content mx-auto w-full max-w-2xl flex-1 px-5 py-6 pb-12">
         <section className="mb-7 border-b pb-5">
           <div className="flex items-center justify-between gap-3"><p className="truncate font-display text-sm font-semibold">{journey?.title || "Jornada"}</p><span className="text-xs font-semibold text-muted-foreground">{episode.episode_number} de {totalEpisodes}</span></div>
@@ -179,7 +181,7 @@ export default function Episode() {
           </section>
 
           <section className="mt-8 border-t pt-7 text-center">
-            {completed ? <><CheckCircle2 className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 font-display text-xl font-semibold">{isLastEpisode ? "Jornada concluída" : "Episódio concluído"}</h2><p className="mt-2 text-sm text-muted-foreground">{isLastEpisode ? "O que você construiu permanece na sua biblioteca." : "O próximo episódio chega no próximo dia de Jornada."}</p><Button asChild className="mt-5"><Link to={backHref}>Voltar para Jornadas <ArrowRight /></Link></Button></>
+            {completed ? <><CheckCircle2 className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 font-display text-xl font-semibold">{isLastEpisode ? "Jornada concluída" : "Episódio concluído"}</h2><p className="mt-2 text-sm text-muted-foreground">{isLastEpisode ? "O que você construiu permanece na sua biblioteca." : "O próximo episódio chega no próximo dia de Jornada."}</p><Button asChild className="mt-5"><Link to={backHref}>Voltar para a jornada <ArrowRight /></Link></Button></>
               : <><h2 className="font-display text-xl font-semibold">Terminou por hoje?</h2><p className="mt-2 text-sm text-muted-foreground">Confirme no seu tempo. Só então este episódio será marcado como concluído.</p><Button className="mt-5" disabled={action.isPending} onClick={() => action.mutate({ type: "complete" })}>{action.isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {isLastEpisode ? "Concluir esta jornada" : "Concluir episódio"}</Button></>}
             {action.isError && action.variables?.type === "complete" && <p className="mt-3 text-sm text-destructive">Não foi possível concluir agora. Tente novamente.</p>}
           </section>

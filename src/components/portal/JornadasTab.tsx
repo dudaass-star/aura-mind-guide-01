@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { journeyEpisodePath } from "@/lib/journey-navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { journeyArtwork } from "@/lib/journey-artwork";
 import { journeyReadingContinuation, journeyReadingLabel } from "@/lib/journey-reading";
@@ -32,7 +33,16 @@ type JornadasTabProps = {
 };
 
 export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabProps) {
-  const [expandedJourneyId, setExpandedJourneyId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const expandedJourneyId = searchParams.get("journey");
+  const setExpandedJourneyId = (journeyId: string | null) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (journeyId) next.set("journey", journeyId);
+      else next.delete("journey");
+      return next;
+    }, { replace: true });
+  };
   const [pendingJourneyId, setPendingJourneyId] = useState<string | null>(null);
   const currentJourneyId = profile?.current_journey_id ?? null;
   const currentEpisode = profile?.current_episode ?? 0;
@@ -191,7 +201,7 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
           <h3 className="max-w-md font-display text-3xl font-medium leading-tight sm:text-4xl">{currentJourney.title}</h3>
           <div className="max-w-sm space-y-2"><span className="text-xs">{completedCurrentCount} de {currentJourney.total_episodes} concluídos</span><Progress value={progress} className="journey-progress h-1.5" /></div>
           <div className="flex flex-wrap gap-2">
-            {continuation && <Button asChild className="rounded-full"><Link to={`/episodio/${continuation.id}?u=${userId}`}><BookOpen className="h-4 w-4" />{journeyReadingLabel(episodeProgress.find((row) => row.episode_id === continuation.id)) === "Em leitura" ? "Continuar leitura" : "Ler episódio"} · {continuation.episode_number}</Link></Button>}
+            {continuation && <Button asChild className="rounded-full"><Link to={journeyEpisodePath(continuation.id, currentJourney.id, userId, searchParams.get("t"))}><BookOpen className="h-4 w-4" />{journeyReadingLabel(episodeProgress.find((row) => row.episode_id === continuation.id)) === "Em leitura" ? "Continuar leitura" : "Ler episódio"} · {continuation.episode_number}</Link></Button>}
             <Button variant="outline" className="journey-cover-action rounded-full" onClick={() => setExpandedJourneyId(currentJourney.id)}>Ver episódios</Button>
           </div>
         </div>
@@ -228,7 +238,7 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
                 const readable = completedSet.has(detailJourney.id) || (detailJourney.id === currentJourneyId && episode.episode_number <= currentEpisode);
                 const state = episodeProgress.find((row) => row.episode_id === episode.id);
                 const row = <><span className="portal-area-content flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{String(episode.episode_number).padStart(2, "0")}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{episode.title}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{readable ? completedSet.has(detailJourney.id) ? "Concluído" : journeyReadingLabel(state) : "Ainda não liberado"}{readable && state?.status === "in_progress" ? ` · ${state.progress_percent}%` : ""}{readable && episode.id === lastReadId ? " · Último lido" : ""}</span></span>{readable ? state?.status === "completed" || completedSet.has(detailJourney.id) ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-muted-foreground" />}</>;
-                return readable ? <Button key={episode.id} variant="ghost" asChild className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border px-3 py-4 text-left"><Link to={`/episodio/${episode.id}?u=${userId}`}>{row}</Link></Button> : <div key={episode.id} className="flex items-center gap-3 rounded-xl border px-3 py-4">{row}</div>;
+                return readable ? <Button key={episode.id} variant="ghost" asChild className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border px-3 py-4 text-left"><Link to={journeyEpisodePath(episode.id, detailJourney.id, userId, searchParams.get("t"))}>{row}</Link></Button> : <div key={episode.id} className="flex items-center gap-3 rounded-xl border px-3 py-4">{row}</div>;
               })}</div>
               <p className="text-xs leading-relaxed text-muted-foreground">Os conteúdos estão disponíveis em texto. Novos episódios são liberados ao longo da sua jornada; a conclusão é confirmada por você.</p>
             </div>
