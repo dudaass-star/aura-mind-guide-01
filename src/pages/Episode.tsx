@@ -72,6 +72,8 @@ export default function Episode() {
         if (userId) reportTodayDirectionProgress(userId, "completed", "journey");
       }
       void queryClient.invalidateQueries({ queryKey: ["journey-episode-progress"] });
+      void queryClient.invalidateQueries({ queryKey: ["portal-journey-progress"] });
+      void queryClient.invalidateQueries({ queryKey: ["portal-journey-history"] });
       if (result?.status === "journey_completed") void queryClient.invalidateQueries({ queryKey: ["portal-profile"] });
     },
   });
@@ -140,7 +142,7 @@ export default function Episode() {
   if (isLoading) return <JourneyPageShell eyebrow="Conteúdos para você" title="Jornadas" backHref={backHref}><div className="portal-app-content mx-auto w-full max-w-2xl flex-1 space-y-5 px-5 py-7"><Skeleton className="h-20 w-full" /><Skeleton className="h-8 w-3/4" /><Skeleton className="h-40 w-full" /></div></JourneyPageShell>;
   if (error || !episode) return <JourneyPageShell eyebrow="Conteúdos para você" title="Jornadas" backHref={backHref}><div className="flex flex-1 items-center justify-center px-6 text-center"><div><Sparkles className="mx-auto mb-4 h-7 w-7 text-primary" /><h2 className="font-display text-xl font-semibold">Episódio não encontrado</h2><Button asChild variant="outline" className="mt-5"><Link to={backHref}>Voltar para Jornadas</Link></Button></div></div></JourneyPageShell>;
 
-  const title = episode.stage_title || episode.title;
+  const title = episode.title;
   const talkPath = portalToken ? `/meu-espaco?t=${encodeURIComponent(portalToken)}&tab=conversar&open=1&episode=${episode.id}` : `/meu-espaco?tab=conversar&open=1&episode=${episode.id}`;
   const discussEpisode = () => {
     // A conversa não deve ficar bloqueada se o registro de telemetria falhar.

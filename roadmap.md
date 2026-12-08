@@ -1,3 +1,7 @@
+## Jornadas — catálogo e leitura
+- [x] Renovar vitrine com oito capas próprias, detalhes de cada jornada e continuidade de leitura; texto existente e liberação preservados.
+- [x] Conferir sessão autenticada em 320/393/1280px, oito capas, detalhe, estado concluído/último lido, bloqueio de episódio futuro e abertura de texto (escritas interceptadas no teste); quatro testes de leitura passaram e build OK. Vídeos não inseridos, sem publicar.
+
 [x] Padronizar episódios e conclusão de Jornadas com o visual atual do aplicativo e confirmar o acesso global isolado por cliente.
 - [x] Transformar a antiga entrada do Meu Espaço na entrada visual e textual do aplicativo Olá Aura.
 - [x] Padronizar Olá Aura como nome do aplicativo e AURA como a pessoa da conversa, deixando WhatsApp apenas como recuperação de acesso.

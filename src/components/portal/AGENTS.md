@@ -17,3 +17,5 @@
 
 - Prayer posters give each track a distinct contemporary, intimate cinematic setting, scale and palette (neither generic lifestyle nor religious-film imagery) in clean 2:3 CDN artwork from the shared catalog for cards and full-screen playback, rendering titles as live Figtree overlays; the player opens with captions off, central controls and sharp full-screen artwork. Short caption segments derive from existing cue intervals; timed immersion only runs during unblocked playback and resets on interaction, preserving audio and keyboard access.
 - The Início and Explorar entry cards for Orações and Meditações use the fixed cinematic covers of "Por quem eu amo" and "Respiração 4-7-8" from the shared catalogs; this keeps the category doors on the approved poster look instead of the older painting artwork.
+
+- Journey posters open read-only episode details before selection; the existing journey actions and release boundaries remain authoritative, so browsing a cover never starts or changes a journey.

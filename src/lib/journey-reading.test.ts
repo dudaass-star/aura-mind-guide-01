@@ -1,0 +1,23 @@
+// @ts-ignore -- executado com bun test, fora do typecheck do app
+import { describe, expect, it } from "bun:test";
+import { journeyReadingContinuation, journeyReadingLabel } from "./journey-reading";
+const episodes = [{ id: "one", episode_number: 1 }, { id: "two", episode_number: 2 }, { id: "three", episode_number: 3 }];
+describe("continuidade de leitura das Jornadas", () => {
+  it("distingue concluído, em leitura e não lido", () => {
+    expect(journeyReadingLabel()).toBe("Não lido");
+    expect(journeyReadingLabel({ episode_id: "one", status: "in_progress", progress_percent: 50 })).toBe("Em leitura");
+    expect(journeyReadingLabel({ episode_id: "one", status: "completed", progress_percent: 100 })).toBe("Concluído");
+  });
+  it("retoma o último episódio em leitura, não o último concluído", () => {
+    expect(journeyReadingContinuation(episodes, [
+      { episode_id: "two", status: "in_progress", progress_percent: 50, last_read_at: "2026-12-08T12:00:00Z" },
+      { episode_id: "three", status: "completed", progress_percent: 100, last_read_at: "2026-12-08T13:00:00Z" },
+    ])?.id).toBe("two");
+  });
+  it("começa pelo primeiro não concluído quando não há leitura iniciada", () => {
+    expect(journeyReadingContinuation(episodes, [{ episode_id: "one", status: "completed", progress_percent: 100 }])?.id).toBe("two");
+  });
+  it("não sugere leitura pendente quando todos foram concluídos", () => {
+    expect(journeyReadingContinuation(episodes, episodes.map((ep) => ({ episode_id: ep.id, status: "completed", progress_percent: 100 })))).toBeNull();
+  });
+});

@@ -2155,3 +2155,21 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
   }
   @media (max-width: 350px) { .ap-home-header { margin-inline: -16px; } .ap-content { padding-inline: 16px; } .ap-conversation-card { padding: 20px; } .ap-practice { flex-basis: 96%; gap: 12px; } .ap-practice > img { width: 100%; }   .ap-conversation-subtitle { font-size: 20px; } .ap-practice-copy { padding: 12px; } .ap-practice-copy strong { font-size: 18px; } .ap-evolution { padding: 16px; gap: 10px; } }
 }
+
+/* Catálogo de Jornadas: identidade própria, proporção cinematográfica e leitura preservada. */
+.journey-library, .journey-library .font-display, .journey-detail .font-display { font-family: "Figtree", sans-serif; }
+.journey-poster { aspect-ratio: 2 / 3; }
+.journey-poster-button { border-radius: .5rem; }
+.journey-feature > img { object-position: center 32%; }
+.journey-progress { background: hsl(var(--prayer-photo-text) / .25); }
+.journey-progress > div { background: hsl(var(--prayer-photo-text)); }
+.journey-cover-action { color: hsl(var(--prayer-photo-text)); background: hsl(var(--prayer-photo-shade) / .4); border-color: hsl(var(--prayer-photo-text) / .45); }
+.journey-cover-action:hover { color: hsl(var(--prayer-photo-text)); background: hsl(var(--prayer-photo-shade) / .7); }
+.journey-detail-overlay { background: hsl(var(--background) / .85); }
+.journey-detail { left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 1.5rem); max-width: 38rem; max-height: calc(100dvh - 2rem); padding: 0; background: hsl(var(--background)); color: hsl(var(--foreground)); }
+.journey-detail > .prayer-feature > img { object-position: center 30%; }
+.journey-close { background: hsl(var(--prayer-photo-shade) / .65); color: hsl(var(--prayer-photo-text)); }
+.journey-close:hover { background: hsl(var(--prayer-photo-shade) / .9); color: hsl(var(--prayer-photo-text)); }
+
+.portal-app-area-jornadas:has(.journey-library) { --background: 222 36% 14%; }
+.journey-detail.portal-dialog { background: hsl(var(--background)) !important; }
