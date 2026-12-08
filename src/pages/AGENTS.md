@@ -1,7 +1,7 @@
 # Landing experiments
 
 - `/previa-app` uses isolated visual styles and local fictitious fixtures only; it never imports authenticated portal actions, so reviewing an appearance cannot change customer data or the official App.
-- Preview retains the slim portrait voice player, scheduling behind an explicit action, and Percurso books/evolution; its isolated chat experiment uses a clean light surface transitioning to deep sage for illustrative sessions, with light Aura bubbles in both states, keeping official chat behavior untouched.
+- Preview retains the slim portrait voice player, scheduling behind an explicit action, and Percurso books/evolution; its isolated chat experiment uses matte nocturnal sage, compact contrasting bubbles and no per-message timestamps or receipts, with a subtle darker illustrative session, keeping official chat behavior untouched.
 - Preview home follows the official entry hierarchy (compact conversation, Today shortcut, portrait practice cards); home and Explore share portrait practice styling while library cards stay separate, keeping approved proportions consistent.
 - Preview atmosphere, solid surfaces, V6 palette and voice samples use tokens scoped to `.app-preview`; illustrative playback never loads customer audio, keeping design review independent of live conversations.
 

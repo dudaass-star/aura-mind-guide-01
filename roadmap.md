@@ -13,6 +13,7 @@
 - [x] Conferir rascunho final no painel e entrada no App como Erika, sem bloqueio e sem abrir conversa ou enviar email.
 
 ## Prévia visual isolada do App
+- [x] Conferir refúgio noturno com balões compactos e sem recibos/horários individuais somente na prévia; leitura, envio fictício, alternância de sessão e largura em 320/393/1280px verificados. Retrato real encaminhado do site oficial no teste local; App oficial preservado, sem publicar.
 - [x] Testar conversa Sálvia & Linho com sessão em sálvia profundo, falas claras e áudio slim somente na prévia; alternância, leitura e envio fictício conferidos em 320/393/1280px, sem transbordamento. App oficial preservado; sem publicação.
 - [x] Refinar somente prévia: card/respostas claros, Jornadas fosca lavanda, Explorar 3:4 e paisagem de login no topo rolável de 220px. Conferidos 320/455/1280px, imagens, navegação, leitura e alternância ilustrativa de sessão com cor final verde-profundo; build OK. Sem ações reais nem publicação; avisos de referências do ambiente de desenvolvimento permanecem.
 - [x] Alinhar somente o Início da prévia: cabeçalho, conversa horizontal com retrato, Hoje e práticas 3:4; navegação e imagens conferidas em 320/455/1280px, build OK. App oficial e outras abas preservados; sem publicar.
