@@ -1131,6 +1131,68 @@
   border-color: hsl(0 0% 100% / 0.08) !important;
 }
 
+/* Refúgio da conversa oficial: tokens locais não alteram o Início ou outras abas. */
+.portal-conversation-refuge {
+  --background: 163 19% 11%; --foreground: 140 16% 92%;
+  --card: 158 18% 15%; --card-foreground: 140 16% 92%;
+  --primary: 148 45% 70%; --primary-foreground: 162 23% 12%;
+  --secondary: 154 18% 22%; --secondary-foreground: 140 16% 92%;
+  --muted: 158 18% 15%; --muted-foreground: 150 12% 68%;
+  --border: 156 15% 28%; --input: 156 15% 28%; --ring: 148 45% 70%;
+  --refuge-paper: 155 16% 22%; --refuge-user: 151 26% 31%;
+  --refuge-voice: 268 48% 80%;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); color-scheme: dark;
+  font-family: "Figtree", sans-serif;
+}
+.portal-conversation-refuge.portal-session-mode {
+  --background: 162 22% 9%; --card: 158 20% 13%;
+}
+.portal-conversation-refuge .portal-chat-header,
+.portal-conversation-refuge .portal-chat-composer {
+  --foreground: 140 16% 92%; --muted-foreground: 150 12% 68%;
+  --primary: 148 45% 70%; --primary-foreground: 162 23% 12%;
+  --border: 156 15% 28%; --input: 156 15% 28%;
+  --card: 158 18% 15%; --secondary: 154 18% 22%;
+  background: hsl(var(--background)) !important;
+  border: 0 !important; box-shadow: none; backdrop-filter: none;
+}
+.portal-conversation-refuge .portal-chat-header h2 {
+  font-family: "Figtree", sans-serif; font-size: 15px; font-weight: 600; letter-spacing: .08em;
+}
+.portal-conversation-refuge .portal-chat-wallpaper {
+  background-image: none; background-color: hsl(var(--background));
+  padding: 22px 18px;
+}
+.portal-conversation-refuge [data-chat-message] + [data-chat-message] { margin-top: 14px; }
+.portal-conversation-refuge .portal-refuge-bubble {
+  background: hsl(var(--refuge-paper)); color: hsl(var(--foreground));
+  border: 0; box-shadow: none; border-radius: 18px 18px 18px 6px;
+  padding: 12px 14px; line-height: 1.55;
+}
+.portal-conversation-refuge .portal-refuge-mine {
+  --primary-foreground: 140 16% 92%;
+  background: hsl(var(--refuge-user)); border-radius: 18px 18px 6px 18px;
+}
+.portal-conversation-refuge .portal-refuge-voice:not(.portal-refuge-mine) {
+  --primary: var(--refuge-voice); --primary-foreground: 162 23% 12%;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--refuge-voice) / .2);
+  padding: 10px 12px;
+}
+.portal-conversation-refuge .portal-refuge-voice:not(.portal-refuge-mine) [data-voice-message] > button {
+  background: hsl(var(--refuge-voice) / .15); color: hsl(var(--refuge-voice));
+}
+.portal-conversation-refuge .portal-composer-field {
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 18px;
+}
+.portal-conversation-refuge .portal-composer-field:focus-within { border-color: hsl(var(--primary) / .6); }
+.portal-conversation-refuge .portal-composer-field textarea { font-family: "Nunito", sans-serif; }
+.portal-conversation-refuge .portal-composer-field button { border-radius: 14px; }
+.portal-conversation-refuge [data-typing-indicator] > div { border: 0; box-shadow: none; background: hsl(var(--refuge-paper)); }
+@media (prefers-reduced-motion: reduce) {
+  .portal-conversation-refuge, .portal-conversation-refuge .portal-chat-header,
+  .portal-conversation-refuge .portal-chat-composer, .portal-conversation-refuge .portal-chat-wallpaper { transition: none; }
+}
+
 /* Login: doodles só na parte de cima e ícones legíveis sobre o navy */
 .portal-login-page main { position: relative; }
 .portal-login-page main::before {

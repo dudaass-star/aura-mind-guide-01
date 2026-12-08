@@ -5,6 +5,10 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## Conversa oficial — refúgio noturno
+- [x] Aplicar o visual aprovado somente à conversa: verde-noturno fosco, sálvia, lavanda no áudio, Figtree/Nunito, sem doodles nem recibos/horários individuais. Ações e demais abas preservadas.
+- [x] Conferir histórico autenticado, leitura sem carregar áudio, digitação sem envio e largura em 320/393/1280px; sessão simulada apenas na rede confirma tempo/progresso e fundo aprofundado, sem criar encontro real. Build OK; reprodução/envio reais não repetidos nesta alteração visual. Sem publicar.
+
 ## Correção do acesso e do suporte da Erika
 - [x] Auditar contrato ativo e fatura paga diretamente no Stripe; vigência oficial até 21/12/2026.
 - [x] Impedir recuperação Woovi obsoleta de afetar contrato atual e preservar acesso vigente na escrita final.

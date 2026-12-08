@@ -4,7 +4,7 @@ import { MovementGiftPrompt } from "@/components/movement/MovementGiftPrompt";
 import { canOfferGift, readGiftState } from "@/lib/movement-gift-cadence";
 import { FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCheck, CircleHelp, Gift, ChevronRight, CreditCard, Download, Headphones, HeartHandshake, Loader2, LogOut, Mic, Moon, MoreVertical, RefreshCw, RotateCcw, Send, Share2, Sparkles, Square, SquarePlus, Star, Sun, Bookmark, Trash2, UserRound, X } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, Check, CircleHelp, Gift, ChevronRight, CreditCard, Download, Headphones, HeartHandshake, Loader2, LogOut, Mic, Moon, MoreVertical, RefreshCw, RotateCcw, Send, Share2, Sparkles, Square, SquarePlus, Star, Sun, Bookmark, Trash2, UserRound, X } from "lucide-react";
 import { trackMovement } from "@/lib/movement-analytics";
 import { Button } from "@/components/ui/button";
 import { SupportDialog } from "@/components/portal/SupportDialog";
@@ -282,18 +282,12 @@ const MessageTimeline = memo(function MessageTimeline({
         const mine = message.role === "user";
         const reportCard = getReportCard(message.metadata);
         const episodeCard = getJourneyEpisodeCard(message.metadata);
-        const receipt = (
-          <div className={cn("flex items-center justify-end gap-1 text-[10px] leading-none", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
-            <span>{formatTime(message.created_at)}</span>
-            {mine && message.delivery_status === "sending" && <Check className="h-3 w-3" />}
-            {mine && message.delivery_status === "delivered" && <CheckCheck className="h-3 w-3" />}
-            {mine && message.delivery_status === "failed" && <AlertCircle className="h-3 w-3" />}
-          </div>
-        );
         return (
           <div key={message.id} data-chat-message data-message-id={message.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className={cn(
-              "min-w-0 max-w-[86%] text-[14px] leading-[1.5] md:max-w-[76%]",
+              "portal-refuge-bubble min-w-0 max-w-[86%] text-[14px] leading-[1.5] md:max-w-[76%]",
+              mine && "portal-refuge-mine",
+              message.is_audio && message.audio_url && "portal-refuge-voice",
               message.is_audio && message.audio_url ? "px-2.5 py-1.5" : "px-3 py-1.5",
               mine ? "rounded-2xl rounded-tr-sm border border-primary/80 bg-primary text-primary-foreground shadow-md" : "rounded-2xl rounded-tl-sm border border-border/70 bg-card text-foreground shadow-sm",
               message.delivery_status === "failed" && "border-destructive/60 bg-destructive/10 text-foreground",
@@ -334,12 +328,10 @@ const MessageTimeline = memo(function MessageTimeline({
                       mimeType={audioMimeType(message)}
                       onRecover={!mine && message.role === "assistant" ? () => recoverAuraAudio(message.id) : undefined}
                       readingToggle={readingToggle}
-                      receipt={receipt}
                     />
                   )}
                 </VoiceMessageText>
               )}
-              {(!message.is_audio || !message.audio_url) && <div className="mt-0.5">{receipt}</div>}
             </div>
             {mine && message.delivery_status === "failed" && (
               <div className="mt-1 flex items-center gap-1" aria-label="Mensagem não enviada">
@@ -1539,7 +1531,7 @@ export function ConversarTab({
 
   const openConversation = (
     <section className={cn(
-        "relative h-full min-h-0 flex-1 flex-col overflow-hidden bg-background transition-colors duration-500 md:h-[min(820px,calc(100dvh-3rem))] md:min-h-[36rem]",
+        "portal-conversation-refuge relative h-full min-h-0 flex-1 flex-col overflow-hidden bg-background transition-colors duration-500 md:h-[min(820px,calc(100dvh-3rem))] md:min-h-[36rem]",
       activeSession && "portal-session-mode",
       chatOpen ? "flex" : "hidden",
     )}>
@@ -1549,18 +1541,16 @@ export function ConversarTab({
         </Button>
         <div className="relative shrink-0">
           <img src={avatarAuraFundoLavanda.url} alt="AURA" className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/20" />
-          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-primary" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-body text-base font-bold text-foreground">AURA</h2>
           {activeSession ? (
             <div className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <span className="truncate font-semibold text-foreground">{sessionClosing ? "Momento de fechamento" : "Sessão em andamento"}</span>
               <span className="shrink-0 text-muted-foreground">{Math.min(sessionElapsedMinutes, sessionDurationMinutes)} de {sessionDurationMinutes} min</span>
             </div>
           ) : (
-            <p className="truncate text-xs text-muted-foreground">{responding ? "respondendo…" : connected ? "disponível" : "reconectando…"}</p>
+            <p className="truncate text-xs text-muted-foreground">{responding ? "respondendo…" : connected ? "Uma conversa, no seu ritmo" : "reconectando…"}</p>
           )}
         </div>
         {activeSession && (

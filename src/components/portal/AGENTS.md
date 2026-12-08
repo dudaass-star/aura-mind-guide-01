@@ -1,5 +1,7 @@
 # Portal components
 
+- Official conversation styling is scoped to `.portal-conversation-refuge`, reusing the existing transcript, viewport, composer and audio actions; visual adoption must not replace history reconciliation or recording behavior. Its night palette and session variant omit decorative receipts/timestamps but preserve explicit send failures.
+
 - Meditation artwork is mapped by stable track ID and shared by the library, featured track and player; this preserves each track’s visual identity across views.
 - Meditation posters and playback reuse prayer presentation classes under scoped lavender tokens, with a separate playback state helper and unchanged audio sources; shared visual proportions stay aligned without inventing timed captions or changing prayer behavior.
 - Prayers share one catalog/player; BRT daily highlights rotate morning/day/night on entry, preserving playback.
