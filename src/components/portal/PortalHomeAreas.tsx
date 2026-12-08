@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, CalendarDays, ChevronRight, Headphones, HeartHandshake, Moon, Sparkles, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import prayerImage from "@/assets/prayer-night-painting.webp.asset.json";
-import meditationImage from "@/assets/meditation-breath.jpg";
+import prayerImage from "@/assets/prayer-love-cinema.webp.asset.json";
+import meditationImage from "@/assets/meditation-respiracao-cinema.jpg.asset.json";
 import movementImage from "@/assets/movimento-grupo-abraco-logo-real.jpg";
 import { trackMovement, useMovementVisibility } from "@/lib/movement-analytics";
 import { cn } from "@/lib/utils";
@@ -20,8 +20,8 @@ const groups = [
   ] },
 ] as const;
 const practices = [
-  { label: "Orações", detail: "Um momento com Deus.", tag: "Voz da AURA", action: "Ouvir", tab: "oracoes", image: prayerImage.url, alt: "Pintura texturizada de uma paisagem noturna serena", icon: Moon, tone: "portal-practice-prayer" },
-  { label: "Meditações", detail: "Pausas guiadas para você.", tag: "3 a 10 min", action: "Respirar", tab: "meditacoes", image: meditationImage, alt: "Mulher de olhos fechados respirando com calma", icon: Headphones, tone: "portal-practice-meditation" },
+  { label: "Orações", detail: "Um momento com Deus.", tag: "Voz da AURA", action: "Ouvir", tab: "oracoes", image: prayerImage.url, alt: "Mãos entrelaçadas em dupla exposição com duas pessoas diante de um vale ao entardecer", icon: Moon, tone: "portal-practice-prayer" },
+  { label: "Meditações", detail: "Pausas guiadas para você.", tag: "3 a 10 min", action: "Respirar", tab: "meditacoes", image: meditationImage.url, alt: "Capa cinematográfica da meditação Respiração 4-7-8", icon: Headphones, tone: "portal-practice-meditation" },
 ] as const;
 
 export function PortalHomeAreas({ onNavigate, onPrefetch, hasJoinedMovement, movementIsNew, isActive = true }: Props) {
