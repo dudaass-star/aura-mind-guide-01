@@ -6,6 +6,7 @@
 # Roadmap
 
 ## V6 — Pausa e Oração imersiva
+- [x] Dissolver apresentação inicial e manter apenas o título no topo; abertura, reinício, áudio real, pausa, avanço e composição conferidos em 320/393/1280px e movimento reduzido. Build OK; sem publicar.
 - [x] Integrar capa cinematográfica, título, legenda e trecho real de “Por quem eu amo” sem alterar outras cenas ou App.
 - [x] Conferidos 320/393/1280px, reprodução real, pausa, avanço, fim do trecho, reinício e movimento reduzido. Onze testes de legenda passaram; build OK. Mídia oficial encaminhada no localhost; sem publicar.
 

@@ -194,9 +194,9 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         </div>
       </>}
       {scene === 'oracoes' && <>
-        <div className="v6-guided-intro v6-prayer-intro" data-docked={step >= 2}><strong>Pausa e Oração</strong><p data-visible={step >= 1} aria-hidden={step < 1}>Na voz da AURA · No seu momento</p></div>
+        <div className="v6-guided-intro v6-prayer-intro" data-dismissed={step >= 3} aria-hidden={step >= 3}><strong>Pausa e Oração</strong><p data-visible={step >= 1} aria-hidden={step < 1 || step >= 3}>Na voz da AURA · No seu momento</p></div>
         <div className="v6-prayer-experience">
-        <Piece visible={step >= 3} className="v6-motion-prayer-title"><span>Amor · Por pessoas queridas</span><p>Por quem eu amo</p></Piece>
+        <Piece visible={step >= 3} className="v6-motion-prayer-title"><p>Por quem eu amo</p></Piece>
         <Piece visible={step >= 4} className="v6-motion-lyrics"><p key={prayerCaption}>{prayerCaption}</p></Piece>
         <Piece visible={step >= 5} className="v6-motion-prayer-audio">
           <div className="v6-prayer-player" data-playing={playing}>
