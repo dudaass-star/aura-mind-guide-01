@@ -5,6 +5,10 @@
 - [x] Separar resumo semanal e relatório mensal, com cartões na conversa e histórico no Percurso.
 # Roadmap
 
+## V6 — Pausa e Oração imersiva
+- [x] Integrar capa cinematográfica, título, legenda e trecho real de “Por quem eu amo” sem alterar outras cenas ou App.
+- [x] Conferidos 320/393/1280px, reprodução real, pausa, avanço, fim do trecho, reinício e movimento reduzido. Onze testes de legenda passaram; build OK. Mídia oficial encaminhada no localhost; sem publicar.
+
 ## V6 — entrada das etapas do Encontro Guiado
 - [x] Dar destaque ampliado às etapas 01/02/03 e assentamento suave, preservando composição e ritmo da demonstração.
 - [x] Conferir entrada ampliada, sequência, pausa, reinício e movimento reduzido em 320/393/1280px; composição sem cortes e build OK. Sem publicar.

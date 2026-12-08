@@ -4,14 +4,18 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import portrait from '@/assets/aura-fundo-lavanda.png.asset.json';
 import voiceSample from '@/assets/cuidar-tambem-de-voce.mp3.asset.json';
-import nightArtwork from '@/assets/prayer-night-painting.webp.asset.json';
-import nightAudio from '@/assets/prayer-night-audio.asset.json';
-import nightCues from '@/lib/prayer-night-cues.json';
+import prayerArtwork from '@/assets/prayer-love-cinema.webp.asset.json';
+import prayerAudio from '@/assets/prayer-loved-ones-audio.asset.json';
+import prayerCues from '@/lib/prayer-loved-ones-cues.json';
+import { prayerCaptionAt } from '@/lib/prayer-player';
 import { v6DemoPhase } from '@/lib/v6-demo-timing';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/600.css';
 
 export type V6Scene = 'naturalidade' | 'praticidade' | 'encontros' | 'oracoes';
+const previewCues = prayerCues.slice(0, 4);
+const prayerPreviewEnd = previewCues[previewCues.length - 1].end;
+const formatPrayerTime = (time: number) => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
 
 function Piece({ visible, children, className = '' }: { visible: boolean; children: ReactNode; className?: string }) {
   return <div className={`v6-motion-piece ${className}`} data-visible={visible} aria-hidden={!visible}>{children}</div>;
@@ -78,8 +82,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   }, [scene]);
 
   const running = inView && pageVisible && !paused && !reduced;
-  const prayerPreviewEnd = nightCues[4]?.end ?? 17.66;
-  const prayerCue = nightCues.slice(0, 5).reverse().find(cue => cue.start <= prayerTime) ?? nightCues[0];
+  const prayerCaption = prayerTime === 0 ? previewCues[0].text : prayerCaptionAt(previewCues, Math.max(previewCues[0].start, prayerTime));
   const seekPrayer = (value: number) => {
     const element = audio.current;
     if (!element) return;
@@ -135,6 +138,7 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
   }, [exits]);
 
   return <div ref={root} className={`v6-motion v6-motion-${scene}`} role="group" aria-label={`Demonstração: ${label}`} data-phase={step} data-running={running}>
+    {scene === 'oracoes' && <div className="v6-prayer-backdrop" data-visible={step >= 2} aria-hidden="true"><img src={prayerArtwork.url} alt="" loading="lazy" /><div className="v6-prayer-shade" /></div>}
     <div ref={composition} className="v6-motion-composition">
       {scene === 'encontros' && <>
         <div className="v6-guided-intro" data-docked={step >= 2}><strong>Encontro Guiado</strong><p data-visible={step >= 1} aria-hidden={step < 1}>45 minutos · método Olá Aura</p></div>
@@ -190,24 +194,23 @@ export default function V6ProductMotion({ scene, label }: { scene: V6Scene; labe
         </div>
       </>}
       {scene === 'oracoes' && <>
-        <div className="v6-guided-intro v6-prayer-intro" data-docked={step >= 2}><strong>Pausa e Oração</strong><p data-visible={step >= 1} aria-hidden={step < 1}>Para desacelerar a mente · Toda noite e manhã</p></div>
+        <div className="v6-guided-intro v6-prayer-intro" data-docked={step >= 2}><strong>Pausa e Oração</strong><p data-visible={step >= 1} aria-hidden={step < 1}>Na voz da AURA · No seu momento</p></div>
         <div className="v6-prayer-experience">
-        <Piece visible={step >= 3} className="v6-motion-prayer-cover"><img src={nightArtwork.url} alt="Pintura texturizada de uma paisagem noturna serena" loading="lazy" /></Piece>
-        <Piece visible={step >= 3} className="v6-motion-prayer-title"><span>Para esta noite</span><p>Para entregar o que ficou sem resolver hoje</p></Piece>
-        <Piece visible={step >= 4} className="v6-motion-lyrics"><p>{prayerCue?.text}</p></Piece>
+        <Piece visible={step >= 3} className="v6-motion-prayer-title"><span>Amor · Por pessoas queridas</span><p>Por quem eu amo</p></Piece>
+        <Piece visible={step >= 4} className="v6-motion-lyrics"><p key={prayerCaption}>{prayerCaption}</p></Piece>
         <Piece visible={step >= 5} className="v6-motion-prayer-audio">
           <div className="v6-prayer-player" data-playing={playing}>
-          <audio ref={audio} src={nightAudio.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={event => {
+          <audio ref={audio} src={prayerAudio.url} preload="none" onError={() => { setPlaying(false); setAudioError(true); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={event => {
             const element = event.currentTarget;
             setPrayerTime(Math.min(element.currentTime, prayerPreviewEnd));
             if (element.currentTime >= prayerPreviewEnd) element.pause();
           }} />
-          <div className="v6-prayer-progress">
-            <span>0:{String(Math.floor(prayerTime)).padStart(2, '0')}</span>
-            <Slider value={[prayerTime]} min={0} max={prayerPreviewEnd} step={0.1} onValueChange={([value]) => seekPrayer(value)} aria-label="Progresso da prévia da oração" />
-            <span>0:18</span>
-          </div>
           <Button variant="default" size="icon" className="v6-prayer-play" aria-label={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} title={playing ? 'Pausar oração' : 'Ouvir prévia da oração'} onClick={toggleAudio}>{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</Button>
+          <div className="v6-prayer-progress">
+            <span aria-label="Tempo decorrido da prévia">{formatPrayerTime(prayerTime)}</span>
+            <Slider value={[prayerTime]} min={0} max={prayerPreviewEnd} step={0.1} onValueChange={([value]) => seekPrayer(value)} aria-label="Progresso da prévia da oração" />
+            <span>Prévia · {Math.ceil(prayerPreviewEnd)} s</span>
+          </div>
           {audioError && <p role="alert" className="text-xs mt-2">Não foi possível ouvir agora. Tente novamente.</p>}
           </div>
         </Piece>
