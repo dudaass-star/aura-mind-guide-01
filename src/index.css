@@ -1927,8 +1927,48 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
   .ap-voice .ap-wave, .ap-voice .ap-voice-meta button { color: hsl(var(--secondary)); }
   .ap-voice .ap-voice-avatar > svg { background: hsl(var(--ap-paper)); color: hsl(var(--secondary)); }
   .ap-mode-toggle { margin-left: auto; border: 1px solid hsl(var(--primary) / .3); border-radius: 99px; padding: 8px 10px; font-size: 10px; color: hsl(var(--primary)); }
+  /* Experiência Sálvia & Linho: somente a conversa demonstrativa. */
+  .ap-shell-chat {
+    --background: 145 19% 95%; --foreground: 155 22% 18%;
+    --card: 145 24% 98%; --card-foreground: 155 22% 18%;
+    --primary: 148 29% 34%; --primary-foreground: 145 24% 98%;
+    --secondary: 145 20% 88%; --secondary-foreground: 155 22% 18%;
+    --muted-foreground: 155 12% 39%; --border: 145 18% 85%;
+    --ap-paper: 145 24% 98%; --ap-ink: 155 22% 18%;
+    --ap-paper-muted: 155 12% 39%; --ap-user: 148 29% 34%;
+    --ap-voice-accent: 268 24% 46%;
+    --ap-shadow: none;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    color-scheme: light;
+  }
+  .ap-shell-chat .ap-chat-canvas { background-image: none; }
+  .ap-shell-chat .ap-chat-header { gap: 10px; padding: 14px; border-bottom: 1px solid hsl(var(--border) / .6); }
+  .ap-shell-chat .ap-chat-header h1 { font-family: "Figtree", sans-serif; }
+  .ap-shell-chat .ap-chat-header .ap-avatar-wrap img { box-shadow: none; border: 2px solid hsl(var(--border)); }
+  .ap-shell-chat .ap-bubble { font-family: "Nunito", sans-serif; border-radius: 18px; border-color: hsl(var(--ap-ink) / .06); box-shadow: none; }
+  .ap-shell-chat .ap-bubble p { font-size: 15px; line-height: 1.55; }
+  .ap-shell-chat .ap-bubble.ap-mine { color: hsl(var(--primary-foreground)); border-radius: 18px; }
+  .ap-shell-chat .ap-voice .ap-wave,
+  .ap-shell-chat .ap-voice .ap-voice-meta button { color: hsl(var(--ap-voice-accent)); }
+  .ap-shell-chat .ap-voice .ap-voice-avatar > svg { color: hsl(var(--ap-voice-accent)); }
+  .ap-shell-chat .ap-voice-play { background: hsl(var(--ap-user)); color: hsl(var(--ap-paper)); }
+  .ap-shell-chat .ap-composer { padding: 12px 14px; border-top: 1px solid hsl(var(--border) / .6); }
+  .ap-shell-chat .ap-composer input { padding: 13px 16px; border: 1px solid hsl(var(--border)); }
+  .ap-shell-chat.ap-session-preview {
+    color-scheme: dark;
+    --background: 156 23% 14%; --foreground: 145 24% 96%;
+    --card: 154 21% 19%; --card-foreground: 145 24% 96%;
+    --primary: 149 45% 70%; --primary-foreground: 145 24% 98%;
+    --secondary: 154 21% 24%; --secondary-foreground: 145 24% 96%;
+    --muted-foreground: 145 15% 75%; --border: 154 17% 30%;
+    --ap-user: 148 29% 34%; --ap-session-canvas: 156 23% 14%;
+    --ap-session-surface: 154 21% 19%;
+  }
   .ap-session-preview .ap-chat-canvas { background-color: hsl(var(--ap-session-canvas)); }
   .ap-session-preview .ap-chat-header, .ap-session-preview .ap-composer { background: hsl(var(--ap-session-surface)); }
+  .ap-shell-chat.ap-session-preview .ap-composer > button { color: hsl(var(--ap-ink)); }
+  .ap-shell-chat.ap-session-preview .ap-send { color: hsl(var(--ap-ink)); }
   .ap-session-status { margin-bottom: 22px; padding: 14px; border-radius: 12px; background: hsl(var(--ap-session-surface)); color: hsl(var(--primary)); }
   .ap-session-status > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .ap-session-status strong { font-size: 12px; font-weight: 600; }
