@@ -8,12 +8,11 @@ Não alterar Aura, micro-agentes, agentes de negócio, cron, webhooks, templates
 
 ## Auditoria confirmada
 
-- A Visão geral monta `BusinessDashboard` sem `dateRange`; por isso usa seleção própria. Engajamento já passa o período, mas repete os gráficos diários do Panorama.
-- O filtro geral usa datas locais do navegador e não persiste na URL. As opções de últimos dias têm contagem inconsistente. Retenção também monta os limites no fuso do navegador.
-- **O código atual já conta sessões concluídas pela data agendada**, tanto em `admin-engagement-metrics` quanto no Panorama, excluindo demo. O texto “finalizadas no período” está desatualizado. Não reescrever essa regra como se ainda estivesse pela data de término.
-- `MonthlyChurnChart` usa o indicador oficial, mas tem seleção própria de 3/6/12 meses. Os números de churn na aba Cancelamentos e no bloco de cartão vêm de outra base.
-- Checkout, landing e cobrança têm períodos próprios. PIX diário é um recorte fixo; disputas usam uma lista recente limitada e pagamentos históricos; recuperação usa todo o histórico. Esses recortes não podem parecer resultados do período geral.
-- `notification_deliveries` guarda o motivo em `metadata.error`. Sua política de leitura autoriza somente as próprias entregas, não uma visão administrativa de todas. A consulta do novo bloco ficará no endpoint já protegido do Panorama, sem abrir acesso público ou alterar políticas.
+- Visão geral monta BusinessDashboard sem dateRange; Engajamento passa o período, mas repete seus gráficos. Filtro geral usa datas do navegador, não está na URL e tem contagem inconsistente. Retenção também usa fuso local.
+- **O código atual já conta sessões concluídas pela data agendada**, sem demo, nos dois endpoints. O texto “finalizadas no período” está desatualizado; não reescrever regra correta.
+- MonthlyChurnChart tem o churn oficial e seleção própria 3/6/12 meses. Cancelamentos e o bloco de cartão usam outra base.
+- Checkout/landing/cobrança têm períodos próprios; PIX/disputas/recuperação têm recortes fixos ou históricos.
+- notification_deliveries tem metadata.error e política de leitura somente das próprias entregas. Os avisos serão lidos pelo endpoint administrativo do Panorama, sem abrir políticas.
 
 ### Conferência inicial dos dados — 09/12/2026
 
@@ -69,11 +68,11 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Consultar `notification_deliveries`, category=session, no intervalo BRT; excluir demo. Contar registros de entrega, não pessoas únicas nem inferir recebimento efetivo a partir de sent.
 - Mostrar tipo, canal, motivo, data BRT e nome da pessoa; motivo ausente recebe indicação explícita. Não expor outros metadados privados.
 - Leitura no `admin-business-dashboard`, após validação administrativa, usando paginação para os totais e resposta recente limitada. Falha na consulta aparece como indisponibilidade do bloco, nunca zero silencioso.
-- Nenhum botão de reenvio, reparo de template ou comunicação.
+- Sem reenvio ou reparo de template.
 
 ### 5. Conferência dos cartões restantes
 
-Entregar inventário final por cartão/subindicador com as colunas: cartão, aba, fonte, respeita período (sim/não), decisão e motivo. Não agrupar fontes diferentes sob uma definição única. Decisões-base:
+Entregar tabela individual: cartão, aba, fonte, respeita período (sim/não), decisão e motivo. Decisões-base:
 
 - **Visão geral:** manter mensalidades, conversão D+7 e churn oficial; período geral, identificando coortes mensais inteiras. Preservar gráficos diários, retirar total de sessões duplicado.
 - **Receita:** manter potencial mensal/recorrência/risco/base conciliada, ARR e ARPU como estoque/projeção atual. Jornadas, conversa, correções e fechamento permanecem se respeitarem período, demo e denominadores. Match Meta passa ao período BRT, com paginação.
@@ -83,16 +82,11 @@ Entregar inventário final por cartão/subindicador com as colunas: cartão, aba
 - **Checkout e cobrança:** checkout/landing/cobrança usam período geral; retenção recebe limites BRT. PIX diário, disputas, sinal/reconciliação Meta e recuperação mantêm seus recortes identificados no título. Não alterar a lógica desses blocos nesta fase.
 - **Cancelamentos:** retirar contagem exclusiva de cartão e churn legado. Preservar pausas/motivos internos com período, demo e paginação, identificando contagem de ações, não perdas de assinantes.
 
-Os removidos também constarão na tabela final, com suas fontes e justificativas. Valores sem cobertura confiável não receberão fallback que pareça confirmado.
+Incluir também os removidos. Não apresentar fallback como valor confirmado.
 
-## Detalhes técnicos e arquivos previstos
+## Detalhes técnicos
 
-- `src/pages/AdminEngagement.tsx`: filtro/URL, remoções, títulos e integração do período.
-- `BusinessDashboard.tsx`, `MonthlyChurnChart.tsx`: período controlado e novas apresentações; reutilizar dados sem alterar definição financeira.
-- Componentes de checkout, landing e cobrança: somente período controlado e títulos de exceções. PIX/disputas: apenas títulos necessários.
-- Helper de datas/comparecimento com testes junto aos testes existentes.
-- `admin-business-dashboard/index.ts`: leitura administrativa dos avisos. `admin-engagement-metrics/index.ts`: somente correções comprovadas dos indicadores remanescentes, paginação/demo e período; preservar autenticação e chamador interno de snapshots.
-- Nenhuma migração necessária nesta proposta. Nenhuma outra função remota será alterada. Documentação de validação, regras técnicas e roadmap serão atualizados na implementação.
+Arquivos: AdminEngagement, BusinessDashboard, MonthlyChurnChart, componentes de checkout/landing/cobrança, títulos PIX/disputas, helper de datas e testes. No servidor, somente admin-business-dashboard (avisos) e admin-engagement-metrics (correções comprovadas dos cartões remanescentes). Preservar autenticação e chamador interno de snapshots. Nenhuma migração necessária. Documentação, regras técnicas e roadmap serão atualizados na implementação.
 
 ## Validação e entrega
 
