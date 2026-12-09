@@ -23,3 +23,7 @@ export function journeyReadingContinuation<T extends { id: string; episode_numbe
     return time(b.id) - time(a.id) || a.episode_number - b.episode_number;
   })[0] || null;
 }
+
+export function journeyEpisodeReadable(journeyId: string, currentJourneyId?: string | null, completed = false) {
+  return completed || journeyId === currentJourneyId;
+}

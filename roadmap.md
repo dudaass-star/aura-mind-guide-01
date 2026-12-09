@@ -1,3 +1,7 @@
+## Jornadas — episódios livres
+- [x] Liberar todos os episódios da jornada escolhida, preservar progresso e corrigir conclusão fora de ordem. Antiga operação de liberação desativada; dois agendamentos legados permanecem sem efeito porque as ferramentas não permitem removê-los.
+- [x] Treze testes passaram; regressão transacional hospedada validou temporada completa, leitura fora de ordem, conclusão integral e idempotência sem deixar leitor fictício. Oito episódios e retorno conferidos no App em 393/1280px com escritas interceptadas; build OK. Hoje implantado com continuidade alinhada; chamada sem autenticação retornou 401. Sem publicar.
+
 ## Jornadas — navegação de retorno
 - [x] Retorno do cabeçalho e da conclusão reabre a jornada; contexto preservado em recarga e links da vitrine/lista. Cabeçalho e atualização de perfil alinhados, sem antecipar liberações. Conferência autenticada em 320/393/1280px com escritas interceptadas, sete testes passaram e build OK; sem publicar.
 

@@ -113,6 +113,20 @@
       "when": 1796263079313,
       "tag": "0015_v6_opening_private_counter_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796777371004,
+      "tag": "0016_journey_full_season_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796777520500,
+      "tag": "0017_verify_journey_full_season",
+      "breakpoints": true
     }
   ]
 }

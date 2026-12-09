@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { journeyEpisodePath } from "@/lib/journey-navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { journeyArtwork } from "@/lib/journey-artwork";
-import { journeyReadingContinuation, journeyReadingLabel } from "@/lib/journey-reading";
+import { journeyReadingContinuation, journeyReadingLabel, journeyEpisodeReadable } from "@/lib/journey-reading";
 import { ArrowRight, BookOpen, Check, LockKeyhole, Loader2, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -45,7 +45,6 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
   };
   const [pendingJourneyId, setPendingJourneyId] = useState<string | null>(null);
   const currentJourneyId = profile?.current_journey_id ?? null;
-  const currentEpisode = profile?.current_episode ?? 0;
   const journeyPaused = profile?.journey_paused ?? false;
   const [selectedGoal, setSelectedGoal] = useState(profile?.journey_selected_goal || "");
 
@@ -91,14 +90,13 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
   });
 
   const { data: releasedEpisodes = [], isLoading: loadingEpisodes } = useQuery({
-    queryKey: ["portal-journey-episodes", currentJourneyId, currentEpisode],
+    queryKey: ["portal-journey-episodes", currentJourneyId],
     queryFn: async () => {
       if (!currentJourneyId) return [];
       const { data, error } = await supabasePortal
         .from("journey_episodes")
         .select("id,episode_number,title,stage_title")
         .eq("journey_id", currentJourneyId)
-        .lte("episode_number", currentEpisode)
         .order("episode_number");
       if (error) throw error;
       return data ?? [];
@@ -235,12 +233,12 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
               {loadingDetailEpisodes && <div role="status" className="flex justify-center py-5"><Loader2 className="h-5 w-5 animate-spin" /><span className="sr-only">Carregando episódios</span></div>}
               {detailError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os episódios. Feche e tente novamente.</p>}
               <div className="space-y-2">{detailEpisodes.map((episode) => {
-                const readable = completedSet.has(detailJourney.id) || (detailJourney.id === currentJourneyId && episode.episode_number <= currentEpisode);
+                const readable = journeyEpisodeReadable(detailJourney.id, currentJourneyId, completedSet.has(detailJourney.id));
                 const state = episodeProgress.find((row) => row.episode_id === episode.id);
-                const row = <><span className="portal-area-content flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{String(episode.episode_number).padStart(2, "0")}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{episode.title}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{readable ? completedSet.has(detailJourney.id) ? "Concluído" : journeyReadingLabel(state) : "Ainda não liberado"}{readable && state?.status === "in_progress" ? ` · ${state.progress_percent}%` : ""}{readable && episode.id === lastReadId ? " · Último lido" : ""}</span></span>{readable ? state?.status === "completed" || completedSet.has(detailJourney.id) ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-muted-foreground" />}</>;
+                const row = <><span className="portal-area-content flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{String(episode.episode_number).padStart(2, "0")}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{episode.title}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{readable ? completedSet.has(detailJourney.id) ? "Concluído" : journeyReadingLabel(state) : "Escolha esta jornada para ler"}{readable && state?.status === "in_progress" ? ` · ${state.progress_percent}%` : ""}{readable && episode.id === lastReadId ? " · Último lido" : ""}</span></span>{readable ? state?.status === "completed" || completedSet.has(detailJourney.id) ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-muted-foreground" />}</>;
                 return readable ? <Button key={episode.id} variant="ghost" asChild className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border px-3 py-4 text-left"><Link to={journeyEpisodePath(episode.id, detailJourney.id, userId, searchParams.get("t"))}>{row}</Link></Button> : <div key={episode.id} className="flex items-center gap-3 rounded-xl border px-3 py-4">{row}</div>;
               })}</div>
-              <p className="text-xs leading-relaxed text-muted-foreground">Os conteúdos estão disponíveis em texto. Novos episódios são liberados ao longo da sua jornada; a conclusão é confirmada por você.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">Todos os episódios da jornada escolhida estão disponíveis em texto. Leia na ordem e no ritmo que preferir; a conclusão é confirmada por você.</p>
             </div>
           </>}
         </Dialog.Content></Dialog.Portal>
