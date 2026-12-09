@@ -46,7 +46,7 @@ Cancelamento mostra também **Aceitaram a oferta: N**.
 - “Abordadas” significa **entrada registrada no fluxo**, conforme o pedido, não entrega comprovada de mensagem. Explicar isso numa nota curta.
 - Excluir demos comprovadas. Manter identidades históricas válidas sem perfil atual no denominador, com aviso de cobertura. Registros sem identidade resolvível ficam fora da contagem de pessoas e são quantificados na validação, sem associação heurística.
 - “Voltou a pagar”: pagamento comprovado, de valor positivo, **depois** do primeiro contato e até 30 dias depois, nunca no futuro. A quantidade inclui pessoas que já pagaram em coorte ainda aberta.
-- Percentual = pessoas que pagaram em até 30 dias **e já completaram a janela** ÷ todas as pessoas que completaram a janela. Sem denominador, “—”; não misturar conversões imaturas nesse numerador.
+- Percentual = pessoas que pagaram em até 30 dias **e já completaram a janela** ÷ todas as pessoas que completaram a janela. Sem denominador: “—”.
 - “Ainda dentro”: todos com menos de 30 dias desde a entrada, inclusive quem já pagou. O fim do filtro limita contatos, não corta observação posterior de pagamentos até hoje.
 - Aceite: `save_offer_accepted=true` ou evidência de oferta `accepted` no fluxo de cancelamento; excluir `tier='cancel'`, deduplicar pessoas e relacionar o aceite após a entrada. Aceite/aplicação não substituem pagamento.
 
