@@ -2,10 +2,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { recordRetentionOfferEvent } from "../_shared/retention-offers.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'https://esm.sh/zod@3.25.76';
+import { authorizeReconciliation } from './auth.ts';
+const input = z.object({ dry_run: z.boolean().default(true), limit: z.number().int().min(1).max(250).default(100) }).strict();
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -14,11 +14,20 @@ Deno.serve(async (req) => {
   });
 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (req.headers.get("authorization") !== `Bearer ${serviceKey}`) return json({ error: "Não autorizado" }, 401);
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
-  const body = await req.json().catch(() => ({})) as { dry_run?: boolean; limit?: number };
-  const dryRun = body.dry_run !== false;
-  const limit = Math.min(Math.max(Number(body.limit || 100), 1), 250);
+  const url = Deno.env.get("SUPABASE_URL");
+  if (!serviceKey || !url) return json({ error: 'Serviço indisponível' }, 503);
+  const parsed = input.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
+  const { dry_run: dryRun, limit } = parsed.data;
+  const supabase = createClient(url, serviceKey);
+  const authStatus = await authorizeReconciliation(req, dryRun, async token => {
+    const authDb = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') || serviceKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
+    const { data, error } = await authDb.auth.getClaims(token);
+    if (error || typeof data?.claims?.sub !== 'string') return false;
+    const { data: admin, error: roleError } = await authDb.rpc('has_role', { _user_id: data.claims.sub, _role: 'admin' });
+    return !roleError && admin === true;
+  });
+  if (authStatus) return json({ error: 'Não autorizado' }, authStatus);
   const staleBefore = new Date(Date.now() - 15 * 60000).toISOString();
   const { data: offers, error } = await supabase.from("retention_offers").select("*")
     .in("status", ["accepted", "payment_pending", "paid"])
@@ -60,5 +69,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ dry_run: dryRun, processed: results.length, results });
+  return json({ dry_run: dryRun, processed: results.length,
+    would_apply: results.filter(r => r.observed === 'paid' && r.before !== 'applied' && !r.error).length,
+    unchanged: results.filter(r => r.observed !== 'paid' && !r.error).length,
+    errors: results.filter(r => r.error).length, results });
 });

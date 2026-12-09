@@ -1,3 +1,8 @@
+## Painel de gestão — Fase 6: conversão
+- [x] Aplicar agregações administrativas de conversão e recuperação histórica.
+- [x] Cron gerenciado: simulação22:41 e execução22:44 HTTP200, cinco ofertas/zero mudanças/zero erros; antigo removido, minuto17 preservado.
+- [x] RPC × SQL iguais; referência207/11,200/2,95/4/0 reproduzida. 52 testes Bun, quatro Deno, onze SQL e guardas não-admin; navegador, tipagem e build OK. Relatório em docs/admin/fase-6-validacao.md; sem publicar.
+
 ## Painel de gestão — Fase 5: indicadores
 - [x] Período BRT/URL unificado, exclusivos e duplicações removidos; tabela completa em docs/admin/fase-5-validacao.md.
 - [x] Estrela-guia e avisos conferidos no Panorama real; 137 sessões, semanas iguais ao SQL (26/10 diverge da tabela informada); 28 dias = 63 falhas e 296 enviados, dos quais 18 do mesmo tipo/canal das falhas.

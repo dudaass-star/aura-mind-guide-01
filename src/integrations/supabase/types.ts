@@ -5479,6 +5479,14 @@ export type Database = {
           prompt_tokens: number
         }[]
       }
+      admin_billing_retention_conversion: {
+        Args: { _date_from: string; _date_to: string }
+        Returns: Json
+      }
+      admin_checkout_recovery_summary: {
+        Args: { _limit?: number }
+        Returns: Json
+      }
       admin_movement_usage: {
         Args: { _days?: number; _include_tests?: boolean }
         Returns: Json

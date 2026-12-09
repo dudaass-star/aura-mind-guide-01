@@ -11,6 +11,7 @@ import PixAutomaticoDiaPanel from '@/components/admin/PixAutomaticoDiaPanel';
 import DisputasPixPanel from '@/components/admin/DisputasPixPanel';
 import PaymentDunningPanel from '@/components/admin/PaymentDunningPanel';
 import BusinessDashboard from '@/components/admin/BusinessDashboard';
+import BillingRetentionConversion from '@/components/admin/BillingRetentionConversion';
 import AdminAiCosts, { type AiCostMetrics } from '@/components/admin/AdminAiCosts';
 
 import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
@@ -262,29 +263,6 @@ interface RecoverySession {
   whatsapp_recovery_last_error: string | null;
 }
 
-/** Só entra no painel quem realmente esteve na recuperação (data de envio, pulo ou erro). */
-const RECOVERY_ACTIVITY_FILTER = [
-  'recovery_stage1_sent_at.not.is.null',
-  'recovery_stage2_sent_at.not.is.null',
-  'recovery_stage3_sent_at.not.is.null',
-  'whatsapp_recovery_15min_sent_at.not.is.null',
-  'whatsapp_recovery_24h_sent_at.not.is.null',
-  'whatsapp_recovery_last_error.not.is.null',
-].join(',');
-
-/**
- * Status de tentativa relevantes para o painel. Ficam de fora os
- * `wa_stage_2_failed` (dezenas de milhares de linhas de retentativa) — falha de
- * WhatsApp já vem por `whatsapp_recovery_last_error`.
- */
-const RELEVANT_ATTEMPT_STATUSES = [
-  'stage_1_sent', 'stage_2_sent', 'stage_3_sent',
-  'stage_1_failed', 'stage_2_failed', 'stage_3_failed',
-  'stage_1_skipped', 'stage_2_skipped', 'stage_3_skipped',
-  'api_accepted', 'failed', 'skipped', 'skipped_active_customer', 'skipped_duplicate',
-  'wa_stage_1_sent', 'wa_stage_2_sent', 'wa_stage_1_skipped', 'wa_stage_2_skipped',
-];
-
 const PAGE_SIZE = 1000;
 
 /** Lê todas as páginas de uma consulta (PostgREST corta em 1000 linhas). */
@@ -382,6 +360,8 @@ export default function AdminEngagement() {
   const [costsOpen, setCostsOpen] = useState(false);
 
   const [recoverySessions, setRecoverySessions] = useState<RecoverySession[]>([]);
+  const [recoveryTotal, setRecoveryTotal] = useState(0);
+  const [recoveryError, setRecoveryError] = useState(false);
   const [recoveryStats, setRecoveryStats] = useState<{ emailsSent: number; emailPeople: number; emailSkipped: number; emailFailed: number }>({ emailsSent: 0, emailPeople: 0, emailSkipped: 0, emailFailed: 0 });
   const [whatsappStats, setWhatsappStats] = useState<{ stage1: number; stage2: number; errors: number; skipped: number; unique: number; converted: number }>({ stage1: 0, stage2: 0, errors: 0, skipped: 0, unique: 0, converted: 0 });
   const [resultStats, setResultStats] = useState<{ recovered: number; byEmail: number; byWhatsapp: number; organic: number; notReturned: number }>({ recovered: 0, byEmail: 0, byWhatsapp: 0, organic: 0, notReturned: 0 });
@@ -404,7 +384,7 @@ export default function AdminEngagement() {
     fbc: number;
     fbp: number;
   } | null>(null);
-  const hasRecoveryActivity = recoverySessions.length > 0 || recoveryStats.emailsSent > 0 || whatsappStats.stage1 > 0 || whatsappStats.stage2 > 0 || whatsappStats.errors > 0 || whatsappStats.skipped > 0;
+  const hasRecoveryActivity = recoveryTotal > 0 || recoveryStats.emailsSent > 0 || whatsappStats.stage1 > 0 || whatsappStats.stage2 > 0 || whatsappStats.errors > 0 || whatsappStats.skipped > 0;
 
   // Cronômetro do botão "Atualizar" para feedback visual durante esperas longas.
   useEffect(() => {
@@ -507,210 +487,18 @@ export default function AdminEngagement() {
 
   const fetchRecoverySessions = async () => {
     try {
-      // 1) Universo: só sessões com atividade REAL de recuperação.
-      //    A flag `recovery_sent` NÃO entra: ela também é usada pelos fluxos de
-      //    PIX apenas para BLOQUEAR o carrinho abandonado, o que enchia a tabela
-      //    de checkouts PIX pagos que nunca receberam nada.
-      const sessions = await fetchAllPages<any>((from, to) =>
-        supabase
-          .from('checkout_sessions')
-          .select('id, name, phone, email, plan, created_at, status, recovery_last_error, recovery_stage1_sent_at, recovery_stage2_sent_at, recovery_stage3_sent_at, whatsapp_recovery_15min_sent_at, whatsapp_recovery_24h_sent_at, whatsapp_recovery_last_error')
-          .or(RECOVERY_ACTIVITY_FILTER)
-          .order('created_at', { ascending: false })
-          .range(from, to),
-      );
-
-      // 2) Tentativas relevantes: distinguem ENVIADO de PULADO/FALHOU.
-      const attempts = await fetchAllPages<{ checkout_session_id: string; status: string }>((from, to) =>
-        supabase
-          .from('checkout_recovery_attempts')
-          .select('checkout_session_id, status')
-          .in('status', RELEVANT_ATTEMPT_STATUSES)
-          .range(from, to),
-      );
-
-      const statusesBySession = new Map<string, Set<string>>();
-      for (const a of attempts) {
-        if (!a.checkout_session_id || !a.status) continue;
-        let set = statusesBySession.get(a.checkout_session_id);
-        if (!set) {
-          set = new Set<string>();
-          statusesBySession.set(a.checkout_session_id, set);
-        }
-        set.add(a.status);
-      }
-
-      // 3) Quem pagou (todos os checkouts concluídos), por e-mail e por telefone.
-      const completed = await fetchAllPages<any>((from, to) =>
-        supabase
-          .from('checkout_sessions')
-          .select('email, phone, completed_at, created_at')
-          .eq('status', 'completed')
-          .range(from, to),
-      );
-
-      const completedAtByEmail = new Map<string, number>();
-      const completedAtByPhone = new Map<string, number>();
-      for (const c of completed) {
-        const ts = new Date(c.completed_at || c.created_at).getTime();
-        if (c.email) {
-          const key = c.email.toLowerCase();
-          if (ts > (completedAtByEmail.get(key) || 0)) completedAtByEmail.set(key, ts);
-        }
-        if (c.phone) {
-          if (ts > (completedAtByPhone.get(c.phone) || 0)) completedAtByPhone.set(c.phone, ts);
-        }
-      }
-
-      // 4) Dedup por e-mail (ou telefone), mantendo a sessão mais recente.
-      const byKey = new Map<string, any>();
-      for (const s of sessions) {
-        const key = s.email?.toLowerCase() || s.phone || s.id;
-        const existing = byKey.get(key);
-        if (!existing || new Date(s.created_at) > new Date(existing.created_at)) byKey.set(key, s);
-      }
-      const uniqueSessions = Array.from(byKey.values());
-
-      const ts = (v: string | null) => (v ? new Date(v).getTime() : 0);
-
-      const enriched = uniqueSessions.map(s => {
-        const st = statusesBySession.get(s.id) || new Set<string>();
-        const hasEmailAttempt = ['stage_1', 'stage_2', 'stage_3'].some(p =>
-          st.has(`${p}_sent`) || st.has(`${p}_failed`) || st.has(`${p}_skipped`)
-        ) || st.has('api_accepted') || st.has('failed') || st.has('skipped')
-          || st.has('skipped_active_customer') || st.has('skipped_duplicate');
-        const hasWaAttempt = Array.from(st).some(x => x.startsWith('wa_'));
-
-        // ── E-mail: pulo não é envio ──────────────────────────────────────────
-        const emailSkipReason =
-          st.has('stage_1_skipped') || st.has('stage_2_skipped') || st.has('stage_3_skipped')
-            || st.has('skipped_active_customer') || st.has('skipped_duplicate') || st.has('skipped')
-            || (s.recovery_last_error || '').startsWith('skipped:')
-            ? (s.recovery_last_error || 'skipped: —')
-            : null;
-
-        const emailDates: Array<string | null> = [
-          s.recovery_stage1_sent_at, s.recovery_stage2_sent_at, s.recovery_stage3_sent_at,
-        ];
-        const emailSentAt: Array<{ at: number; stage: number }> = [];
-        let emailFailedStage: number | null = null;
-        for (let i = 0; i < 3; i++) {
-          const stage = i + 1;
-          const date = emailDates[i];
-          if (st.has(`stage_${stage}_failed`)) emailFailedStage = stage;
-          if (!date) continue;
-          const sentByLog = st.has(`stage_${stage}_sent`) || st.has('api_accepted');
-          // Legado (sem log de tentativa nenhum): a própria data é o registro,
-          // desde que a sessão não esteja marcada como pulada.
-          const legacySent = !hasEmailAttempt && !emailSkipReason;
-          const skippedThisStage = st.has(`stage_${stage}_skipped`) || st.has(`stage_${stage}_failed`);
-          if ((sentByLog || legacySent) && !skippedThisStage) {
-            emailSentAt.push({ at: ts(date), stage });
-          }
-        }
-        const emailSentStage = emailSentAt.length ? emailSentAt[emailSentAt.length - 1].stage : null;
-
-        // ── WhatsApp: mesma regra ─────────────────────────────────────────────
-        const waSkipReason =
-          st.has('wa_stage_1_skipped') || st.has('wa_stage_2_skipped')
-            || (s.whatsapp_recovery_last_error || '').startsWith('skipped:')
-            ? (s.whatsapp_recovery_last_error || 'skipped: —')
-            : null;
-        const waError = s.whatsapp_recovery_last_error && !(s.whatsapp_recovery_last_error as string).startsWith('skipped:')
-          ? (s.whatsapp_recovery_last_error as string)
-          : null;
-
-        const waLegacySent = !hasWaAttempt && !waSkipReason;
-        const waSent15 = s.whatsapp_recovery_15min_sent_at
-          && (st.has('wa_stage_1_sent') || waLegacySent)
-          && !st.has('wa_stage_1_skipped')
-          ? (s.whatsapp_recovery_15min_sent_at as string) : null;
-        const waSent24 = s.whatsapp_recovery_24h_sent_at
-          && (st.has('wa_stage_2_sent') || waLegacySent)
-          && !st.has('wa_stage_2_skipped')
-          ? (s.whatsapp_recovery_24h_sent_at as string) : null;
-
-        // ── Conversão e atribuição ────────────────────────────────────────────
-        const abandonedAt = new Date(s.created_at).getTime();
-        const latestCompletedAt = Math.max(
-          s.email ? (completedAtByEmail.get(s.email.toLowerCase()) || 0) : 0,
-          s.phone ? (completedAtByPhone.get(s.phone) || 0) : 0,
-        );
-        const converted = latestCompletedAt > abandonedAt;
-
-        let attributedTo: 'organic' | 'whatsapp' | 'email' | null = null;
-        let attributedStage: number | null = null;
-        let attributionNote: string | null = null;
-
-        if (converted) {
-          const emailTouches = emailSentAt.filter(t => t.at > 0 && t.at < latestCompletedAt);
-          const waTouches = [
-            { at: ts(waSent15), stage: 15 },
-            { at: ts(waSent24), stage: 24 },
-          ].filter(t => t.at > 0 && t.at < latestCompletedAt);
-
-          const lastEmail = emailTouches.length ? emailTouches[emailTouches.length - 1] : null;
-          const lastWa = waTouches.length ? waTouches[waTouches.length - 1] : null;
-
-          if (!lastEmail && !lastWa) {
-            attributedTo = 'organic';
-          } else if (lastWa && (!lastEmail || lastWa.at >= lastEmail.at)) {
-            attributedTo = 'whatsapp';
-            attributedStage = lastWa.stage;
-            if (lastEmail) attributionNote = `E-mail ${lastEmail.stage}/3 também saiu antes do pagamento`;
-          } else if (lastEmail) {
-            attributedTo = 'email';
-            attributedStage = lastEmail.stage;
-            if (lastWa) attributionNote = `WhatsApp ${lastWa.stage === 15 ? '15min' : '24h'} também saiu antes do pagamento`;
-          }
-        }
-
-        return {
-          ...s,
-          converted,
-          paid_at: converted ? latestCompletedAt : null,
-          attributed_to: attributedTo,
-          attributed_stage: attributedStage,
-          attribution_note: attributionNote,
-          email_sent_stage: emailSentStage,
-          email_failed_stage: emailSentStage ? null : emailFailedStage,
-          email_skip_reason: emailSentStage ? null : emailSkipReason,
-          wa_sent_15min_at: waSent15,
-          wa_sent_24h_at: waSent24,
-          wa_skip_reason: (waSent15 || waSent24) ? null : waSkipReason,
-          wa_error: waError,
-          _email_sends: emailSentAt.length,
-        };
-      }) as unknown as (RecoverySession & { _email_sends: number })[];
-
-      setRecoverySessions(enriched as RecoverySession[]);
-
-      // 5) Contadores — todos sobre o MESMO universo (as sessões acima).
-      setRecoveryStats({
-        emailsSent: enriched.reduce((acc, s) => acc + (s._email_sends || 0), 0),
-        emailPeople: enriched.filter(s => s.email_sent_stage).length,
-        emailSkipped: enriched.filter(s => s.email_skip_reason).length,
-        emailFailed: enriched.filter(s => s.email_failed_stage).length,
-      });
-
-      setWhatsappStats({
-        stage1: enriched.filter(s => s.wa_sent_15min_at).length,
-        stage2: enriched.filter(s => s.wa_sent_24h_at).length,
-        skipped: enriched.filter(s => s.wa_skip_reason).length,
-        errors: enriched.filter(s => s.wa_error).length,
-        unique: enriched.filter(s => s.wa_sent_15min_at || s.wa_sent_24h_at).length,
-        converted: enriched.filter(s => s.attributed_to === 'whatsapp').length,
-      });
-
-      setResultStats({
-        recovered: enriched.filter(s => s.attributed_to === 'whatsapp' || s.attributed_to === 'email').length,
-        byEmail: enriched.filter(s => s.attributed_to === 'email').length,
-        byWhatsapp: enriched.filter(s => s.attributed_to === 'whatsapp').length,
-        organic: enriched.filter(s => s.attributed_to === 'organic').length,
-        notReturned: enriched.filter(s => !s.converted).length,
-      });
+      const { data, error } = await supabase.rpc('admin_checkout_recovery_summary', { _limit: 100 });
+      if (error) throw error;
+      const summary = data as unknown as { total: number; sessions: RecoverySession[]; recoveryStats: typeof recoveryStats; whatsappStats: typeof whatsappStats; resultStats: typeof resultStats };
+      setRecoverySessions(summary.sessions);
+      setRecoveryTotal(summary.total);
+      setRecoveryStats(summary.recoveryStats);
+      setWhatsappStats(summary.whatsappStats);
+      setResultStats(summary.resultStats);
+      setRecoveryError(false);
     } catch (err) {
-      console.error('Error fetching recovery sessions:', err);
+      setRecoveryError(true);
+      console.error('Erro ao conferir recuperação histórica:', err);
     }
   };
 
@@ -719,7 +507,7 @@ export default function AdminEngagement() {
     if (isAdmin) {
       fetchRecoverySessions();
     }
-  }, [isAdmin]);
+  }, [isAdmin, refreshKey]);
 
   // Retenção — busca eventos do fluxo de cancelamento no período selecionado
   useEffect(() => {
@@ -1311,6 +1099,8 @@ export default function AdminEngagement() {
           </TabsContent>
 
           <TabsContent value="trial" className="mt-3 space-y-4">
+            {isAdmin && <BillingRetentionConversion dateRange={dateRange} refreshKey={refreshKey} />}
+            {recoveryError && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a recuperação histórica. Os contadores podem estar desatualizados.</p>}
             <PixAutomaticoDiaPanel />
 
             <PaymentDunningPanel dateRange={dateRange} />
@@ -1555,7 +1345,7 @@ export default function AdminEngagement() {
                             <strong>WhatsApp:</strong> {whatsappStats.stage1} enviados em 15min · {whatsappStats.stage2} enviados em 24h · {whatsappStats.unique} pessoas · {whatsappStats.skipped} pulados · {whatsappStats.errors} erros de entrega
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            <strong>Resultado ({recoverySessions.length} pessoas na recuperação):</strong> {resultStats.recovered} recuperadas ({resultStats.byWhatsapp} WhatsApp / {resultStats.byEmail} e-mail) · {resultStats.organic} voltaram sozinhas · {resultStats.notReturned} não voltaram
+                            <strong>Resultado ({recoveryTotal} pessoas na recuperação):</strong> {resultStats.recovered} recuperadas ({resultStats.byWhatsapp} WhatsApp / {resultStats.byEmail} e-mail) · {resultStats.organic} voltaram sozinhas · {resultStats.notReturned} não voltaram
                           </p>
                           <p className="text-[11px] text-muted-foreground/80 mt-1">
                             Recuperada = pagou depois de um contato que saiu. Voltou sozinha = pagou antes de qualquer contato. Pulado = trava de segurança (cliente ativo, já pagou, cap de telefone), não falha de envio. Cadências: e-mail = 3 estágios (1h / 25h / 97h) · WhatsApp = 2 estágios (15min / 24h). Só entram aqui pessoas que realmente receberam ou tiveram contato tentado.
@@ -1661,9 +1451,9 @@ export default function AdminEngagement() {
                               })}
                             </TableBody>
                           </Table>
-                          {recoverySessions.length > 5 && (
+                          {recoveryTotal > 5 && (
                             <Button variant="ghost" size="sm" className="w-full mt-2 text-xs" onClick={() => setShowAllRecovery(!showAllRecovery)}>
-                              {showAllRecovery ? 'Mostrar menos' : `Ver mais (${recoverySessions.length} no total — mostra até 100)`}
+                              {showAllRecovery ? 'Mostrar menos' : `Ver mais (${recoveryTotal} no total — mostra até 100)`}
                             </Button>
                           )}
                         </CardContent>

@@ -176,6 +176,41 @@
       "when": 1796849176076,
       "tag": "0024_recovery_conversion_materialized",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796855330239,
+      "tag": "0025_admin_billing_retention_conversion",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796855485492,
+      "tag": "0026_admin_checkout_recovery_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796855899061,
+      "tag": "0027_admin_conversion_security_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796856206096,
+      "tag": "0028_admin_checkout_summary_linear",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796856334333,
+      "tag": "0029_admin_conversion_documentation",
+      "breakpoints": true
     }
   ]
 }

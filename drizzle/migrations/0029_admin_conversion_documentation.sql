@@ -1,0 +1,2 @@
+COMMENT ON FUNCTION public.admin_billing_retention_conversion(timestamptz,timestamptz) IS 'Somente admin: primeiro contato dentro do período BRT, pagamento local positivo em até 30 dias e taxa apenas de coortes maduras; cobertura histórica pode ser parcial.';
+COMMENT ON FUNCTION public.admin_checkout_recovery_summary(integer) IS 'Somente admin: totais históricos calculados antes de limitar a lista; preserva regras de enviado, pulado, falha e atribuição por canal.';
