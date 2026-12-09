@@ -1,3 +1,9 @@
+## Painel de gestão — Fase 4: ajustes de borda
+- [x] Bloquear somente o lembrete taster durante tomada humana, concluindo sem envio nem reagendamento e tolerando falha de leitura.
+- [x] Deduplicar o registro do pulo por tomada, sem fechar etapa, e impedir que erro de leitura derrube a rodada; telefone normalizado para PIX sem sessão.
+- [x] Limpar a fila noturna somente ao devolver à IA, preservando a ação de assumir; painel conferido com dados fictícios e escritas/envios interceptados.
+- [x] 38 testes/90 asserções, tipos sem erros novos ou Cannot find name e build OK. Implantadas somente execute-scheduled-tasks e recover-abandoned-checkout-whatsapp, sem mensagens, IA ou publicação.
+
 ## Painel de gestão — Fase 4: recuperação de checkout
 - [x] Aplicar e conferir colunas de tomada humana antes de implantar funções.
 - [x] Implementar fila paginada, motivos, assumir/devolver com confirmação e tomada automática antes da resposta manual.

@@ -115,6 +115,21 @@ export function recoveryReturnNeedsConfirmation(reason: string | null | undefine
   return reason === 'lead_declined' || reason === 'user_requested_human';
 }
 
+export function recoveryTakeoverValues(release: boolean, adminId: string, now: string) {
+  if (release) {
+    return {
+      human_takeover_at: null,
+      human_takeover_by: null,
+      needs_human: false,
+      auto_paused_reason: null,
+      auto_reply_count: 0,
+      pending_reply_at: null,
+      pending_inbound: null,
+    };
+  }
+  return { human_takeover_at: now, human_takeover_by: adminId };
+}
+
 export interface RecoveryQueueState {
   needs_human: boolean | null;
   human_takeover_at: string | null;

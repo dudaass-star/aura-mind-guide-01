@@ -15,7 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { recoveryPauseReason, recoveryReturnNeedsConfirmation, recoveryAwaitingReply, recoveryPeriodBounds } from '@/lib/admin-panel-rules';
+import { recoveryPauseReason, recoveryReturnNeedsConfirmation, recoveryAwaitingReply, recoveryPeriodBounds, recoveryTakeoverValues } from '@/lib/admin-panel-rules';
 
 interface Conversation {
   needs_human: boolean | null;
@@ -311,9 +311,7 @@ export default function RecoveryInbox({ heightClass = 'h-[calc(100vh-180px)]' }:
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Sessão administrativa necessária');
-      const values = release
-        ? { human_takeover_at: null, human_takeover_by: null, needs_human: false, auto_paused_reason: null, auto_reply_count: 0 }
-        : { human_takeover_at: new Date().toISOString(), human_takeover_by: session.user.id };
+      const values = recoveryTakeoverValues(release, session.user.id, new Date().toISOString());
       let query = supabase.from('recovery_conversations').update(values).eq('phone', selectedPhone);
       if (!release) query = query.is('human_takeover_at', null);
       const { data, error } = await query.select('*');
@@ -530,7 +528,7 @@ export default function RecoveryInbox({ heightClass = 'h-[calc(100vh-180px)]' }:
                   else if (recoveryReturnNeedsConfirmation(selectedConv.auto_paused_reason)) setConfirmReturn(true);
                   else void handleTakeover(true);
                 }}>{selectedConv.human_takeover_at ? 'Devolver à IA' : 'Assumir conversa'}</Button>
-                {selectedConv.human_takeover_at && <p className="text-xs text-muted-foreground w-full">Respostas e templates de recuperação pausados. Cobranças e lembretes agendados continuam independentes.</p>}
+                {selectedConv.human_takeover_at && <p className="text-xs text-muted-foreground w-full">Respostas, templates de recuperação e lembretes taster pausados. Cobranças continuam independentes.</p>}
               </div>}
               {checkout && (
                 <div className="mt-2 text-xs bg-muted/40 rounded p-2">

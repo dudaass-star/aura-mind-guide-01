@@ -6,6 +6,7 @@ import { sendDunningWhatsApp } from "../_shared/dunning-whatsapp.ts";
 import { routeNotification } from "../_shared/notification-router.ts";
 import { canRunWooviTask } from './woovi-task-policy.ts';
 import { recordAIUsage } from "../_shared/ai-usage.ts";
+import { shouldSkipTasterForHuman } from './taster-human-takeover.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Recuperação do PIX Automático (Woovi): utilitários
@@ -1372,6 +1373,13 @@ Deno.serve(async (req) => {
             // recentemente. Sem inbound nas últimas 20h a Twilio recusaria o
             // envio (63016) — nesse caso cancelamos, sem retry e sem ruído.
             const phoneVars = getPhoneVariations(String(offer.phone_normalized || payload.phone || ''));
+            if (await shouldSkipTasterForHuman(supabase, phoneVars)) {
+              console.log(`✅ taster_code_reminder ${payload.step}: human_takeover — cancelando toque`);
+              await supabase.from('scheduled_tasks')
+                .update({ status: 'canceled', executed_at: new Date().toISOString() })
+                .eq('id', task.id);
+              continue;
+            }
             const { data: lastIn } = await supabase
               .from('recovery_messages')
               .select('created_at')
