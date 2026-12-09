@@ -9,7 +9,8 @@ import { ArrowLeft, Save, Brain, Mic, Mail, Eye, CreditCard, QrCode, Activity } 
 import { useNavigate } from 'react-router-dom';
 
 const AI_MODELS = [
-  { value: 'google/gemini-2.5-pro', label: 'Google Gemini 2.5 Pro', description: 'Default — melhor custo-benefício via Gateway', costTier: 'normal' },
+  { value: 'google/gemini-3.8-flash', label: 'Google Gemini 3.8 Flash', description: 'Modelo salvo atualmente para as conversas principais', costTier: 'normal' },
+  { value: 'google/gemini-2.5-pro', label: 'Google Gemini 2.5 Pro', description: 'Melhor custo-benefício via Gateway', costTier: 'normal' },
   { value: 'google/gemini-2.5-flash', label: 'Google Gemini 2.5 Flash', description: 'Mais rápido e barato, menos preciso', costTier: 'normal' },
   { value: 'google/gemini-3-flash-preview', label: 'Gemini 3 Flash', description: 'Nova geração — padrão, sem thinking extra', costTier: 'normal' },
   { value: 'google/gemini-3-flash-preview:low', label: 'Gemini 3 Flash (Low)', description: 'Thinking mínimo — mais rápido', costTier: 'normal' },
@@ -113,6 +114,7 @@ export default function AdminSettings() {
   };
 
   const handleSave = async () => {
+    if (selectedModel === currentModel) return;
     setSaving(true);
     try {
       const { error } = await supabase
@@ -122,7 +124,7 @@ export default function AdminSettings() {
       if (error) throw error;
 
       setCurrentModel(selectedModel);
-      toast({ title: 'Configuração salva', description: `Modelo alterado para ${AI_MODELS.find(m => m.value === selectedModel)?.label}` });
+      toast({ title: 'Configuração salva', description: `Modelo alterado para ${AI_MODELS.find(m => m.value === selectedModel)?.label || selectedModel}` });
     } catch (e: any) {
       toast({ title: 'Erro ao salvar', description: e.message, variant: 'destructive' });
     } finally {
@@ -216,6 +218,9 @@ export default function AdminSettings() {
   if (!isAdmin) return null;
 
   const hasChanges = selectedModel !== currentModel;
+  const modelOptions = AI_MODELS.some(model => model.value === currentModel)
+    ? AI_MODELS
+    : [{ value: currentModel, label: currentModel, description: 'Modelo salvo atualmente', costTier: 'normal' }, ...AI_MODELS];
   const hasTTSChanges = selectedTTSModel !== currentTTSModel;
   const hasCardGatewayChanges = selectedCardGateway !== currentCardGateway;
   const hasPixRailChanges = selectedPixRail !== currentPixRail;
@@ -277,7 +282,7 @@ export default function AdminSettings() {
                   <SelectValue placeholder="Selecione um modelo" />
                 </SelectTrigger>
                 <SelectContent>
-                  {AI_MODELS.map(model => (
+                  {modelOptions.map(model => (
                     <SelectItem key={model.value} value={model.value}>
                       <div className="flex flex-col">
                         <span className="font-medium">{model.label}</span>
@@ -287,12 +292,6 @@ export default function AdminSettings() {
                   ))}
                 </SelectContent>
               </Select>
-
-              {AI_MODELS.find(m => m.value === selectedModel)?.costTier === 'expensive' && (
-                <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive">
-                  ⚠️ <strong>Atenção:</strong> Este modelo custa até 20x mais que os modelos Google. Em 17/mar, 176 chamadas com Claude custaram $14.51 (43% do custo total do mês). Use apenas para testes pontuais.
-                </div>
-              )}
 
               <div className="flex items-center justify-between pt-2">
                 <p className="text-sm text-muted-foreground">

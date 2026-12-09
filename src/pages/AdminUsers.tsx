@@ -10,6 +10,15 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Search, Pencil, RotateCcw, ChevronLeft, ChevronRight, Link, Copy, Check, Star, RefreshCw, AlertTriangle, MessageSquare, Ban } from 'lucide-react';
+import {
+  ADMIN_USER_PLANS,
+  ADMIN_USER_STATUSES,
+  filterAdminUsers,
+  getD0Status,
+  paginateAdminUsers,
+  type AdminSessionFilter,
+  type D0Status,
+} from '@/lib/admin-panel-rules';
 
 interface Profile {
   id: string;
@@ -56,8 +65,12 @@ const PAGE_SIZE = 20;
 
 const statusColors: Record<string, string> = {
   active: 'bg-green-100 text-green-800 border-green-200',
-  paused: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  degustacao: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  taster: 'bg-blue-100 text-blue-800 border-blue-200',
+  past_due: 'bg-orange-100 text-orange-800 border-orange-200',
+  canceling: 'bg-orange-100 text-orange-800 border-orange-200',
   canceled: 'bg-red-100 text-red-800 border-red-200',
+  demo: 'bg-purple-100 text-purple-800 border-purple-200',
   inactive: 'bg-red-100 text-red-800 border-red-200',
   trial: 'bg-blue-100 text-blue-800 border-blue-200',
 };
@@ -68,25 +81,6 @@ const planColors: Record<string, string> = {
   transformacao: 'bg-amber-100 text-amber-800 border-amber-200',
   trial: 'bg-blue-100 text-blue-800 border-blue-200',
 };
-
-type D0Status = 'pendente' | 'tentando' | 'recusado' | 'agendado' | 'concluido' | 'sem_dados';
-
-function getD0Status(p: Profile, s?: SessionStats): D0Status {
-  const pending = p.pending_first_session_invite;
-  const attempts = p.first_session_invite_attempts ?? 0;
-  const needsSetup = p.needs_schedule_setup;
-  if (pending && attempts === 0) return 'pendente';
-  if (pending && attempts >= 1) return 'tentando';
-  if (!pending && needsSetup) return 'recusado';
-  // Profile não distingue mais — usa sessions
-  if (s) {
-    if (s.done >= 1) return 'concluido';
-    if (s.upcoming >= 1 || s.abandoned >= 1 || s.noshow >= 1) return 'agendado';
-    return 'sem_dados';
-  }
-  // Sem dados de sessões carregados ainda — fallback conservador
-  return 'sem_dados';
-}
 
 const d0Labels: Record<D0Status, string> = {
   pendente: 'Pendente',
@@ -121,7 +115,7 @@ export default function AdminUsers() {
   const [total, setTotal] = useState(0);
   const [periodFilter, setPeriodFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
   const [d0Filter, setD0Filter] = useState<'all' | D0Status>('all');
-  const [sessionFilter, setSessionFilter] = useState<'all' | 'with_abandoned' | 'with_noshow' | 'done_without_rating' | 'low_rating'>('all');
+  const [sessionFilter, setSessionFilter] = useState<AdminSessionFilter>('all');
   const [sortFilter, setSortFilter] = useState<'newest' | 'oldest' | 'last_contact' | 'highest_rating' | 'lowest_rating'>('newest');
 
   // Edit dialog
@@ -149,10 +143,8 @@ export default function AdminUsers() {
     setLoading(true);
     let query = supabase
       .from('profiles')
-      .select('id, user_id, name, phone, email, plan, status, created_at, last_user_message_at, current_episode, current_journey_id, sessions_used_this_month, trial_phase, pending_first_session_invite, first_session_invite_attempts, needs_schedule_setup, whatsapp_provider', { count: 'exact' })
-      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      .select('id, user_id, name, phone, email, plan, status, created_at, last_user_message_at, current_episode, current_journey_id, sessions_used_this_month, trial_phase, pending_first_session_invite, first_session_invite_attempts, needs_schedule_setup, whatsapp_provider');
 
-    // Ordenação server-side (rating é client-side após carregar a página)
     if (sortFilter === 'newest') {
       query = query.order('created_at', { ascending: false });
     } else if (sortFilter === 'oldest') {
@@ -160,7 +152,6 @@ export default function AdminUsers() {
     } else if (sortFilter === 'last_contact') {
       query = query.order('last_user_message_at', { ascending: false, nullsFirst: false });
     } else {
-      // highest_rating / lowest_rating: ordenação default por created_at desc, reordenado client-side
       query = query.order('created_at', { ascending: false });
     }
 
@@ -168,7 +159,6 @@ export default function AdminUsers() {
       query = query.or(`name.ilike.%${search.trim()}%,phone.ilike.%${search.trim()}%,email.ilike.%${search.trim()}%`);
     }
 
-    // Filtro por período (created_at)
     if (periodFilter !== 'all') {
       const now = new Date();
       const cutoff = new Date(now);
@@ -178,7 +168,6 @@ export default function AdminUsers() {
       query = query.gte('created_at', cutoff.toISOString());
     }
 
-    // Filtro por status D0
     if (d0Filter === 'pendente') {
       query = query.eq('pending_first_session_invite', true).eq('first_session_invite_attempts', 0);
     } else if (d0Filter === 'tentando') {
@@ -186,84 +175,109 @@ export default function AdminUsers() {
     } else if (d0Filter === 'recusado') {
       query = query.eq('pending_first_session_invite', false).eq('needs_schedule_setup', true);
     } else if (d0Filter === 'concluido' || d0Filter === 'agendado' || d0Filter === 'sem_dados') {
-      // Server: filtra o bucket amplo; refinamento real é client-side via sessionStats
       query = query.eq('pending_first_session_invite', false).eq('needs_schedule_setup', false);
     }
 
-    const { data, count, error } = await query;
-    if (error) {
-      console.error('Error fetching profiles:', error);
+    // Reúne a base filtrada antes do recorte: D0, sessões, totais e ordenação
+    // por avaliação não podem depender apenas dos 20 perfis da página atual.
+    const list: Profile[] = [];
+    let profileError: unknown = null;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await query.range(from, from + 999);
+      if (error) {
+        profileError = error;
+        break;
+      }
+      list.push(...((data || []) as Profile[]));
+      if (!data || data.length < 1000) break;
+    }
+
+    if (profileError) {
+      console.error('Error fetching profiles:', profileError);
       setProfiles([]);
       setTotal(0);
       setRatings({});
+      setSessionStats({});
       setStandaloneOpens({});
-    } else {
-      const list = (data || []) as Profile[];
-      setTotal(count || 0);
-      const userIds = list.map(p => p.user_id);
-      const [ratingsMap, statsMap] = await Promise.all([
-        fetchRatings(userIds),
-        fetchSessionStats(userIds),
-      ]);
-      const opens = await Promise.all(userIds.map(async (userId) => {
-        const { data, error } = await supabase
-          .from('portal_value_events')
-          .select('created_at')
-          .eq('user_id', userId)
-          .eq('feature', 'app')
-          .eq('event_type', 'standalone_opened')
-          .order('created_at', { ascending: false })
-          .limit(1);
-        if (error) console.warn('Não foi possível consultar o uso pela tela inicial');
-        return [userId, data?.[0]?.created_at] as const;
-      }));
-      setStandaloneOpens(Object.fromEntries(opens.filter((entry): entry is readonly [string, string] => Boolean(entry[1]))));
-      // Ordenação client-side por rating
-      let finalList = list;
-      if (sortFilter === 'highest_rating' || sortFilter === 'lowest_rating') {
-        const dir = sortFilter === 'highest_rating' ? -1 : 1;
-        finalList = [...list].sort((a, b) => {
-          const ra = ratingsMap[a.user_id]?.avg ?? -Infinity * dir;
-          const rb = ratingsMap[b.user_id]?.avg ?? -Infinity * dir;
-          // Sem rating sempre por último
-          const aHas = ratingsMap[a.user_id] !== undefined;
-          const bHas = ratingsMap[b.user_id] !== undefined;
-          if (aHas && !bHas) return -1;
-          if (!aHas && bHas) return 1;
-          if (!aHas && !bHas) return 0;
-          return (ra - rb) * dir;
-        });
-      }
-      // Filtros client-side baseados em sessões/ratings (operam sobre a página atual)
-      if (sessionFilter !== 'all') {
-        finalList = finalList.filter(p => {
-          const s = statsMap[p.user_id];
-          const r = ratingsMap[p.user_id];
-          if (sessionFilter === 'with_abandoned') return (s?.abandoned ?? 0) > 0;
-          if (sessionFilter === 'with_noshow') return (s?.noshow ?? 0) > 0;
-          if (sessionFilter === 'done_without_rating') return (s?.done ?? 0) > 0 && !r;
-          if (sessionFilter === 'low_rating') return !!r && r.avg <= 3;
-          return true;
-        });
-      }
-      // Refinamento client-side do filtro D0 quando dependente de sessions
-      if (d0Filter === 'concluido' || d0Filter === 'agendado' || d0Filter === 'sem_dados') {
-        finalList = finalList.filter(p => getD0Status(p, statsMap[p.user_id]) === d0Filter);
-      }
-      setProfiles(finalList);
+      setLoading(false);
+      return;
     }
+
+    const userIds = list.map(p => p.user_id);
+    const [ratingsMap, statsMap] = await Promise.all([
+      fetchRatings(userIds),
+      fetchSessionStats(userIds),
+    ]);
+
+    let filteredList = filterAdminUsers(list, {
+      d0Filter,
+      sessionFilter,
+      sessionStats: statsMap,
+      ratings: ratingsMap,
+    });
+
+    if (sortFilter === 'highest_rating' || sortFilter === 'lowest_rating') {
+      const dir = sortFilter === 'highest_rating' ? -1 : 1;
+      filteredList = [...filteredList].sort((a, b) => {
+        const aHas = ratingsMap[a.user_id] !== undefined;
+        const bHas = ratingsMap[b.user_id] !== undefined;
+        if (aHas && !bHas) return -1;
+        if (!aHas && bHas) return 1;
+        if (!aHas && !bHas) return 0;
+        return (ratingsMap[a.user_id].avg - ratingsMap[b.user_id].avg) * dir;
+      });
+    }
+
+    const { items, total: filteredTotal } = paginateAdminUsers(filteredList, page, PAGE_SIZE);
+    setTotal(filteredTotal);
+    setProfiles(items);
+
+    const pageUserIds = items.map(p => p.user_id);
+    const latestOpens: Record<string, string> = {};
+    if (pageUserIds.length > 0) {
+      const { data: opens, error: opensError } = await supabase
+        .from('portal_value_events')
+        .select('user_id, created_at')
+        .in('user_id', pageUserIds)
+        .eq('feature', 'app')
+        .eq('event_type', 'standalone_opened')
+        .order('created_at', { ascending: false });
+      if (opensError) {
+        console.warn('Não foi possível consultar o uso pela tela inicial');
+      } else {
+        for (const event of opens || []) {
+          if (!latestOpens[event.user_id]) latestOpens[event.user_id] = event.created_at;
+        }
+      }
+    }
+    setStandaloneOpens(latestOpens);
     setLoading(false);
   };
 
   const fetchRatings = async (userIds: string[]): Promise<Record<string, RatingAgg>> => {
     if (!userIds.length) { setRatings({}); return {}; }
-    const { data, error } = await supabase
-      .from('session_ratings')
-      .select('user_id, rating, created_at')
-      .in('user_id', userIds);
-    if (error) { console.error('Error fetching ratings:', error); setRatings({}); return {}; }
+    const rows: Array<{ user_id: string; rating: number; created_at: string }> = [];
+    try {
+      for (let offset = 0; offset < userIds.length; offset += 100) {
+        const ids = userIds.slice(offset, offset + 100);
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase
+            .from('session_ratings')
+            .select('user_id, rating, created_at')
+            .in('user_id', ids)
+            .range(from, from + 999);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching ratings:', error);
+      setRatings({});
+      return {};
+    }
     const agg: Record<string, { sum: number; count: number; latest: number; latestAt: string }> = {};
-    (data || []).forEach((r: any) => {
+    rows.forEach((r) => {
       if (!agg[r.user_id]) agg[r.user_id] = { sum: 0, count: 0, latest: r.rating, latestAt: r.created_at };
       agg[r.user_id].sum += r.rating;
       agg[r.user_id].count += 1;
@@ -282,11 +296,26 @@ export default function AdminUsers() {
 
   const fetchSessionStats = async (userIds: string[]): Promise<Record<string, SessionStats>> => {
     if (!userIds.length) { setSessionStats({}); return {}; }
-    const { data, error } = await supabase
-      .from('sessions')
-      .select('id, user_id, status, started_at, ended_at, scheduled_at, duration_minutes, focus_topic')
-      .in('user_id', userIds);
-    if (error) { console.error('Error fetching session stats:', error); setSessionStats({}); return {}; }
+    const rows: Array<{ id: string; user_id: string; status: string; started_at: string | null; ended_at: string | null; scheduled_at: string; duration_minutes: number; focus_topic: string | null }> = [];
+    try {
+      for (let offset = 0; offset < userIds.length; offset += 100) {
+        const ids = userIds.slice(offset, offset + 100);
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase
+            .from('sessions')
+            .select('id, user_id, status, started_at, ended_at, scheduled_at, duration_minutes, focus_topic')
+            .in('user_id', ids)
+            .range(from, from + 999);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching session stats:', error);
+      setSessionStats({});
+      return {};
+    }
 
     const now = Date.now();
     const result: Record<string, SessionStats> = {};
@@ -298,12 +327,11 @@ export default function AdminUsers() {
       return result[uid];
     };
 
-    // Garante entrada zerada para TODOS os usuários da página, mesmo sem sessões,
-    // para que getD0Status receba stats concretos (done=0 → 'sem_dados') em vez
-    // de cair no fallback que retornava 'concluido' incorretamente.
+    // Garante entrada zerada para toda a base filtrada, mesmo sem sessões,
+    // para que D0 e totais sejam calculados antes da paginação.
     userIds.forEach(uid => ensure(uid));
 
-    (data || []).forEach((s: any) => {
+    rows.forEach((s) => {
       const stats = ensure(s.user_id);
       const scheduledMs = s.scheduled_at ? new Date(s.scheduled_at).getTime() : 0;
       const durationMs = (s.duration_minutes || 45) * 60_000;
@@ -352,7 +380,7 @@ export default function AdminUsers() {
       name: p.name || '',
       email: p.email || '',
       phone: p.phone || '',
-      plan: p.plan || 'essencial',
+      plan: ADMIN_USER_PLANS.includes(p.plan as typeof ADMIN_USER_PLANS[number]) ? p.plan! : 'none',
       status: p.status || 'active',
       whatsapp_provider: p.whatsapp_provider || 'default',
     });
@@ -423,7 +451,7 @@ export default function AdminUsers() {
             name: editForm.name || null,
             email: editForm.email || null,
             phone: editForm.phone || null,
-            plan: editForm.plan,
+            plan: editForm.plan === 'none' ? null : editForm.plan,
             status: editForm.status,
             whatsapp_provider: editForm.whatsapp_provider === 'default' ? null : editForm.whatsapp_provider,
           },
@@ -580,6 +608,7 @@ export default function AdminUsers() {
   };
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const safePage = totalPages > 0 ? Math.min(page, totalPages - 1) : 0;
 
   if (authLoading || !isAdmin) return <div className="flex items-center justify-center min-h-screen text-muted-foreground">Carregando...</div>;
 
@@ -774,7 +803,7 @@ export default function AdminUsers() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between mt-4">
-          <span className="text-sm text-muted-foreground">Página {page + 1} de {totalPages}</span>
+          <span className="text-sm text-muted-foreground">Página {safePage + 1} de {totalPages}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
               <ChevronLeft className="h-4 w-4" />
@@ -831,10 +860,12 @@ export default function AdminUsers() {
                   <Select value={editForm.plan} onValueChange={(v) => setEditForm(f => ({ ...f, plan: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="trial">Trial</SelectItem>
-                      <SelectItem value="essencial">Essencial</SelectItem>
-                      <SelectItem value="direcao">Direção</SelectItem>
-                      <SelectItem value="transformacao">Transformação</SelectItem>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {ADMIN_USER_PLANS.map(plan => (
+                        <SelectItem key={plan} value={plan}>
+                          {plan === 'essencial' ? 'Essencial' : plan === 'direcao' ? 'Direção' : 'Transformação'}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -843,11 +874,12 @@ export default function AdminUsers() {
                   <Select value={editForm.status} onValueChange={(v) => setEditForm(f => ({ ...f, status: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="paused">Paused</SelectItem>
-                      <SelectItem value="canceled">Canceled</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                      <SelectItem value="trial">Trial</SelectItem>
+                      {ADMIN_USER_STATUSES.map(status => (
+                        <SelectItem key={status} value={status}>{status}</SelectItem>
+                      ))}
+                      {!ADMIN_USER_STATUSES.includes(editForm.status as typeof ADMIN_USER_STATUSES[number]) && (
+                        <SelectItem value={editForm.status}>{editForm.status} (atual)</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -965,7 +997,7 @@ export default function AdminUsers() {
                     size="sm"
                     onClick={() => {
                       if (!abandonProfile) return;
-                      navigate(`/admin/mensagens?userId=${abandonProfile.user_id}`);
+                      navigate(`/admin/mensagens?user=${abandonProfile.user_id}`);
                     }}
                   >
                     <MessageSquare className="h-3 w-3 mr-1.5" /> Ver conversa

@@ -838,7 +838,7 @@ export default function AdminEngagement() {
               variant="outline"
               size="sm"
               className="h-8 px-3 text-xs"
-              onClick={() => navigate('/admin/whatsapp-inbox')}
+              onClick={() => navigate('/admin/mensagens?tab=recuperacao')}
             >
               Inbox WhatsApp
             </Button>

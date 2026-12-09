@@ -4,16 +4,12 @@ import {
   Users,
   CalendarDays,
   MessageSquare,
-  Inbox,
   FileText,
   Mail,
-  Instagram,
   LifeBuoy,
   BookOpen,
   AlertTriangle,
   Headphones,
-  FlaskConical,
-  Eye,
   Server,
   Settings,
   HeartHandshake,
@@ -49,10 +45,8 @@ const groups: { label: string; items: Item[] }[] = [
     label: "Mensageria",
     items: [
       { title: "Mensagens", url: "/admin/mensagens", icon: MessageSquare },
-      { title: "Inbox Recuperação", url: "/admin/whatsapp-inbox", icon: Inbox },
       { title: "Templates", url: "/admin/templates", icon: FileText },
       { title: "E-mails", url: "/admin/emails", icon: Mail },
-      { title: "Instagram", url: "/admin/instagram", icon: Instagram },
     ],
   },
   {
@@ -67,8 +61,6 @@ const groups: { label: string; items: Item[] }[] = [
     label: "Conteúdo",
     items: [
       { title: "Meditações", url: "/admin/meditacoes", icon: Headphones },
-      { title: "Testes", url: "/admin/testes", icon: FlaskConical },
-      { title: "Preview Popup", url: "/admin/popup-preview", icon: Eye },
     ],
   },
   {

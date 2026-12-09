@@ -15,6 +15,7 @@ import { ptBR } from 'date-fns/locale';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import RecoveryInbox from '@/components/admin/RecoveryInbox';
+import { MESSAGE_STATUS_FILTERS, countMessageStatuses, getMessageStatusColor, type MessageStatusFilter } from '@/lib/admin-panel-rules';
 
 interface UserWithMessages {
   user_id: string;
@@ -40,8 +41,6 @@ interface UserContext {
   engagement_level?: string;
   short_answer_streak?: number;
 }
-type StatusFilter = 'all' | 'active' | 'trial' | 'cancelled';
-
 export default function AdminMessages() {
   const { isLoading: authLoading, isAdmin, redirectIfNotAdmin } = useAdminAuth();
   const navigate = useNavigate();
@@ -55,7 +54,7 @@ export default function AdminMessages() {
   const [users, setUsers] = useState<UserWithMessages[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<UserWithMessages[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<MessageStatusFilter>('all');
   const [selectedUser, setSelectedUser] = useState<UserWithMessages | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -115,12 +114,7 @@ export default function AdminMessages() {
     );
 
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(u => {
-        if (statusFilter === 'trial') return u.status === 'trial';
-        if (statusFilter === 'active') return u.status === 'active';
-        if (statusFilter === 'cancelled') return u.status === 'cancelled' || u.status === 'paused';
-        return true;
-      });
+      filtered = filtered.filter(u => u.status === statusFilter);
     }
 
     setFilteredUsers(filtered);
@@ -219,7 +213,7 @@ export default function AdminMessages() {
   // Abertura direta via link (?user=<user_id>) vindo do painel de cobranças
   useEffect(() => {
     const target = searchParams.get('user');
-    if (!target || selectedUser || users.length === 0) return;
+    if (!target || selectedUser?.user_id === target || users.length === 0) return;
     const found = users.find((u) => u.user_id === target);
     if (found) {
       setActiveTab('oficial');
@@ -262,16 +256,6 @@ export default function AdminMessages() {
       toast({ title: 'Erro ao enviar mensagem', variant: 'destructive' });
     } finally {
       setSendingMessage(false);
-    }
-  };
-
-  const getStatusColor = (status: string | null) => {
-    switch (status) {
-      case 'active': return 'bg-green-500';
-      case 'trial': return 'bg-yellow-500';
-      case 'cancelled': return 'bg-red-500';
-      case 'paused': return 'bg-orange-500';
-      default: return 'bg-muted-foreground';
     }
   };
 
@@ -324,12 +308,7 @@ export default function AdminMessages() {
   const showConversation = !isMobile || selectedUser;
   const showUserList = !isMobile || !selectedUser;
 
-  const statusFilters: { key: StatusFilter; label: string }[] = [
-    { key: 'all', label: 'Todos' },
-    { key: 'active', label: 'Ativos' },
-    { key: 'trial', label: 'Trial' },
-    { key: 'cancelled', label: 'Cancelados' },
-  ];
+  const statusCounts = countMessageStatuses(users);
 
   return (
     <TooltipProvider>
@@ -380,8 +359,8 @@ export default function AdminMessages() {
                   />
                 </div>
                 {/* Status Filters */}
-                <div className="flex gap-1.5">
-                  {statusFilters.map(f => (
+                <div className="flex flex-wrap gap-1.5">
+                  {MESSAGE_STATUS_FILTERS.map(f => (
                     <button
                       key={f.key}
                       onClick={() => setStatusFilter(f.key)}
@@ -391,7 +370,7 @@ export default function AdminMessages() {
                           : 'bg-muted text-muted-foreground hover:bg-accent'
                       }`}
                     >
-                      {f.label}
+                      {f.label} ({statusCounts[f.key]})
                     </button>
                   ))}
                 </div>
@@ -428,7 +407,7 @@ export default function AdminMessages() {
                             <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
                               <User className="h-5 w-5 text-muted-foreground" />
                             </div>
-                            <div className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${getStatusColor(user.status)}`} />
+                            <div className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${getMessageStatusColor(user.status)}`} />
                           </div>
 
                           {/* Info */}

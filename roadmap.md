@@ -1,3 +1,11 @@
+## Painel de gestão — Fase 2: bugs e menu
+- [x] Mensagens usa os sete status reais com contagens; 663 total, 309 ativos, 191 degustação, 15 taster, 17 inadimplentes, 12 cancelando e 114 cancelados conferidos no navegador e no banco.
+- [x] “Ver conversa” padronizado em `?user=`; pessoa escolhida abriu selecionada. Edição oferece os planos e status reais, preservando valores legados atuais.
+- [x] Filtros D0 e sessões calculados antes da paginação: 78 D0 concluídos em quatro páginas e 2 com abandono em duas linhas; consulta de tela inicial agrupada por página.
+- [x] `google/gemini-3.8-flash` aparece selecionado sem gravação habilitada e valor salvo permanece inalterado; aviso datado removido.
+- [x] Menu sem Instagram, Testes, Preview Popup e Inbox Recuperação; rotas/arquivos preservados. Atalho de Indicadores abre Mensagens na aba Recuperação.
+- [x] Seis testes passaram, build OK, nenhum erro de tela/rede e nenhuma escrita, configuração, mensagem ou publicação realizada.
+
 ## Painel de gestão — Fase 1: segurança
 - [x] Remover de Indicadores os dois botões de disparo, seus handlers e estados exclusivos; ausência conferida no navegador administrativo.
 - [x] Desativar notify-users-email com HTTP 410, sem consultas, envios ou exposição de e-mails; resposta real 410 confirmada também com administrador.
