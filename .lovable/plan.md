@@ -40,8 +40,8 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Padrão de 30 dias incluindo hoje; opções 7/30/90 dias, mês atual, mês anterior + atual e personalizado. Meses abrangem o calendário completo para preservar a previsão financeira; valores realizados param em hoje. Mostrar claramente essa diferença.
 - Persistir início/fim e opção na URL, preservando parâmetros existentes. Validar datas impossíveis, ordem invertida e limite existente de até 366 dias; URL inválida recebe padrão seguro e aviso.
 - Passar o mesmo `dateRange` ao Panorama, métricas e componentes que consultam diretamente o período; remover seleções internas quando incorporados nesta tela. Preservar uso independente.
-- Aplicar os limites BRT às consultas locais de retenção, checkout, landing e cobrança, sem mudar suas definições de negócio. Exibir datas em BRT.
-- Recortes realmente fixos/históricos/atuais ficam assim identificados no próprio título, sem sugerir que obedecem ao filtro. Não inventar históricos de estoques atuais.
+- Aplicar os limites BRT às consultas locais de retenção, checkout, landing e cobrança, sem mudar suas definições de negócio. 
+- Recortes realmente fixos/históricos/atuais ficam assim identificados no próprio título, sem sugerir que obedecem ao filtro. 
 - No churn mensal, remover seletor interno nesta tela e mostrar os meses que intersectam o período. Preservar a coorte de mês inteiro e identificar isso no título; não recalcular churn diário nem ratear meses.
 
 ### 2. Remover recortes e duplicações
@@ -66,7 +66,7 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 
 - Abaixo da estrela-guia: totais de failed e sent no mesmo período, detalhamento das falhas por tipo/motivo e lista dos 20 mais recentes.
 - Consultar `notification_deliveries`, category=session, no intervalo BRT; excluir demo. Contar registros de entrega, não pessoas únicas nem inferir recebimento efetivo a partir de sent.
-- Mostrar tipo, canal, motivo, data BRT e nome da pessoa; motivo ausente recebe indicação explícita. 
+- Mostrar tipo, canal, motivo, data BRT e pessoa; indicar motivo ausente. 
 - Leitura no `admin-business-dashboard`, após validação administrativa, usando paginação para os totais e resposta recente limitada. Erro aparece como indisponibilidade, não zero.
 - Sem reenvio ou reparo de template.
 
