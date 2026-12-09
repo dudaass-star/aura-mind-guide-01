@@ -141,6 +141,20 @@
       "when": 1796779062562,
       "tag": "0019_verify_journey_open_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796842776018,
+      "tag": "0020_admin_ai_usage_aggregates",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796842901623,
+      "tag": "0021_admin_ai_usage_service_role",
+      "breakpoints": true
     }
   ]
 }

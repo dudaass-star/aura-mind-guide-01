@@ -5,6 +5,7 @@ import { getInstanceConfigForUser } from "../_shared/instance-helper.ts";
 import { sendDunningWhatsApp } from "../_shared/dunning-whatsapp.ts";
 import { routeNotification } from "../_shared/notification-router.ts";
 import { canRunWooviTask } from './woovi-task-policy.ts';
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Recuperação do PIX Automático (Woovi): utilitários
@@ -147,7 +148,7 @@ const PHONELESS_TASK_TYPES = new Set([
 // ─────────────────────────────────────────────────────────────────────────────
 const RELATIVE_DAY_REGEX = /\b(amanh[ãa]|hoje|ontem|depois\s+de\s+amanh[ãa]|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b/i;
 
-async function rewriteReminderForToday(originalText: string, createdAtIso: string): Promise<string> {
+async function rewriteReminderForToday(originalText: string, createdAtIso: string, userId?: string): Promise<string> {
   try {
     if (!originalText) return originalText;
     if (!RELATIVE_DAY_REGEX.test(originalText)) return originalText;
@@ -189,6 +190,7 @@ Regras:
 
     if (!aiResp.ok) return originalText;
     const json = await aiResp.json();
+    recordAIUsage({ functionName: "execute-scheduled-tasks", callType: "reminder_rewrite", model: "google/gemini-2.5-flash-lite", userId }, json);
     const rewritten = (json?.choices?.[0]?.message?.content || "").trim().replace(/^["']|["']$/g, "");
     if (!rewritten || rewritten.length > originalText.length * 2.5) return originalText;
     console.log(`📝 Reminder rewritten for today: "${originalText.slice(0,60)}" → "${rewritten.slice(0,60)}"`);
@@ -375,7 +377,7 @@ Deno.serve(async (req) => {
 
           case 'reminder': {
             const rawText = payload.text || 'Ei, aqui é a Aura! Você me pediu pra te lembrar disso 💜';
-            const reminderText = await rewriteReminderForToday(rawText, task.created_at);
+            const reminderText = await rewriteReminderForToday(rawText, task.created_at, task.user_id);
             await sendProactive(profile.phone, reminderText, 'checkin', task.user_id);
             console.log(`✅ Reminder sent to ${profile.phone.substring(0, 4)}***`);
             break;
@@ -406,7 +408,7 @@ Deno.serve(async (req) => {
           case 'message': {
             const rawMessageText = payload.text || '';
             if (rawMessageText) {
-              const messageText = await rewriteReminderForToday(rawMessageText, task.created_at);
+              const messageText = await rewriteReminderForToday(rawMessageText, task.created_at, task.user_id);
               await sendProactive(profile.phone, messageText, 'checkin', task.user_id);
               console.log(`✅ Scheduled message sent to ${profile.phone.substring(0, 4)}***`);
             }

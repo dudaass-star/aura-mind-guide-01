@@ -4,6 +4,7 @@ import { billingSnapshotReader } from "../_shared/billing-snapshot-reader.ts";
 import { brtDay, validDay, monthlyCents } from "../_shared/admin-billing.ts";
 
 import { reconcileRevenue, pixContract, stripeContract } from "../_shared/recurring-revenue.ts";
+import { calculateAiCosts, type AIPricingConfig, type AIUsageAggregate } from "../_shared/ai-costs.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -82,24 +83,6 @@ async function runWithConcurrency<T, R>(
   });
   await Promise.all(workers);
   return results;
-}
-
-// Model pricing per 1M tokens (USD)
-const MODEL_PRICING: Record<string, { input: number; inputCached: number; output: number }> = {
-  'gemini-2.5-flash': { input: 0.15, inputCached: 0.0375, output: 0.60 },
-  'gemini-2.5-flash-lite': { input: 0.075, inputCached: 0.01875, output: 0.30 },
-  'gemini-3-flash-preview': { input: 0.15, inputCached: 0.0375, output: 0.60 },
-  'gemini-2.5-pro': { input: 1.25, inputCached: 0.3125, output: 10.00 },
-  'claude-sonnet-4-6': { input: 3.00, inputCached: 0.30, output: 15.00 },
-  'claude-haiku-4-5': { input: 0.80, inputCached: 0.08, output: 4.00 },
-};
-
-function getModelPricing(model: string) {
-  if (MODEL_PRICING[model]) return MODEL_PRICING[model];
-  for (const [key, pricing] of Object.entries(MODEL_PRICING)) {
-    if (model.includes(key)) return pricing;
-  }
-  return { input: 0.15, inputCached: 0.0375, output: 0.60 };
 }
 
 /**
@@ -205,7 +188,7 @@ Deno.serve(async (req) => {
     console.log(`📊 Period: ${periodStart} → ${periodEnd} (BRT-aligned)`);
 
     // ⚡ Cache check
-    const cacheKey = `v8:${dateFrom || defaultFrom}:${dateTo || defaultTo}`;
+    const cacheKey = `v9:${dateFrom || defaultFrom}:${dateTo || defaultTo}`;
     if (!forceRefresh) {
       const cached = getCached(cacheKey);
       if (cached) {
@@ -230,7 +213,7 @@ Deno.serve(async (req) => {
         .select('payload, computed_at')
         .eq('window_key', windowKey)
         .maybeSingle();
-      if (snap?.payload && (snap.payload as Record<string, unknown>)._metricsVersion === 8) {
+      if (snap?.payload && (snap.payload as Record<string, unknown>)._metricsVersion === 9) {
         const ageMs = Date.now() - new Date(snap.computed_at as string).getTime();
         if (snap.payload) {
           console.log(`📸 Snapshot HIT window=${windowKey} age=${Math.round(ageMs / 1000)}s`);
@@ -387,69 +370,55 @@ Deno.serve(async (req) => {
 
     // ========== COST METRICS ==========
 
-    const tokenLogs = await fetchAllPaginated(supabase, 'token_usage_logs', 'model, prompt_tokens, completion_tokens, cached_tokens', [
-      { column: 'created_at', op: 'gte', value: periodStart },
-      { column: 'created_at', op: 'lt', value: periodEnd },
+    // Agrega no banco; nenhuma linha antiga é reescrita e modelos sem preço
+    // permanecem fora do total, com chamadas e unidades visíveis no painel.
+    const [{ data: usageRows, error: usageError }, { data: pricingRows, error: pricingError }] = await Promise.all([
+      supabase.rpc('admin_ai_usage_aggregates', { _date_from: periodStart, _date_to: periodEnd }),
+      supabase.from('system_config').select('key,value').in('key', ['ai_pricing', 'usd_to_brl']),
     ]);
+    if (usageError) throw new Error(`Falha na agregação de IA: ${usageError.message} (${usageError.code || 'sem código'})`);
+    if (pricingError) throw new Error(`Falha ao ler preços de IA: ${pricingError.message} (${pricingError.code || 'sem código'})`);
 
-    let totalCostUSD = 0;
-    const costByModel: Record<string, { calls: number; inputCost: number; outputCost: number; cacheSavings: number }> = {};
+    const configValues = Object.fromEntries((pricingRows || []).map((row) => [row.key, row.value]));
+    const pricingConfig = (typeof configValues.ai_pricing === 'string'
+      ? JSON.parse(configValues.ai_pricing)
+      : configValues.ai_pricing) as AIPricingConfig | undefined;
+    const usdToBrl = Number(configValues.usd_to_brl ?? 0);
+    if (!pricingConfig) metricWarnings.push('Preços de IA não configurados; consumo sem tarifa não entra no total.');
+    if (!Number.isFinite(usdToBrl) || usdToBrl <= 0) metricWarnings.push('Câmbio USD/BRL não configurado; valores em reais não são estimados.');
 
-    for (const log of tokenLogs) {
-      const model = log.model as string;
-      const promptTokens = (log.prompt_tokens as number) || 0;
-      const completionTokens = (log.completion_tokens as number) || 0;
-      const cachedTokens = (log.cached_tokens as number) || 0;
-
-      const pricing = getModelPricing(model);
-      const nonCachedInput = Math.max(0, promptTokens - cachedTokens);
-
-      const inputCost = (nonCachedInput / 1_000_000) * pricing.input + (cachedTokens / 1_000_000) * pricing.inputCached;
-      const outputCost = (completionTokens / 1_000_000) * pricing.output;
-      const fullInputCost = (promptTokens / 1_000_000) * pricing.input;
-      const savings = fullInputCost - inputCost;
-
-      totalCostUSD += inputCost + outputCost;
-
-      if (!costByModel[model]) {
-        costByModel[model] = { calls: 0, inputCost: 0, outputCost: 0, cacheSavings: 0 };
-      }
-      costByModel[model].calls++;
-      costByModel[model].inputCost += inputCost;
-      costByModel[model].outputCost += outputCost;
-      costByModel[model].cacheSavings += savings;
-    }
-
-    totalCostUSD = Math.round(totalCostUSD * 100) / 100;
+    const aiCosts = calculateAiCosts((usageRows || []) as AIUsageAggregate[], pricingConfig || { text: {}, voice: {}, image: {} }, usdToBrl);
+    const totalCostUSD = Math.round(aiCosts.totalCostUSD * 100) / 100;
+    const totalCostBRL = aiCosts.totalCostBRL;
+    const projected30DayCostBRL = Math.round((totalCostBRL / periodDays) * 30 * 100) / 100;
     const avgCostPerActiveUser = activeUsersInPeriod > 0
       ? Math.round(totalCostUSD / activeUsersInPeriod * 100) / 100
       : 0;
 
-    const costBreakdownByModel = Object.entries(costByModel).map(([model, data]) => ({
+    const modelMap = new Map<string, { calls: number; cost: number; cacheSavings: number }>();
+    for (const detail of aiCosts.details) {
+      const current = modelMap.get(detail.model) || { calls: 0, cost: 0, cacheSavings: 0 };
+      current.calls += detail.calls;
+      current.cost += detail.costUSD;
+      current.cacheSavings += detail.cacheSavingsUSD;
+      modelMap.set(detail.model, current);
+    }
+    const costBreakdownByModel = [...modelMap.entries()].map(([model, data]) => ({
       model,
       calls: data.calls,
-      cost: Math.round((data.inputCost + data.outputCost) * 100) / 100,
+      cost: Math.round(data.cost * 100) / 100,
       cacheSavings: Math.round(data.cacheSavings * 100) / 100,
     })).sort((a, b) => b.cost - a.cost);
 
-    const totalCacheSavings = Math.round(costBreakdownByModel.reduce((s, m) => s + m.cacheSavings, 0) * 100) / 100;
-
-    // BRL conversion (USD → BRL at ~5.10) and daily-cost alert
-    const USD_TO_BRL = 5.10;
-    const totalCostBRL = Math.round(totalCostUSD * USD_TO_BRL * 100) / 100;
+    const totalCacheSavings = aiCosts.totalCacheSavingsUSD;
     const avgDailyCostUSD = Math.round((totalCostUSD / periodDays) * 100) / 100;
-    const avgDailyCostBRL = Math.round(avgDailyCostUSD * USD_TO_BRL * 100) / 100;
-    // Alert threshold: R$30/day
+    const avgDailyCostBRL = Math.round((totalCostBRL / periodDays) * 100) / 100;
     const dailyCostAlertBRL = 30;
     const costAlertActive = avgDailyCostBRL > dailyCostAlertBRL;
 
-    // Cache hit rate (cached_tokens / total_input_tokens)
-    let totalPromptTokens = 0;
-    let totalCachedTokens = 0;
-    for (const log of tokenLogs) {
-      totalPromptTokens += (log.prompt_tokens as number) || 0;
-      totalCachedTokens += (log.cached_tokens as number) || 0;
-    }
+    const textDetails = aiCosts.details.filter((detail) => detail.unit === 'tokens');
+    const totalPromptTokens = textDetails.reduce((sum, detail) => sum + (Number(detail.prompt_tokens) || 0), 0);
+    const totalCachedTokens = textDetails.reduce((sum, detail) => sum + (Number(detail.cached_tokens) || 0), 0);
     const cacheHitRate = totalPromptTokens > 0
       ? Math.round((totalCachedTokens / totalPromptTokens) * 1000) / 10
       : 0;
@@ -1462,8 +1431,9 @@ Deno.serve(async (req) => {
       ? Math.round((mrrGrowthBRL / mrrAtPeriodStartBRL) * 1000) / 10
       : 0;
     // Normaliza custo do período para escala mensal (30d), para bater com MRR mensal
-    const totalCostMonthlyBRL = periodDays > 0
-      ? Math.round((totalCostBRL / periodDays) * 30 * 100) / 100
+    const totalCostMonthlyBRL = projected30DayCostBRL;
+    const aiCostPerActiveCustomerMonthlyBRL = revenueReconciliation.activeProfiles > 0
+      ? Math.round(totalCostMonthlyBRL / revenueReconciliation.activeProfiles * 100) / 100
       : 0;
     const grossMarginBRL = Math.round((mrrGrandTotalBRL - totalCostMonthlyBRL) * 100) / 100;
     const grossMarginPct = mrrGrandTotalBRL > 0
@@ -1821,7 +1791,7 @@ Deno.serve(async (req) => {
     }
 
     const responsePayload = JSON.stringify({
-      _metricsVersion: 8,
+      _metricsVersion: 9,
       revenueReconciliation,
       interActiveUsersCount: revenueReconciliation.providers.inter.contracts,
       interMrrBRL: interMrrCents / 100,
@@ -1848,7 +1818,14 @@ Deno.serve(async (req) => {
       costAlertActive,
       cacheHitRate,
       avgCostPerActiveUser,
+      aiCostPerActiveCustomerMonthlyBRL,
+      projected30DayCostBRL,
+      activeCustomersForAiCost: revenueReconciliation.activeProfiles,
       costBreakdownByModel,
+      aiCostGroups: aiCosts.groups,
+      unpricedAiUsage: aiCosts.unpriced,
+      aiExpandedTrackingSince: '2026-12-09',
+      usdToBrl,
       totalCacheSavings,
       // Trial & Conversion
       activeTrials,

@@ -2,6 +2,7 @@ import { isConversationMessage } from '../_shared/history-filter.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendProactive } from "../_shared/whatsapp-provider.ts";
 import { getInstanceConfigForUser, antiBurstDelayForInstance } from "../_shared/instance-helper.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -126,6 +127,7 @@ Retorne APENAS o contexto no formato acima, sem explicações.`
     
     if (response.ok) {
       const data = await response.json();
+      recordAIUsage({ functionName: "conversation-followup", callType: "context_extraction", model: "google/gemini-2.5-flash", userId }, data);
       const context = data.choices?.[0]?.message?.content?.trim();
       if (context && context.length <= 300) {
         console.log('🎯 Extracted conversation context:', context);
@@ -221,6 +223,7 @@ Caso contrário, gere UMA mensagem curta (1-2 frases, máximo 100 caracteres) qu
 
         if (response.ok) {
           const data = await response.json();
+          recordAIUsage({ functionName: "conversation-followup", callType: "contextual_followup", model: "google/gemini-2.5-flash", userId }, data);
           const finishReason = data.choices?.[0]?.finish_reason;
           const aiMessage = data.choices?.[0]?.message?.content?.trim();
           if (aiMessage && aiMessage.trim().toUpperCase() === 'SKIP') {

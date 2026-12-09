@@ -1,3 +1,5 @@
+import { recordAIUsage } from "./ai-usage.ts";
+
 const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL = "google/gemini-3-flash-preview";
 
@@ -67,6 +69,7 @@ Confiança disponível: ${confidence}.`;
     const response = await fetch(LOVABLE_AI_URL, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: MODEL, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], tools: [{ type: "function", function: { name: "emit_report", description: "Emite a leitura verificável do período.", parameters: { type: "object", properties: { title: { type: "string" }, observation: { type: "string" }, movement: { type: ["string", "null"] }, continuation: { type: "string" }, evidence: { type: "array", maxItems: 2, items: { type: "object", properties: { message_id: { type: "string" }, quote: { type: "string" } }, required: ["message_id", "quote"], additionalProperties: false } } }, required: ["title", "observation", "movement", "continuation", "evidence"], additionalProperties: false } } }], tool_choice: { type: "function", function: { name: "emit_report" } } }) });
     if (!response.ok) throw new Error(`AI Gateway ${response.status}`);
     const data = await response.json();
+    recordAIUsage({ functionName: `${input.kind}-report`, callType: "report_analysis", model: MODEL, userId: input.userId }, data);
     const raw = JSON.parse(data.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments || "{}");
     const byId = new Map(context.messages.map((message) => [message.id, message]));
     const evidence: ReportEvidence[] = [];

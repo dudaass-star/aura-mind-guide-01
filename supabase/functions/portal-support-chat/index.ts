@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { SERVICE_POLICY } from "../_shared/support-service-policy.ts";
 import { APP_SUPPORT_POLICY } from "../_shared/support-app-policy.ts";
 import { deterministicHandoff, MAX_USER_TURNS, type HandoffReason } from "../_shared/support-chat-rules.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -97,6 +98,7 @@ Deno.serve(async (req) => {
       if (aiResp.status === 429 || aiResp.status === 402) return json({ error: "Estamos com muita procura agora. Tente de novo em instantes." }, aiResp.status);
       if (!aiResp.ok) throw new Error(`AI ${aiResp.status}: ${await aiResp.text()}`);
       const data = await aiResp.json();
+      recordAIUsage({ functionName: "portal-support-chat", callType: "chat", model: "google/gemini-3-flash-preview", userId: claims.sub }, data);
       const args = JSON.parse(data.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments ?? "{}");
       reply = String(args.reply ?? "").trim();
       action = ACTIONS.includes(args.action) ? args.action : "none";

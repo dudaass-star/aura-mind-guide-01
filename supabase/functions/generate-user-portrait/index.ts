@@ -3,6 +3,7 @@
 // schema estruturado e grava em user_portraits. Reaproveita cache via hash.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { z } from "npm:zod@3.25.76";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -86,7 +87,7 @@ ${correctionLines || "(nenhuma)"}
 `;
 }
 
-async function callGemini(prompt: string): Promise<any> {
+async function callGemini(prompt: string, userId: string): Promise<any> {
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -105,6 +106,7 @@ async function callGemini(prompt: string): Promise<any> {
     throw new Error(`gemini ${res.status}: ${t.slice(0, 200)}`);
   }
   const data = await res.json();
+  recordAIUsage({ functionName: "generate-user-portrait", callType: "user_portrait", model: "google/gemini-2.5-flash", userId }, data);
   const content = data.choices?.[0]?.message?.content ?? "{}";
   return JSON.parse(content);
 }
@@ -289,7 +291,7 @@ if (import.meta.main) Deno.serve(async (req) => {
 
     // 5. Gera via LLM
     const prompt = buildPrompt(profile?.name ?? null, insightsArr, themesArr, (corrections || []).map((x: any) => x.correction_text));
-    const parsed = await callGemini(prompt);
+    const parsed = await callGemini(prompt, user_id);
     const norm = applyFeedback(normalize(parsed), feedback || []);
 
     const row = {

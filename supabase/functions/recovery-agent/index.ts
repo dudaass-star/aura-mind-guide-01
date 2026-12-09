@@ -21,6 +21,7 @@ import { classifyPixButton, handlePixButton, classifyTasterIntent, wantsSingleSe
 import { isTasterTestPhone } from "../_shared/taster.ts";
 import { classifyRecoveryIntentWithAI, type RecoveryIntent } from "./intent-classifier.ts";
 import { isExplicitStopRequest, isHumanRequest, isLiteAcceptance } from "./retention-intents.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1023,6 +1024,7 @@ ${modeInstructions}`;
     }
 
     const aiJson = await aiResp.json();
+    recordAIUsage({ functionName: "recovery-agent", callType: "chat", model: cfg.model || "google/gemini-2.5-flash", userId: customer?.user_id ?? null }, aiJson);
     let raw = (aiJson?.choices?.[0]?.message?.content || "").trim();
     if (!raw) {
       console.warn("[recovery-agent] empty response");
@@ -1053,6 +1055,7 @@ Reescreva a mensagem inteira: afirme com orgulho que a Aura é uma inteligência
         });
         if (retry.ok) {
           const retryJson = await retry.json();
+          recordAIUsage({ functionName: "recovery-agent", callType: "identity_retry", model: cfg.model || "google/gemini-2.5-flash", userId: customer?.user_id ?? null }, retryJson);
           const retryRaw = (retryJson?.choices?.[0]?.message?.content || "").trim();
           if (retryRaw.length > 60) raw = retryRaw;
         }
@@ -1168,6 +1171,7 @@ Reescreva em no máximo 3 frases: os R$ 6,90 são UM encontro guiado de 45 minut
       });
       if (fix.ok) {
         const fixJson = await fix.json();
+        recordAIUsage({ functionName: "recovery-agent", callType: "taster_fix", model: cfg.model || "google/gemini-2.5-flash", userId: customer?.user_id ?? null }, fixJson);
         const fixed = (fixJson?.choices?.[0]?.message?.content || "").replace(/\[[A-Z_]+\]/g, "").trim();
         if (fixed.length > 60 && !RE_TASTER_CONFUSION.test(fixed)) body = fixed;
       }

@@ -19,6 +19,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendTemplateOnly } from "../_shared/whatsapp-official.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -208,6 +209,7 @@ Gere a carta mensal e o preview.`;
     }
 
     const data = await response.json();
+    recordAIUsage({ functionName: "generate-monthly-letter", callType: "monthly_letter", model: "google/gemini-2.5-pro", userId: ctx.user_id }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall) {
       console.error('❌ No tool_call in response');

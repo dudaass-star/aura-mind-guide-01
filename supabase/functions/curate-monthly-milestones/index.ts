@@ -9,6 +9,7 @@ import { isConversationMessage } from '../_shared/history-filter.ts';
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -121,6 +122,7 @@ Identifique os marcos retroativos.`;
     }
 
     const data = await resp.json();
+    recordAIUsage({ functionName: "curate-monthly-milestones", callType: "monthly_curation", model: "google/gemini-2.5-flash", userId }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) return 0;
     const args = JSON.parse(toolCall.function.arguments);

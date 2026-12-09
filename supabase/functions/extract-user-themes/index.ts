@@ -10,6 +10,7 @@
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -110,6 +111,7 @@ REGRAS:
       return { upserted: 0, resolved: 0 };
     }
     const data = await resp.json();
+    recordAIUsage({ functionName: "extract-user-themes", callType: "theme_extraction", model: MODEL, userId }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) return { upserted: 0, resolved: 0 };
     const args = JSON.parse(toolCall.function.arguments);

@@ -12,6 +12,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendFreeText } from "../_shared/whatsapp-official.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,6 +34,7 @@ async function generateRecoveryMessage(
   apiKey: string,
   userName: string,
   recentUserMessages: string[],
+  userId: string,
 ): Promise<string> {
   const firstName = (userName || '').split(' ')[0] || 'aí';
   const conversa = recentUserMessages
@@ -76,6 +78,7 @@ Regras:
   }
 
   const data = await response.json();
+  recordAIUsage({ functionName: "recover-stuck-users", callType: "recovery_message", model: "google/gemini-2.5-flash", userId }, data);
   const text = data?.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error('AI returned empty content');
   return text;
@@ -192,7 +195,7 @@ Deno.serve(async (req) => {
 
         if (recent.length === 0) continue;
 
-        const recoveryText = await generateRecoveryMessage(apiKey, u.name ?? '', recent);
+        const recoveryText = await generateRecoveryMessage(apiKey, u.name ?? '', recent, u.user_id);
 
         // Normaliza separadores: aceita || ou \n\n vindos do modelo
         const normalized = recoveryText

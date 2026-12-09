@@ -11,6 +11,7 @@ import PixAutomaticoDiaPanel from '@/components/admin/PixAutomaticoDiaPanel';
 import DisputasPixPanel from '@/components/admin/DisputasPixPanel';
 import PaymentDunningPanel from '@/components/admin/PaymentDunningPanel';
 import BusinessDashboard from '@/components/admin/BusinessDashboard';
+import AdminAiCosts, { type AiCostMetrics } from '@/components/admin/AdminAiCosts';
 
 import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, CalendarIcon, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -30,7 +31,7 @@ interface CostBreakdown {
   cacheSavings: number;
 }
 
-interface Metrics {
+interface Metrics extends AiCostMetrics {
   revenueReconciliation?: {
     contracted: { customers: number; contracts: number; unlinkedContracts: number; brl: number; providers: Record<string, { contracts: number; brl: number }> };
     recurring: { contracts: number; customers: number; brl: number };
@@ -1638,84 +1639,7 @@ export default function AdminEngagement() {
                   <Collapsible open={costsOpen} onOpenChange={setCostsOpen} className="space-y-3 border-t pt-5">
                     <CollapsibleTrigger asChild><Button variant="ghost" className="w-full justify-between"><span>Custo de IA no período</span><ChevronDown className="h-4 w-4" /></Button></CollapsibleTrigger>
                     <CollapsibleContent className="space-y-4">
-                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <DollarSign className="h-4 w-4" />
-                      Custo de IA no Período
-                    </h2>
-                    {/* Daily cost alert */}
-                    {metrics.costAlertActive && (
-                      <div className="border border-destructive/50 bg-destructive/10 rounded-md px-3 py-2 text-xs text-destructive">
-                        ⚠️ Custo diário médio (R${(metrics.avgDailyCostBRL ?? 0).toFixed(2)}) acima do limite de R${metrics.dailyCostAlertBRL ?? 30}/dia
-                      </div>
-                    )}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Custo Total</CardTitle>
-                          <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-foreground">R${(metrics.totalCostBRL ?? 0).toFixed(2)}</div>
-                          <p className="text-[11px] text-muted-foreground">${(metrics.totalCostUSD ?? 0).toFixed(2)} • {periodLabel}</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Custo/Dia</CardTitle>
-                          <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className={`text-xl font-bold ${metrics.costAlertActive ? 'text-destructive' : 'text-foreground'}`}>R${(metrics.avgDailyCostBRL ?? 0).toFixed(2)}</div>
-                          <p className="text-[11px] text-muted-foreground">limite: R${metrics.dailyCostAlertBRL ?? 30}/dia</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Custo/Usuário</CardTitle>
-                          <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-foreground">${(metrics.avgCostPerActiveUser ?? 0).toFixed(2)}</div>
-                          <p className="text-[11px] text-muted-foreground">{metrics.activeUsers} ativos</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Cache Hit Rate</CardTitle>
-                          <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-green-600">{(metrics.cacheHitRate ?? 0).toFixed(1)}%</div>
-                          <p className="text-[11px] text-muted-foreground">economia: ${(metrics.totalCacheSavings ?? 0).toFixed(2)}</p>
-                        </CardContent>
-                      </Card>
-                    </div>
-
-                    {/* Cost breakdown inline table */}
-                    {metrics.costBreakdownByModel && metrics.costBreakdownByModel.length > 0 && (
-                      <div className="border border-border rounded-md overflow-hidden">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead className="text-[11px] py-1.5 px-2">Modelo</TableHead>
-                              <TableHead className="text-[11px] py-1.5 px-2 text-right">Calls</TableHead>
-                              <TableHead className="text-[11px] py-1.5 px-2 text-right">Cache</TableHead>
-                              <TableHead className="text-[11px] py-1.5 px-2 text-right">Custo</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {metrics.costBreakdownByModel.map((m) => (
-                              <TableRow key={m.model}>
-                                <TableCell className="font-mono text-[11px] py-1 px-2">{m.model}</TableCell>
-                                <TableCell className="text-[11px] py-1 px-2 text-right">{m.calls}</TableCell>
-                                <TableCell className="text-[11px] py-1 px-2 text-right text-green-600">{(m.cacheSavings ?? 0) > 0 ? `-$${(m.cacheSavings ?? 0).toFixed(2)}` : '—'}</TableCell>
-                                <TableCell className="text-[11px] py-1 px-2 text-right font-semibold">${(m.cost ?? 0).toFixed(2)}</TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    )}
+                      <AdminAiCosts metrics={metrics} periodLabel={periodLabel} />
                     </CollapsibleContent>
                   </Collapsible>
                 )}

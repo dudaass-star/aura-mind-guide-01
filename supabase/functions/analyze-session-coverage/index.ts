@@ -18,6 +18,7 @@ import { isConversationMessage } from '../_shared/history-filter.ts';
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -267,7 +268,7 @@ apenas pela qualidade da condução no trecho em que o usuário esteve presente.
 "fechamento_forcado_sem_material" nem trate a falta de fechamento como falha. No diagnóstico,
 diga explicitamente que a sessão foi interrompida pelo usuário.`;
 
-async function callAuditor(transcript: string, apiKey: string, unilateral = false): Promise<AnalysisResult | null> {
+async function callAuditor(transcript: string, apiKey: string, unilateral = false, userId?: string): Promise<AnalysisResult | null> {
   const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -293,6 +294,7 @@ async function callAuditor(transcript: string, apiKey: string, unilateral = fals
   }
 
   const data = await response.json();
+  recordAIUsage({ functionName: "analyze-session-coverage", callType: "coverage_analysis", model: MODEL, userId }, data);
   const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
   if (!toolCall?.function?.arguments) {
     console.error("❌ analyze-session-coverage: tool_call ausente");
@@ -425,7 +427,7 @@ Deno.serve(async (req) => {
 
     // 5) Auditor
     console.log(`🔍 analyze-session-coverage: sessão=${sessionId} msgs=${messages.length} chars=${transcript.length}`);
-    const result = await callAuditor(transcript, lovableApiKey, session.closure_mode === "unilateral");
+    const result = await callAuditor(transcript, lovableApiKey, session.closure_mode === "unilateral", session.user_id);
     if (!result) {
       return new Response(JSON.stringify({ error: "falha na auditoria via LLM" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },

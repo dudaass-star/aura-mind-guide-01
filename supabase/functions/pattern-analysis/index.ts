@@ -5,6 +5,7 @@ import { cleanPhoneNumber } from "../_shared/zapi-client.ts";
 import { sendMessage } from "../_shared/whatsapp-provider.ts";
 import { isWithin24hWindow } from "../_shared/whatsapp-official.ts";
 import { getInstanceConfigForUser, antiBurstDelayForInstance, groupByInstance } from "../_shared/instance-helper.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -62,7 +63,8 @@ async function analyzeUserPatterns(
   insights: any[],
   checkins: any[],
   themes: any[],
-  recentMessages: any[]
+  recentMessages: any[],
+  userId: string,
 ): Promise<{ status: string; reasoning: string; whatsapp_message: string } | null> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) {
@@ -157,6 +159,7 @@ Use a ferramenta proactive_insight para retornar sua análise.`;
     }
 
     const data = await response.json();
+    recordAIUsage({ functionName: "pattern-analysis", callType: "pattern_analysis", model: "google/gemini-2.5-flash", userId }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
 
     if (!toolCall?.function?.arguments) {
@@ -352,7 +355,8 @@ serve(async (req) => {
               insights,
               checkins,
               themes,
-              messages
+              messages,
+              user.user_id,
             );
 
             if (!analysis) {

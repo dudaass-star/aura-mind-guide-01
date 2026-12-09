@@ -9,6 +9,7 @@ import { pickNextJourney, hasExplicitJourneyIntent } from "../_shared/journey-he
 import { describeChatError } from "../_shared/chat-error.ts";
 import { detectLiveDisclosure } from "./phase-safety.ts";
 import { providerFailureDiagnostic } from "./provider-diagnostics.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -2897,6 +2898,7 @@ Responda APENAS com o texto do resumo. Sem cabeçalhos, sem JSON, sem markdown. 
     }
 
     const json = await response.json();
+    recordAIUsage({ functionName: 'aura-agent', callType: 'evolution_summary', model: 'google/gemini-2.5-flash-lite', userId }, json);
     let summaryText: string =
       json?.choices?.[0]?.message?.content?.trim() || '';
 
@@ -7501,6 +7503,7 @@ A mensagem do usuário é cumprimento ou check-in casual, sem carga emocional cl
 
         try {
           const retryData = await callAI(configuredModel, retryMessages, 4096, 0.85 + echoRetry * 0.05, LOVABLE_API_KEY);
+          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_echo_retry', model: configuredModel, userId }, retryData);
           if (retryData?.choices?.[0]?.message?.content) {
             const retryClean = stripAllInternalTags(retryData.choices[0].message.content);
             const retryWords = extractWords(retryClean);
@@ -7613,6 +7616,7 @@ A mensagem do usuário é cumprimento ou check-in casual, sem carga emocional cl
 
         try {
           const retryData = await callAI(configuredModel, retryMsgs, 4096, 0.9, LOVABLE_API_KEY);
+          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_repetition_retry', model: configuredModel, userId }, retryData);
           if (retryData?.choices?.[0]?.message?.content) {
             const retryResponse = retryData.choices[0].message.content;
             const retryWords = normalizeForSimilarity(retryResponse);

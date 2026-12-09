@@ -16,6 +16,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendProactive } from "../_shared/whatsapp-provider.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,6 +79,7 @@ async function callDetector(
   lastUserMessage: string,
   lastAuraResponse: string,
   apiKey: string,
+  userId: string,
 ): Promise<DetectorResult | null> {
   const userBlock = `ÚLTIMA MENSAGEM DO USUÁRIO:\n"${lastUserMessage.slice(0, 600)}"\n\nÚLTIMA RESPOSTA DA AURA:\n"${lastAuraResponse.slice(0, 800)}"`;
 
@@ -105,6 +107,7 @@ async function callDetector(
   }
 
   const data = await response.json();
+  recordAIUsage({ functionName: "schedule-tag-extractor", callType: "schedule_detection", model: "google/gemini-2.5-flash-lite", userId }, data);
   const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
   if (!toolCall?.function?.arguments) {
     console.error("❌ schedule-tag-extractor: tool_call ausente");
@@ -203,7 +206,7 @@ Deno.serve(async (req) => {
     }
 
     // Chama o detector
-    const result = await callDetector(lastUserMessage, lastAuraResponse, lovableApiKey);
+    const result = await callDetector(lastUserMessage, lastAuraResponse, lovableApiKey, userId);
     if (!result) {
       return new Response(JSON.stringify({ ok: false, reason: "detector_failed" }), {
         status: 502,

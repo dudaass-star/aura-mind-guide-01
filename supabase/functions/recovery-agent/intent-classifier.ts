@@ -1,3 +1,5 @@
+import { recordAIUsage } from "../_shared/ai-usage.ts";
+
 // ============================================================================
 // Micro-classificador semântico (Camada 2) do recovery-agent.
 // Só roda quando os regex (Camada 1) não reconheceram nada. A IA apenas
@@ -81,6 +83,7 @@ export async function classifyRecoveryIntentWithAI(
     });
     if (!resp.ok) return "general_doubt";
     const json = await resp.json();
+    recordAIUsage({ functionName: "recovery-agent", callType: "intent_classifier", model: "google/gemini-3.1-flash-lite" }, json);
     const args = json?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
     return resolveIntent(args ? JSON.parse(args) : null);
   } catch (e) {

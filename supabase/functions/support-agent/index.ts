@@ -17,6 +17,7 @@ const corsHeaders = {
 };
 
 import { hasPaidAccessMismatch, unsupportedDraftDates } from './draft-integrity.ts';
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const log = (s: string, d?: unknown) => console.log(`[SUPPORT-AGENT] ${s}${d ? ` - ${JSON.stringify(d)}` : ""}`);
 
@@ -579,6 +580,7 @@ serve(async (req) => {
         );
         if (embResp.ok) {
           const embData = await embResp.json();
+          recordAIUsage({ functionName: "support-agent", callType: "embedding", model: "gemini-embedding-001", userId: ticket.profile_user_id ?? null }, embData);
           const embedding: number[] = embData?.embedding?.values || [];
           if (embedding.length === 768) {
             const { data: matches } = await supabase.rpc("match_support_kb", {
@@ -712,6 +714,7 @@ ${ticket.profile_user_id ? "" : `- CADASTRO NÃO LOCALIZADO: não confirme statu
     }
 
     const aiJson = await aiResp.json();
+    recordAIUsage({ functionName: "support-agent", callType: "chat", model: "google/gemini-3-flash-preview", userId: ticket.profile_user_id ?? null }, aiJson);
     const toolCall = aiJson.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall) throw new Error("No tool call returned");
     let args = JSON.parse(toolCall.function.arguments);
@@ -726,7 +729,9 @@ ${ticket.profile_user_id ? "" : `- CADASTRO NÃO LOCALIZADO: não confirme statu
         body: JSON.stringify(retryBody),
       });
       if (retryResp.ok) {
-        const retryCall = (await retryResp.json()).choices?.[0]?.message?.tool_calls?.[0];
+        const retryJson = await retryResp.json();
+        recordAIUsage({ functionName: "support-agent", callType: "refund_retry", model: "google/gemini-3-flash-preview", userId: ticket.profile_user_id ?? null }, retryJson);
+        const retryCall = retryJson.choices?.[0]?.message?.tool_calls?.[0];
         if (retryCall) {
           const retryArgs = JSON.parse(retryCall.function.arguments);
           if (typeof retryArgs.draft_response === "string" && !REFUND_TERMS_RE.test(retryArgs.draft_response)) args = retryArgs;

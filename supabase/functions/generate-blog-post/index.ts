@@ -10,6 +10,7 @@
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -226,7 +227,9 @@ Regras: distribua entre os clusters, keyword em minúsculas sem acento desnecess
     }),
   });
   if (!res.ok) throw new Error(`planner ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const parsed = JSON.parse((await res.json())?.choices?.[0]?.message?.content || "{}");
+  const envelope = await res.json();
+  recordAIUsage({ functionName: "generate-blog-post", callType: "editorial_plan", model: "google/gemini-2.5-flash" }, envelope);
+  const parsed = JSON.parse(envelope?.choices?.[0]?.message?.content || "{}");
   const slots: PlannedSlot[] = parsed?.slots || [];
   if (!slots.length) throw new Error("planner sem slots");
 
@@ -351,6 +354,7 @@ RESPONDA SOMENTE com JSON válido seguindo o schema. Sem comentários, sem markd
     throw new Error(`gemini text ${res.status}: ${t.slice(0, 400)}`);
   }
   const j = await res.json();
+  recordAIUsage({ functionName: "generate-blog-post", callType: "article_text", model: "google/gemini-2.5-pro" }, j);
   const content = j?.choices?.[0]?.message?.content;
   if (!content) throw new Error("gemini sem content");
   return JSON.parse(content) as GeneratedPost;
@@ -374,6 +378,7 @@ async function generateCover(prompt: string): Promise<Uint8Array> {
     throw new Error(`image ${res.status}: ${t.slice(0, 400)}`);
   }
   const j = await res.json();
+  recordAIUsage({ functionName: "generate-blog-post", callType: "cover_image", model: "google/gemini-3.1-flash-image-preview" }, j);
   const b64 = j?.data?.[0]?.b64_json;
   if (!b64) throw new Error("image sem b64");
   const bin = atob(b64);

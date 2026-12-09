@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,6 +47,7 @@ serve(async (req) => {
     );
     if (!embResp.ok) throw new Error(`Embedding API ${embResp.status}: ${await embResp.text()}`);
     const embData = await embResp.json();
+    recordAIUsage({ functionName: "support-kb-search", callType: "embedding", model: "gemini-embedding-001" }, embData);
     const embedding: number[] = embData?.embedding?.values || [];
     if (embedding.length !== 768) throw new Error(`Invalid embedding (${embedding.length} dims)`);
 

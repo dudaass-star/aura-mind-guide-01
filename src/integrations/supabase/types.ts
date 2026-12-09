@@ -5461,6 +5461,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_ai_usage_aggregates: {
+        Args: { _date_from: string; _date_to: string }
+        Returns: {
+          cached_tokens: number
+          call_type: string
+          calls: number
+          completion_tokens: number
+          function_name: string
+          model: string
+          prompt_tokens: number
+        }[]
+      }
       admin_movement_usage: {
         Args: { _days?: number; _include_tests?: boolean }
         Returns: Json

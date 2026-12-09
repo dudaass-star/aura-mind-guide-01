@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -167,6 +168,7 @@ serve(async (req) => {
     }
 
     const aiData = await aiResponse.json();
+    recordAIUsage({ functionName: "instagram-agent", callType: isComment ? "comment" : "dm", model: "google/gemini-2.5-flash", userId: interaction.user_id ?? null }, aiData);
     const responseText = aiData.choices?.[0]?.message?.content?.trim();
 
     if (!responseText || responseText === "SKIP") {

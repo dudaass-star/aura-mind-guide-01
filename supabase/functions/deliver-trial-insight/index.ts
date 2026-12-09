@@ -2,6 +2,7 @@ import { isConversationMessage } from '../_shared/history-filter.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendMessage } from "../_shared/whatsapp-provider.ts";
 import { getInstanceConfigForUser } from "../_shared/instance-helper.ts";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,7 +42,8 @@ RETORNE SKIP se:
 
 async function generateMirrorInsight(
   userName: string,
-  messages: Array<{ content: string; role: string; created_at: string }>
+  messages: Array<{ content: string; role: string; created_at: string }>,
+  userId: string,
 ): Promise<{ status: string; reasoning: string; whatsapp_message: string } | null> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) {
@@ -117,6 +119,7 @@ Use a ferramenta mirror_insight para retornar sua análise.`;
     }
 
     const data = await response.json();
+    recordAIUsage({ functionName: "deliver-trial-insight", callType: "mirror_insight", model: "google/gemini-2.5-flash", userId }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
 
     if (!toolCall?.function?.arguments) {
@@ -260,7 +263,7 @@ Deno.serve(async (req) => {
 
     // Generate mirror insight with AI
     console.log(`🤖 Generating mirror insight for ${profile.name || user_id} (${messages.length} messages)...`);
-    const insight = await generateMirrorInsight(profile.name || '', messages);
+    const insight = await generateMirrorInsight(profile.name || '', messages, user_id);
 
     if (!insight) {
       console.warn(`⚠️ AI failed to generate insight`);

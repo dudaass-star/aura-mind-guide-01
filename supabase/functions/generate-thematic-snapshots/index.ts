@@ -8,6 +8,7 @@
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,6 +112,7 @@ async function generateSnapshot(
   msgs: UserMsg[],
   previous: any,
   confidence: Confidence,
+  userId: string,
 ) {
   const apiKey = Deno.env.get('LOVABLE_API_KEY');
   if (!apiKey) return null;
@@ -169,6 +171,7 @@ REGRAS DUROS:
       return null;
     }
     const data = await response.json();
+    recordAIUsage({ functionName: "generate-thematic-snapshots", callType: "thematic_snapshot", model: MODEL, userId }, data);
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall) return null;
     const args = JSON.parse(toolCall.function.arguments);
@@ -223,7 +226,7 @@ async function processUser(supabase: any, userId: string, w: ReturnType<typeof p
     if (themeMsgs.length < 3) continue;
 
     const previous = await fetchPreviousSnapshot(supabase, userId, theme, w.period_start);
-    const gen = await generateSnapshot(theme, themeMsgs, previous, confidence);
+    const gen = await generateSnapshot(theme, themeMsgs, previous, confidence, userId);
     if (!gen) continue;
 
     let validQuote: string | null = null;

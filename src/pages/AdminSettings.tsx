@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Save, Brain, Mic, Mail, Eye, CreditCard, QrCode, Activity } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import AdminAiPricingSettings from '@/components/admin/AdminAiPricingSettings';
 
 const AI_MODELS = [
   { value: 'google/gemini-3.8-flash', label: 'Google Gemini 3.8 Flash', description: 'Modelo salvo atualmente para as conversas principais', costTier: 'normal' },
@@ -304,6 +305,8 @@ export default function AdminSettings() {
               </div>
             </CardContent>
           </Card>
+
+          <AdminAiPricingSettings />
 
           <Card>
             <CardHeader>

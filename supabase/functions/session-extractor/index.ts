@@ -13,6 +13,7 @@ import { isConversationMessage } from '../_shared/history-filter.ts';
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAIUsage } from "../_shared/ai-usage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -242,6 +243,7 @@ interface ExtractionResult {
 async function callExtractor(
   conversationText: string,
   apiKey: string,
+  userId: string,
 ): Promise<ExtractionResult | null> {
   const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
@@ -267,6 +269,7 @@ async function callExtractor(
   }
 
   const data = await response.json();
+  recordAIUsage({ functionName: "session-extractor", callType: "session_extraction", model: "google/gemini-2.5-flash", userId }, data);
   const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
   if (!toolCall?.function?.arguments) {
     console.error("❌ session-extractor: tool_call ausente na resposta");
@@ -410,7 +413,7 @@ Deno.serve(async (req) => {
 
     // 3) Chama o extrator
     console.log(`🧪 session-extractor: extraindo sessão ${sessionId} (${sessionMessages.length} msgs)`);
-    const result = await callExtractor(conversationText, lovableApiKey);
+    const result = await callExtractor(conversationText, lovableApiKey, session.user_id);
 
     if (!result || !result.summary) {
       console.error(`❌ session-extractor: falha na extração para ${sessionId} — não persistindo (ciclo seguinte re-tenta)`);
