@@ -8,13 +8,13 @@ Não alterar Aura, TTS, micro-agentes, agentes de negócio, templates, `system_c
 
 ## Auditoria confirmada
 
-- Job `1414`, `reconcile-retention-offers-hourly`: ativo em `17 * * * *`, sem metadados gerenciados. A migração original envia o segredo `email_queue_service_role_key`, mas o handler compara literalmente com a chave interna de serviço. O helper `_shared/cron-auth.ts` existe e o winback tem agendamento gerenciado.
-- Cinco ofertas `payment_pending`: quatro Stripe de 01/12 e uma Woovi de 28/11. O reconciliador também consulta `accepted` e `paid`; seu dry-run evita gravações.
-- `checkout_recovery_attempts` tem 21.645 linhas. `fetchAllPages` limita a 40 páginas; o painel busca tentativas, checkouts e pagamentos históricos para calcular lista e contadores no cliente.
-- Não foi localizada tabela dedicada de faturas Stripe. O snapshot Stripe local mais recente auditado contém 863 faturas e 187 pagamentos semanais; isso permite leitura local, mas não comprova cobertura histórica completa.
-- Woovi e Asaas vinculam `user_id` a `profiles.id`; ofertas e feedback utilizam `profiles.user_id`.
-- A referência difere da união solicitada: em 90 dias móveis, ofertas dunning têm 207 identidades; com `dunning_attempts`, são 266. Reativação tem 200; feedback de cancelamento tem 95, mas sua união com eventos `cancel_flow` tem 98. Feedback tem quatro pessoas com aceite; incluindo eventos `accepted`, há oito. São levantamentos preliminares, não totais finais BRT.
-- Existem identidades históricas sem perfil atual: 97 das 200 pessoas de reativação. Elas não podem desaparecer do denominador ou ser tratadas como demo; sua cobertura de pagamento precisa ficar explícita.
+- Job `1414`: ativo no minuto 17, sem metadados gerenciados. A migração envia `email_queue_service_role_key`, mas o handler exige a chave interna de serviço. O helper cron e o agendamento gerenciado do winback existem.
+- Cinco ofertas pendentes: quatro Stripe de 01/12 e uma Woovi de 28/11. O reconciliador também consulta `accepted` e `paid`; dry-run evita gravações.
+- Há 21.645 tentativas; o cliente limita a 40 páginas e calcula contadores sobre dados históricos transferidos integralmente.
+- Não foi localizada tabela dedicada de faturas Stripe; há snapshot local com 863 faturas e 187 pagamentos semanais, sem garantia de cobertura completa.
+- Woovi/Asaas usam `profiles.id`; ofertas/feedback usam `profiles.user_id`.
+- Em 90 dias móveis: ofertas dunning têm 207 pessoas, com tentativas são 266; reativação tem 200; feedback tem 95, com eventos de cancelamento são 98. Aceites: quatro pelo feedback, oito incluindo eventos. São referências preliminares, não totais finais BRT.
+- Das 200 pessoas de reativação, 97 não têm perfil atual. Não excluir esses históricos do denominador nem presumir que sejam demo; sinalizar cobertura de pagamentos.
 
 ## 1. Corrigir somente o cron da reconciliação
 
@@ -63,7 +63,7 @@ Substituir a leitura integral de `checkout_recovery_attempts` por agregação SQ
 
 Mover para o servidor a classificação que alimenta contadores de e-mail, WhatsApp e resultado: atividade real, sessão mais recente por identidade, tentativas enviadas/puladas/falhas, datas de conclusão e último toque. Preservar regras atuais; pulo não é envio. Não reescrever atribuição nesta fase.
 
-Devolver todos os totais já calculados e, separadamente, somente a lista limitada que a tela mostra (até 100 pessoas, inicialmente cinco). Nem tentativas nem checkouts históricos precisam ser transferidos integralmente para contar. Preservar o rótulo histórico desse bloco; a nova tabela do item 2 é que respeita o período. Nenhuma mudança nos agentes ou na régua.
+Devolver todos os totais já calculados e, separadamente, somente a lista limitada que a tela mostra (até 100 pessoas, inicialmente cinco). Preservar o rótulo histórico desse bloco; a nova tabela do item 2 é que respeita o período. Nenhuma mudança nos agentes ou na régua.
 
 ## SQL/RPC e arquivos previstos
 
@@ -72,7 +72,7 @@ Aplicar migração antes de implantar consumidores:
 1. `public.admin_billing_retention_conversion(_date_from timestamptz, _date_to timestamptz) RETURNS jsonb`: três linhas de números e metadados de período/cobertura, nunca dados pessoais.
 2. `public.admin_checkout_recovery_summary(_limit integer DEFAULT 100) RETURNS jsonb`: totais históricos e lista limitada já existente, somente para admin.
 
-Ambas com `SECURITY DEFINER`, `SET search_path=public`, `has_role(auth.uid(),'admin')` explícito, parâmetros validados, acesso público/anon revogado e permissão a `authenticated` sujeita ao teste interno de papel. Autenticado não-admin também é recusado.
+Ambas com `SECURITY DEFINER`, `SET search_path=public`, `has_role(auth.uid(),'admin')` explícito, parâmetros validados, acesso público/anon revogado e permissão a `authenticated` sujeita ao teste interno de papel. 
 
 Estrutura da primeira RPC:
 
@@ -92,10 +92,10 @@ Arquivos previstos: migração SQL, `reconcile-retention-offers/index.ts` e test
 
 ## Validação e entrega da implementação
 
-- Cron simulado: sem autenticação, token inválido, admin apenas em dry-run, dry-run sem gravações e provedor simulado. Única leitura real de provedor: conferência autorizada do reconciliador; zero IA e comunicações.
-- Regras/SQL: `profiles.id` versus `profiles.user_id`, demos, perfil histórico ausente, fontes sobrepostas, pagamentos repetidos, limite exato de 30 dias, imaturo que já pagou, sem denominador e aceite sem pagamento.
-- Comparar RPC e SQL independente no mesmo instante de corte: 90 dias BRT e recorte móvel equivalente à referência. Explicar diferenças de 207/11, 200/2 e 95/4/0 por fonte, identidade, janela e evidência, sem forçar coincidência.
-- RPCs sem login e com não-admin recusadas. Navegador admin: mudança de filtro, números, cobertura e lista histórica, com escritas e comunicações interceptadas.
-- Simular mais de 40 mil tentativas sem inserir dados reais; comprovar totais exatos e resposta limitada. Comparar novos contadores com cálculo anterior em amostra controlada.
-- `deno check` na reconciliação e em funções do painel alteradas; nenhum “Cannot find name” novo. Testes relevantes e build OK. Diff comprovando Aura, agentes, webhooks e demais crons intactos.
-- Na execução, registrar SQL independente, diferenças, dry-run, cron, validações e mudanças por arquivo em `docs/admin/fase-6-validacao.md`; atualizar `roadmap.md`. Não criar esses arquivos nesta etapa de plano.
+- Cron simulado: anônimo/token inválido recusados, admin apenas em dry-run e nenhuma gravação na simulação. Única leitura real de provedor: conferência autorizada do reconciliador; zero IA e comunicações.
+- Testes de identidade, demos, perfis históricos ausentes, fontes sobrepostas, pagamentos repetidos, limite de 30 dias, imaturo que já pagou, ausência de denominador e aceite sem pagamento.
+- SQL independente e RPC no mesmo instante: 90 dias BRT e recorte móvel equivalente à referência. Explicar divergências de 207/11, 200/2 e 95/4/0, sem forçar coincidência.
+- Testar RPCs sem login e com não-admin. Navegador admin: filtro, números, cobertura e lista histórica, interceptando escritas/comunicações.
+- Simular mais de 40 mil tentativas sem inserir dados reais: totais exatos, resposta limitada e comparação com cálculo anterior.
+- `deno check` da reconciliação e funções do painel alteradas, nenhum “Cannot find name” novo; testes e build OK. Diff comprova agentes, webhooks e demais crons intactos.
+- Na execução, registrar SQL, diferenças, dry-run, cron, validações e arquivos em `docs/admin/fase-6-validacao.md`; atualizar `roadmap.md`. Não criar esses arquivos agora.
