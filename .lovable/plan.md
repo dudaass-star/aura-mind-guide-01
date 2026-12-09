@@ -1,6 +1,6 @@
 # Fase 5 — Indicadores corretos em /admin/engajamento
 
-## Objetivo e limites
+## Escopo
 
 Período único em BRT, remoções e dois acréscimos: sessões semanais e avisos de sessão que falharam.
 
@@ -14,7 +14,7 @@ Não alterar Aura, micro-agentes, agentes de negócio, cron, webhooks, templates
 - Checkout/landing/cobrança têm períodos próprios; PIX/disputas/recuperação têm recortes fixos ou históricos.
 - notification_deliveries tem metadata.error e política de leitura somente das próprias entregas. Os avisos serão lidos pelo endpoint administrativo do Panorama, sem abrir políticas.
 
-### Conferência inicial dos dados — 09/12/2026
+### Dados conferidos — 09/12/2026
 
 SQL independente: BRT, scheduled_at, completed/no_show, sem demo:
 
@@ -32,7 +32,7 @@ Conferir o recorte de 26/10 durante a validação; não forçar 7/11 por filtros
 
 Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, WhatsApp, com o erro informado. Nos 28 dias de 12/11 a 09/12: **63 falhas e 295 enviados** para toda a categoria session. Os **18 enviados** são apenas `monthly_schedule_available` no WhatsApp; esse tipo também tem 11 enviados por push. O bloco terá totais da categoria e detalhamento por tipo/canal para não misturar denominadores.
 
-## Ordem de implementação
+## Implementação
 
 ### 1. Período único, BRT e URL
 
@@ -88,7 +88,7 @@ Incluir também os removidos. Não apresentar fallback como valor confirmado.
 
 Arquivos: AdminEngagement, BusinessDashboard, MonthlyChurnChart, componentes de checkout/landing/cobrança, títulos PIX/disputas, helper de datas e testes. No servidor, somente admin-business-dashboard (avisos) e admin-engagement-metrics (correções comprovadas dos cartões remanescentes). Preservar autenticação e chamador interno de snapshots. Nenhuma migração necessária. Documentação, regras técnicas e roadmap serão atualizados na implementação.
 
-## Validação e entrega
+## Validação
 
 1. Testes de últimos N dias inclusivos, virada BRT, segunda/domingo, mudança de mês/ano, fevereiro, personalizado inválido, URL e comparecimento com/sem denominador.
 2. SQL independente das sessões semanais, incluindo comparação acima e explicação verificável da divergência de 26/10; avisos por categoria/tipo/canal/motivo com mesmos limites.
