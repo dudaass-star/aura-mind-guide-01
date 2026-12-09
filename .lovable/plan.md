@@ -2,9 +2,9 @@
 
 ## Objetivo e limites
 
-Corrigir a autenticação da reconciliação, adicionar uma única tabela no topo de **Checkout e cobrança** em `/admin/engajamento` e retirar do navegador a contagem histórica de recuperação de checkout.
+Corrigir o cron, incluir a tabela de conversão em **Checkout e cobrança** e agregar recuperação no servidor.
 
-Não alterar Aura, TTS, micro-agentes, agentes de negócio, templates, `system_config.ai_model`, `recovery_agent_config` ou webhooks. Não apagar dados, tabelas ou colunas. Apenas o cron do item 1 poderá mudar. Sem envios reais, chamadas reais de IA ou publicação do site. Nesta etapa foi feita somente auditoria; a execução depende de aprovação.
+Preservar Aura, TTS, micro-agentes, agentes de negócio, templates, modelo salvo, configuração de recuperação, webhooks e dados. Só mudar o cron do item 1. Sem envios, IA real ou publicação. Agora: apenas plano.
 
 ## Auditoria confirmada
 
