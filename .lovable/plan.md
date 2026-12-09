@@ -39,7 +39,7 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Centralizar regras puras de datas: dia BRT, intervalo inclusivo de dias convertido em início inclusivo/fim exclusivo, semana segunda–domingo e limites de mês.
 - Padrão de 30 dias incluindo hoje; opções 7/30/90 dias, mês atual, mês anterior + atual e personalizado. Meses abrangem o calendário completo para preservar a previsão financeira; valores realizados param em hoje. Mostrar claramente essa diferença.
 - Persistir início/fim e opção na URL, preservando parâmetros existentes. Validar datas impossíveis, ordem invertida e limite existente de até 366 dias; URL inválida recebe padrão seguro e aviso.
-- Passar o mesmo `dateRange` ao Panorama, métricas e componentes que consultam diretamente o período; remover seleções internas quando incorporados nesta tela. Preservar funcionamento independente dos componentes em outros lugares.
+- Passar o mesmo `dateRange` ao Panorama, métricas e componentes que consultam diretamente o período; remover seleções internas quando incorporados nesta tela. Preservar uso independente.
 - Aplicar os limites BRT às consultas locais de retenção, checkout, landing e cobrança, sem mudar suas definições de negócio. Exibir datas em BRT.
 - Recortes realmente fixos/históricos/atuais ficam assim identificados no próprio título, sem sugerir que obedecem ao filtro. Não inventar históricos de estoques atuais.
 - No churn mensal, remover seletor interno nesta tela e mostrar os meses que intersectam o período. Preservar a coorte de mês inteiro e identificar isso no título; não recalcular churn diário nem ratear meses.
@@ -59,14 +59,14 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Antes dos demais indicadores, gráfico “Sessões guiadas concluídas por semana”: realizadas, faltas e comparecimento.
 - Reutilizar os dias já produzidos pelo Panorama, com a mesma coorte: data agendada BRT, completed/no_show, sem demo. Somar segunda–domingo, incluindo semanas sem sessões.
 - Comparecimento = realizadas / (realizadas + faltas). Denominador zero aparece como “—”, não como 0% ou 100%.
-- Identificar semana atual como “em andamento”; semanas cortadas pelo filtro como “parcial no período”. Não buscar dias fora do intervalo ocultamente. A validação de semanas fechadas usará período que contenha as semanas inteiras.
+- Semana atual: “em andamento”; cortadas pelo filtro: “parcial no período”. Não buscar dias externos. Validar semanas fechadas com intervalo completo.
 - Manter o gráfico diário existente como detalhamento, sem duplicar o cartão de total de sessões.
 
 ### 4. Avisos de sessão que falharam
 
 - Abaixo da estrela-guia: totais de failed e sent no mesmo período, detalhamento das falhas por tipo/motivo e lista dos 20 mais recentes.
 - Consultar `notification_deliveries`, category=session, no intervalo BRT; excluir demo. Contar registros de entrega, não pessoas únicas nem inferir recebimento efetivo a partir de sent.
-- Mostrar tipo, canal, motivo, data BRT e nome da pessoa; motivo ausente recebe indicação explícita. Não expor outros metadados privados.
+- Mostrar tipo, canal, motivo, data BRT e nome da pessoa; motivo ausente recebe indicação explícita. 
 - Leitura no `admin-business-dashboard`, após validação administrativa, usando paginação para os totais e resposta recente limitada. Erro aparece como indisponibilidade, não zero.
 - Sem reenvio ou reparo de template.
 
