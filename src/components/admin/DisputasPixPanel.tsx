@@ -92,7 +92,7 @@ export default function DisputasPixPanel() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base">Disputas de PIX (MED)</CardTitle>
+        <CardTitle className="text-base">Disputas de PIX (MED) · até 50 recentes / pagamentos históricos</CardTitle>
         <Button size="sm" variant="outline" onClick={rodarDefesa} disabled={running}>
           {running ? "Enviando…" : "Rodar defesa agora"}
         </Button>

@@ -1,3 +1,4 @@
+import { adminPeriodBounds, type AdminDateRange } from '@/lib/admin-period';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, CheckCircle2, CreditCard, MessageSquare, RefreshCw, Send, Users } from "lucide-react";
@@ -56,7 +57,7 @@ function StatusBadge({ row }: { row: DunningAttempt }) {
   return <Badge variant="secondary" className="text-[10px]">{label}</Badge>;
 }
 
-export default function PaymentDunningPanel() {
+export default function PaymentDunningPanel({ dateRange }: { dateRange?: AdminDateRange }) {
   const [periodo, setPeriodo] = useState<Periodo>("7");
   const [provedor, setProvedor] = useState<Provedor>("todos");
   const [rows, setRows] = useState<DunningAttempt[]>([]);
@@ -66,12 +67,14 @@ export default function PaymentDunningPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const since = new Date(Date.now() - Number(periodo) * 86_400_000).toISOString();
+      const bounds = dateRange ? adminPeriodBounds(dateRange) : null;
+      const since = bounds?.start || new Date(Date.now() - Number(periodo) * 86_400_000).toISOString();
       let query = supabase.from("dunning_attempts")
         .select("id, profile_user_id, phone_resolved, phone_raw, provider, channel, attempt_number, offer_tier, offer_accepted, whatsapp_sent, delivery_status, error_stage, error_message, created_at")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(1000);
+      if (bounds) query = query.lt("created_at", bounds.end);
       if (provedor !== "todos") query = query.eq("provider", provedor);
       const { data, error } = await query;
       if (error) throw error;
@@ -88,7 +91,7 @@ export default function PaymentDunningPanel() {
     } finally {
       setLoading(false);
     }
-  }, [periodo, provedor]);
+  }, [periodo, provedor, dateRange?.from, dateRange?.to]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -105,14 +108,14 @@ export default function PaymentDunningPanel() {
       <CardHeader className="pb-3">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base font-semibold"><CreditCard className="h-4 w-4" />Disparos de cobrança</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold"><CreditCard className="h-4 w-4" />Disparos de cobrança · período</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">Régua de pagamentos falhos, separada da recuperação de checkout abandonado.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Select value={periodo} onValueChange={(value) => setPeriodo(value as Periodo)}>
+            {!dateRange && <Select value={periodo} onValueChange={(value) => setPeriodo(value as Periodo)}>
               <SelectTrigger className="h-8 w-[116px] text-xs"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="7">7 dias</SelectItem><SelectItem value="30">30 dias</SelectItem></SelectContent>
-            </Select>
+            </Select>}
             <Select value={provedor} onValueChange={(value) => setProvedor(value as Provedor)}>
               <SelectTrigger className="h-8 w-[126px] text-xs"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="woovi">Woovi</SelectItem><SelectItem value="asaas">Asaas</SelectItem><SelectItem value="stripe">Cartão</SelectItem></SelectContent>

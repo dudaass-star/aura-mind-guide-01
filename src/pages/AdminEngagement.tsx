@@ -13,16 +13,16 @@ import PaymentDunningPanel from '@/components/admin/PaymentDunningPanel';
 import BusinessDashboard from '@/components/admin/BusinessDashboard';
 import AdminAiCosts, { type AiCostMetrics } from '@/components/admin/AdminAiCosts';
 
-import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, CalendarIcon, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
+import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { adminPeriod, adminPeriodBounds, adminPeriodFromUrl, adminPeriodUrl, validAdminRange, formatAdminDate, type AdminPreset } from '@/lib/admin-period';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { format, subDays } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { format } from 'date-fns';
 
 interface CostBreakdown {
   model: string;
@@ -297,9 +297,9 @@ async function fetchAllPages<T>(
     if (error) throw error;
     const rows = (data || []) as T[];
     out.push(...rows);
-    if (rows.length < PAGE_SIZE) break;
+    if (rows.length < PAGE_SIZE) return out;
   }
-  return out;
+  throw new Error('Consulta excedeu o limite de leitura; dados não apresentados como completos.');
 }
 
 
@@ -359,14 +359,28 @@ export default function AdminEngagement() {
   const { isLoading, isAdmin, redirectIfNotAdmin } = useAdminAuth();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [loading, setLoading] = useState(true);
-  // 🔍 Diagnóstico de Churn Precoce (D8-D30)
+  // 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos
   const [churnDiag, setChurnDiag] = useState<ChurnDiagnosis | null>(null);
   const [churnDiagLoading, setChurnDiagLoading] = useState(false);
-  const [churnWindowDays, setChurnWindowDays] = useState<number>(60);
-  const [dateFrom, setDateFrom] = useState<Date>(subDays(new Date(), 29));
+  const churnWindowDays = 60;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const periodState = adminPeriodFromUrl(searchParams);
+  const dateRange = periodState.range;
+  const dateFrom = dateRange.from, dateTo = dateRange.to;
+  const [draftFrom, setDraftFrom] = useState(dateFrom);
+  const [draftTo, setDraftTo] = useState(dateTo);
+  const [periodError, setPeriodError] = useState(periodState.invalid ? 'Período inválido na URL; mostrando os últimos 30 dias em BRT.' : '');
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => { setDraftFrom(dateFrom); setDraftTo(dateTo); }, [dateFrom, dateTo]);
+  useEffect(() => { if (!searchParams.get('from') || periodState.invalid) setSearchParams(previous => adminPeriodUrl(previous, dateRange, '30'), { replace: true }); }, [dateFrom, dateTo, periodState.invalid]);
+  function applyPeriod(preset: AdminPreset) {
+    const next = preset === 'custom' ? { from: draftFrom, to: draftTo } : adminPeriod(preset);
+    if (!validAdminRange(next)) { setPeriodError('Escolha um período válido de até 366 dias.'); return; }
+    setPeriodError(''); setSearchParams(previous => adminPeriodUrl(previous, next, preset));
+  }
   const [activeTab, setActiveTab] = useState('overview');
   const [costsOpen, setCostsOpen] = useState(false);
-  const [dateTo, setDateTo] = useState<Date>(new Date());
+
   const [recoverySessions, setRecoverySessions] = useState<RecoverySession[]>([]);
   const [recoveryStats, setRecoveryStats] = useState<{ emailsSent: number; emailPeople: number; emailSkipped: number; emailFailed: number }>({ emailsSent: 0, emailPeople: 0, emailSkipped: 0, emailFailed: 0 });
   const [whatsappStats, setWhatsappStats] = useState<{ stage1: number; stage2: number; errors: number; skipped: number; unique: number; converted: number }>({ stage1: 0, stage2: 0, errors: 0, skipped: 0, unique: 0, converted: 0 });
@@ -405,30 +419,23 @@ export default function AdminEngagement() {
     return () => clearInterval(id);
   }, [loading]);
 
-  // Cobertura de fbc/fbp nos Purchase enviados ao Meta nos últimos 30 dias.
+  // Qualidade dos Purchase no mesmo período, sem recorte silencioso.
   useEffect(() => {
+    if (!isAdmin) return;
+    let current = true;
     (async () => {
-      const since = new Date(Date.now() - 30 * 864e5).toISOString();
-      const { data } = await supabase
-        .from('meta_capi_log')
-        .select('fbc_present, fbp_present')
-        .eq('event_name', 'Purchase')
-        .gte('created_at', since)
-        .limit(1000);
-      if (!data) return;
-      setCapiCoverage({
-        total: data.length,
-        fbc: data.filter((r) => r.fbc_present).length,
-        fbp: data.filter((r) => r.fbp_present).length,
-      });
-    })().catch(() => undefined);
-  }, []);
+      const { start, end } = adminPeriodBounds(dateRange);
+      const data = await fetchAllPages<{ fbc_present: boolean; fbp_present: boolean }>((from, to) => supabase.from('meta_capi_log').select('fbc_present, fbp_present').eq('event_name', 'Purchase').gte('created_at', start).lt('created_at', end).order('id').range(from, to));
+      if (current) setCapiCoverage({ total: data.length, fbc: data.filter(r => r.fbc_present).length, fbp: data.filter(r => r.fbp_present).length });
+    })().catch(() => { if (current) setCapiCoverage(null); });
+    return () => { current = false; };
+  }, [isAdmin, dateFrom, dateTo, refreshKey]);
 
   useEffect(() => {
     if (!isLoading) redirectIfNotAdmin();
   }, [isLoading, isAdmin]);
 
-  const fetchMetrics = async (from: Date = dateFrom, to: Date = dateTo, forceRefresh = false) => {
+  const fetchMetrics = async (from: string = dateFrom, to: string = dateTo, forceRefresh = false) => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
 
@@ -439,8 +446,8 @@ export default function AdminEngagement() {
       const { data, error } = await supabase.functions.invoke('admin-engagement-metrics', {
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: {
-          dateFrom: format(from, 'yyyy-MM-dd'),
-          dateTo: format(to, 'yyyy-MM-dd'),
+          dateFrom: from,
+          dateTo: to,
           forceRefresh,
         },
       });
@@ -469,7 +476,7 @@ export default function AdminEngagement() {
     if (isAdmin) fetchMetrics();
   }, [isAdmin, dateFrom, dateTo]);
 
-  // 🔍 Diagnóstico de Churn Precoce (D8-D30)
+  // 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos
   const fetchChurnDiagnosis = async (windowDays = churnWindowDays, forceRefresh = false) => {
     setChurnDiagLoading(true);
     try {
@@ -718,14 +725,12 @@ export default function AdminEngagement() {
   useEffect(() => {
     if (!isAdmin) return;
     (async () => {
-      const fromISO = new Date(new Date(dateFrom).setHours(0, 0, 0, 0)).toISOString();
-      const toISO = new Date(new Date(dateTo).setHours(23, 59, 59, 999)).toISOString();
-      const { data, error } = await supabase
-        .from('retention_events')
-        .select('tier, action, gateway, created_at')
-        .gte('created_at', fromISO)
-        .lte('created_at', toISO);
-      if (error || !data) return;
+      const { start: fromISO, end: toISO } = adminPeriodBounds(dateRange);
+      const [data, demos] = await Promise.all([
+        fetchAllPages<{ tier:string;action:string;gateway:string|null;created_at:string;user_id:string }>((from,to) => supabase.from('retention_events').select('tier, action, gateway, created_at, user_id').gte('created_at', fromISO).lt('created_at', toISO).order('id').range(from,to)),
+        fetchAllPages<{user_id:string}>((from,to) => supabase.from('profiles').select('user_id').eq('status','demo').order('id').range(from,to)),
+      ]);
+      const demoIds = new Set(demos.map(profile => profile.user_id));
       const stats = {
         offered: 0,
         accepted: 0,
@@ -733,7 +738,7 @@ export default function AdminEngagement() {
         byGateway: {} as Record<string, number>,
         canceled: 0,
       };
-      for (const ev of data as Array<{ tier: string; action: string; gateway: string | null }>) {
+      for (const ev of data.filter(row => !demoIds.has(row.user_id))) {
         if (ev.action === 'offered') stats.offered += 1;
         if (ev.action === 'accepted') {
           stats.accepted += 1;
@@ -744,7 +749,7 @@ export default function AdminEngagement() {
         if (ev.action === 'applied' && ev.tier === 'cancel') stats.canceled += 1;
       }
       setRetentionStats(stats);
-    })();
+    })().catch(error => { console.error('Falha ao consultar retenção', error); });
   }, [isAdmin, dateFrom, dateTo]);
 
   if (isLoading || !isAdmin) {
@@ -755,30 +760,15 @@ export default function AdminEngagement() {
     );
   }
 
-  const periodLabel = `${format(dateFrom, 'dd/MM')} – ${format(dateTo, 'dd/MM')}`;
+  const periodLabel = `${dateFrom.split('-').reverse().join('/')} – ${dateTo.split('-').reverse().join('/')} · BRT`;
 
   const engagementCards = metrics ? [
-    { title: 'Usuários Ativos no Período', value: metrics.activeUsers, icon: Users, subtitle: `${metrics.activeUsersBase} ativos na base` },
+    { title: 'Pessoas que conversaram no período', value: metrics.activeUsers, icon: Users, subtitle: `${metrics.activeUsersBase} ativos na base` },
     { title: 'Msgs do Usuário no Período', value: metrics.userMessagesInPeriod, icon: MessageSquare, subtitle: `${metrics.totalMessagesInPeriod} total (user+assistant)` },
-    { title: 'Sessões Completadas', value: metrics.weeklySessionsCount, icon: BarChart3, subtitle: `finalizadas no período (${periodLabel})` },
-    { title: 'Tempo Médio de Sessão', value: `${metrics.avgSessionMinutes} min`, icon: Clock, subtitle: 'sessões completadas no período' },
-    { title: 'Mensagens por Sessão', value: metrics.messagesPerSession, icon: MessageSquare, subtitle: 'média do usuário por sessão' },
+    { title: 'Tempo Médio de Sessão', value: `${metrics.avgSessionMinutes} min`, icon: Clock, subtitle: 'concluídas, agendadas no período; com início e fim' },
+    { title: 'Mensagens por Sessão', value: metrics.messagesPerSession, icon: MessageSquare, subtitle: 'mensagens do usuário ÷ sessões com início e fim' },
     { title: 'Média Msgs/Dia por Usuário', value: metrics.avgDailyMessagesPerUser, icon: TrendingUp, subtitle: periodLabel },
-    { title: 'Taxa de Retorno', value: `${metrics.returnRate}%`, icon: TrendingUp, subtitle: `${metrics.uniqueRecentUsers} de ${metrics.activeUsersBase} ativos da base` },
-  ] : [];
-
-  const trialCards = metrics ? [
-    { title: 'Assinantes Ativos', value: metrics.activeSubscribers, icon: Users, subtitle: 'pagando agora (status = active)' },
-    { title: 'Total Planos Semanais', value: metrics.totalWeeklyPlans, icon: ShoppingCart, subtitle: 'pessoas únicas (fonte: Stripe)' },
-    { title: 'Semanais Ativos (< 7d)', value: Math.max(0, metrics.totalWeeklyPlans - metrics.trialsCompletedWeek), icon: UserPlus, subtitle: 'cobrança há menos de 7 dias' },
-    { title: 'Semanais no Período', value: metrics.weeklyPlansInPeriod, icon: UserPlus, subtitle: `cobranças semanais — ${periodLabel}` },
-    { title: '⚠️ Falha de Pagamento', value: metrics.paymentFailedCount, icon: XCircle, subtitle: 'pagamento falhou' },
-    { title: '✅ Taxa Semanal→Mensal', value: `${metrics.trialToPaidRate}%`, icon: CreditCard, subtitle: `${metrics.trialsToPaidSuccess} de ${metrics.weeklyPlansExpired || 0} expirados` },
-    { title: 'Semanais +7d', value: metrics.trialsCompletedWeek, icon: Clock, subtitle: 'completaram a semana' },
-    { title: 'Semanais Expirados', value: metrics.weeklyPlansExpired || 0, icon: Clock, subtitle: 'tentativa de cobrança mensal realizada' },
-    { title: 'Convertidos (1ª mensalidade)', value: metrics.trialsToPaidSuccess, icon: CheckCircle2, subtitle: '1ª mensalidade paga com sucesso' },
-    { title: 'Cancelados', value: metrics.canceledUsers, icon: XCircle, subtitle: 'status = canceled (all-time)' },
-    { title: 'Cancelando', value: metrics.cancelingUsers, icon: Clock, subtitle: 'aguardando fim do período' },
+    { title: 'Ativos hoje que conversaram no período', value: `${metrics.returnRate}%`, icon: TrendingUp, subtitle: `${metrics.uniqueRecentUsers} de ${metrics.activeUsersBase} ativos da base` },
   ] : [];
 
   const SkeletonCards = () => (
@@ -834,64 +824,23 @@ export default function AdminEngagement() {
             </Button>
             <h1 className="text-2xl font-bold text-foreground">Indicadores do negócio</h1>
           </div>
-          <div className={cn("flex items-center gap-2 flex-wrap", activeTab === "overview" && "hidden")}>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-3 text-xs"
-              onClick={() => navigate('/admin/mensagens?tab=recuperacao')}
-            >
-              Inbox WhatsApp
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={() => navigate('/admin/mensagens?tab=recuperacao')}>Inbox WhatsApp</Button>
+            <Select value={periodState.preset} onValueChange={value => value === 'custom' ? setSearchParams(previous => adminPeriodUrl(previous, dateRange, 'custom')) : applyPeriod(value as AdminPreset)}>
+              <SelectTrigger className="w-[190px]" aria-label="Período dos indicadores"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="7">7 dias</SelectItem><SelectItem value="30">30 dias</SelectItem><SelectItem value="90">90 dias</SelectItem><SelectItem value="month">Mês atual</SelectItem><SelectItem value="previous-current">Mês anterior + atual</SelectItem><SelectItem value="custom">Período personalizado</SelectItem></SelectContent>
+            </Select>
+            <label className="text-xs">De · BRT<Input aria-label="Data inicial dos indicadores" type="date" value={draftFrom} onChange={e => setDraftFrom(e.target.value)} className="w-[150px]" /></label>
+            <label className="text-xs">Até · BRT<Input aria-label="Data final dos indicadores" type="date" value={draftTo} onChange={e => setDraftTo(e.target.value)} className="w-[150px]" /></label>
+            <Button variant="outline" size="sm" onClick={() => applyPeriod('custom')}>Aplicar período</Button>
+            <Button variant="outline" size="sm" onClick={() => { fetchMetrics(dateFrom, dateTo, true); setRefreshKey(key => key + 1); }} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} />{loading ? `Atualizando${elapsedSec > 2 ? ` ${elapsedSec}s` : '...'}` : 'Atualizar'}
             </Button>
-            <div className="flex gap-1">
-              {[
-                { label: '7d', days: 7 },
-                { label: '14d', days: 14 },
-                { label: '30d', days: 29 },
-                { label: '90d', days: 90 },
-              ].map(({ label, days }) => (
-                <Button
-                  key={label}
-                  variant="outline"
-                  size="sm"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => { setDateFrom(subDays(new Date(), days)); setDateTo(new Date()); }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className={cn("h-8 text-xs justify-start", !dateFrom && "text-muted-foreground")}>
-                  <CalendarIcon className="h-3 w-3 mr-1" />
-                  {format(dateFrom, 'dd/MM/yy')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
-                <Calendar mode="single" selected={dateFrom} onSelect={(d) => d && setDateFrom(d)} locale={ptBR} className="p-3 pointer-events-auto" />
-              </PopoverContent>
-            </Popover>
-            <span className="text-xs text-muted-foreground">até</span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className={cn("h-8 text-xs justify-start", !dateTo && "text-muted-foreground")}>
-                  <CalendarIcon className="h-3 w-3 mr-1" />
-                  {format(dateTo, 'dd/MM/yy')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
-                <Calendar mode="single" selected={dateTo} onSelect={(d) => d && setDateTo(d)} locale={ptBR} className="p-3 pointer-events-auto" />
-              </PopoverContent>
-            </Popover>
-            <Button variant="outline" size="sm" onClick={() => fetchMetrics(dateFrom, dateTo, true)} disabled={loading} className="h-8">
-              <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
-              {loading ? `Atualizando${elapsedSec > 2 ? ` ${elapsedSec}s` : '...'}` : 'Atualizar'}
-            </Button>
+            {periodError && <p role="alert" className="text-xs text-destructive">{periodError}</p>}
             {metrics?._snapshot_computed_at && (
               <span
                 className="text-[11px] text-muted-foreground"
-                title={`Snapshot recalculado a cada 5 min • ${new Date(metrics._snapshot_computed_at as string).toLocaleString('pt-BR')}`}
+                title={`Snapshot recalculado a cada 5 min • ${new Date(metrics._snapshot_computed_at as string).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`}
               >
                 atualizado há {(() => {
                   const s = Math.floor((Date.now() - new Date(metrics._snapshot_computed_at as string).getTime()) / 1000);
@@ -905,16 +854,17 @@ export default function AdminEngagement() {
           </div>
         </div>
 
+        <p className="text-xs text-muted-foreground">{periodLabel} · meses completos incluem previsão; realizados são contabilizados até hoje. Blocos atuais, históricos ou fixos indicam a exceção no título.</p>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex h-auto w-full justify-start flex-wrap gap-1">
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
             <TabsTrigger value="revenue">Receita e cobranças</TabsTrigger>
             <TabsTrigger value="engagement">Engajamento</TabsTrigger>
-            <TabsTrigger value="trial">Semanais & Conversão</TabsTrigger>
+            <TabsTrigger value="trial">Checkout e cobrança</TabsTrigger>
             <TabsTrigger value="cancellations">Cancelamentos</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard />}</TabsContent>
+          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} />}</TabsContent>
 
           <TabsContent value="revenue" className="mt-3 space-y-4">
             {loading && !metrics ? <SkeletonCards /> : metrics && (
@@ -925,7 +875,7 @@ export default function AdminEngagement() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                       <DollarSign className="h-4 w-4" />
-                      Potencial mensal da base de assinaturas vigentes
+                      Potencial mensal da base de assinaturas vigentes · agora
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -969,7 +919,7 @@ export default function AdminEngagement() {
                   {/* ARR */}
                   <Card>
                     <CardHeader className="p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">📅 ARR</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">📅 ARR · projeção da base atual</CardTitle>
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
                       <div className="text-xl font-bold text-foreground">
@@ -1004,16 +954,16 @@ export default function AdminEngagement() {
                         até 3s {metrics.conversationWithin3Seconds ?? 0}% · 5s {metrics.conversationWithin5Seconds ?? 0}% · 10s {metrics.conversationWithin10Seconds ?? 0}% · 30s {metrics.conversationWithin30Seconds ?? 0}%
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        {metrics.conversationFailed ?? 0} falhas em {metrics.conversationTurns ?? 0} turnos · {(metrics.conversationCorrectionsPer100 ?? 0).toFixed(2)} conversas corrigidas/100 concluídas
+                        {metrics.conversationFailed ?? 0} falhas em {metrics.conversationTurns ?? 0} turnos · {(metrics.conversationCorrectionsPer100 ?? 0).toFixed(2)} turnos corrigidos/100 concluídos
                       </p>
-                      <p className="text-[10px] text-muted-foreground">base: {metrics.conversationCompleted ?? 0} conversas concluídas</p>
+                      <p className="text-[10px] text-muted-foreground">base: {metrics.conversationCompleted ?? 0} turnos concluídos</p>
                     </CardContent>
                   </Card>
 
                   {/* ARPU */}
                   <Card>
                     <CardHeader className="p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">👤 ARPU</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">👤 ARPU · base atual</CardTitle>
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
                       <div className="text-xl font-bold text-foreground">
@@ -1024,101 +974,48 @@ export default function AdminEngagement() {
                   </Card>
 
                   {/* MRR Growth */}
-                  <Card>
-                    <CardHeader className="p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">📈 Variação cartão (30d)</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className={`text-xl font-bold ${(metrics.mrrGrowthBRL ?? 0) > 0 ? 'text-green-600' : (metrics.mrrGrowthBRL ?? 0) < 0 ? 'text-destructive' : 'text-foreground'}`}>
-                        {(metrics.mrrGrowthBRL ?? 0) > 0 ? '+' : ''}R$ {(metrics.mrrGrowthBRL ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        {metrics.mrrGrowthPct !== undefined && metrics.mrrGrowthPct !== 0 && (
-                          <span className="text-xs ml-1">({metrics.mrrGrowthPct > 0 ? '+' : ''}{metrics.mrrGrowthPct}%)</span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        +R$ {(metrics.newMRRBRL ?? 0).toFixed(0)} novo · −R$ {(metrics.churnedMRRBRL ?? 0).toFixed(0)} churn
-                      </p>
-                    </CardContent>
-                  </Card>
+
 
                   {/* Margem de contribuição */}
-                  <Card>
-                    <CardHeader className="p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Saldo após IA estimada</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className={`text-xl font-bold ${(metrics.grossMarginPct ?? 0) >= 70 ? 'text-green-600' : (metrics.grossMarginPct ?? 0) >= 40 ? 'text-yellow-600' : 'text-destructive'}`}>
-                        R$ {(metrics.grossMarginBRL ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 0 })}
-                        <span className="text-xs ml-1">({metrics.grossMarginPct ?? 0}%)</span>
-                      </div>
-                      <p
-                        className="text-[11px] text-muted-foreground cursor-help"
-                        title={`Custo do período: R$ ${(metrics.totalCostBRL ?? 0).toFixed(2)} em ${metrics.periodDays ?? 0} dias → mensalizado: R$ ${(metrics.totalCostMonthlyBRL ?? 0).toFixed(2)}/mês`}
-                      >
-                        Recorrência adimplente − IA estimada; não é lucro
-                      </p>
-                    </CardContent>
-                  </Card>
+
                 </div>
 
                 {/* Health KPIs grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">🎯 Activation Rate</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">🎯 Início de conversa em até 3 dias · coorte histórica da base atual</CardTitle>
                       <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
                       <div className={`text-xl font-bold ${metrics.activationRate >= 70 ? 'text-green-600' : metrics.activationRate >= 50 ? 'text-yellow-600' : 'text-destructive'}`}>
                         {metrics.activationRate}%
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{metrics.activatedUsersCount}/{metrics.payingUsersCount} falaram em ≤3d</p>
+                      <p className="text-[11px] text-muted-foreground">{metrics.activatedUsersCount}/{metrics.payingUsersCount} perfis ativos/trial com início de experimentação falaram em ≤3d</p>
                     </CardContent>
                   </Card>
 
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">🔇 Pagantes Silenciosos</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">🔇 Sem conversa · coorte histórica da base atual</CardTitle>
                       <AlertCircle className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
                       <div className={`text-xl font-bold ${metrics.silentPayersCount > 0 ? 'text-destructive' : 'text-foreground'}`}>
                         {metrics.silentPayersCount}
                       </div>
-                      <p className="text-[11px] text-muted-foreground">pagaram, nunca falaram</p>
+                      <p className="text-[11px] text-muted-foreground">perfis ativos/trial com início de experimentação; sem mensagem</p>
                     </CardContent>
                   </Card>
 
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">📈 Conversão Madura</CardTitle>
-                      <ArrowRightLeft className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className={`text-xl font-bold ${metrics.matureConversionRate >= 25 ? 'text-green-600' : 'text-foreground'}`}>
-                        {metrics.matureConversionRate}%
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">{metrics.matureConvertedCount}/{metrics.matureTrialsCount} trials &gt;7d</p>
-                    </CardContent>
-                  </Card>
 
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">💚 Recovery Rate</CardTitle>
-                      <RotateCcw className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className={`text-xl font-bold ${metrics.recoveryRate >= 30 ? 'text-green-600' : metrics.recoveryRate >= 15 ? 'text-yellow-600' : 'text-destructive'}`}>
-                        {metrics.recoveryRate}%
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">{metrics.recoveredPayments}/{metrics.totalPaymentFailedAllTime} cartões recuperados</p>
-                    </CardContent>
-                  </Card>
+
+
 
                   {/* 🛡️ Higiene de interpretação — correções por usuário */}
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">🛡️ Correções / usuário</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">🛡️ Correções / usuário · período + evolução fixa de 8 semanas</CardTitle>
                       <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
@@ -1165,7 +1062,7 @@ export default function AdminEngagement() {
                   {/* 📡 Qualidade do sinal no Meta — cobertura de fbc/fbp no Purchase */}
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase)</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase) · período</CardTitle>
                       <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
@@ -1176,8 +1073,8 @@ export default function AdminEngagement() {
                         const color = pctFbc >= 80 ? 'text-green-600' : pctFbc >= 50 ? 'text-yellow-600' : 'text-destructive';
                         return (
                           <>
-                            <div className={`text-xl font-bold ${color}`}>{pctFbc.toFixed(0)}%</div>
-                            <p className="text-[11px] text-muted-foreground">fbc em {capiCoverage?.fbc ?? 0}/{total} compras (30d)</p>
+                            <div className={`text-xl font-bold ${color}`}>{capiCoverage ? `${pctFbc.toFixed(0)}%` : 'Indisponível'}</div>
+                            <p className="text-[11px] text-muted-foreground">fbc em {capiCoverage?.fbc ?? 0}/{total} compras no período</p>
                             <p className="text-[10px] text-muted-foreground">fbp: {pctFbp.toFixed(0)}%</p>
                           </>
                         );
@@ -1187,7 +1084,7 @@ export default function AdminEngagement() {
 
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">🧭 Fechamento sessões</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">🧭 Fechamento sessões · agendadas no período</CardTitle>
                       <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
@@ -1212,198 +1109,19 @@ export default function AdminEngagement() {
                   </Card>
                 </div>
 
-                {/* Churn breakdown card */}
-                <Card className="border-destructive/20">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                      <UserMinus className="h-4 w-4" />
-                      Cancelamento da base inicial · cartão
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-baseline gap-3">
-                      <div className={`text-3xl font-bold ${metrics.churnRate <= 5 ? 'text-green-600' : metrics.churnRate <= 10 ? 'text-yellow-600' : 'text-destructive'}`}>
-                        {metrics.churnRate}%
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {metrics.canceledInPeriod} assinaturas encerradas / {metrics.activeAtPeriodStart} ativos no início
-                      </div>
-                    </div>
-                    {(metrics.totalChurnFromStripe ?? 0) > 0 && (
-                      <div className="mt-2 text-xs text-muted-foreground">
-                        🔎 <strong>Cartão (período selecionado):</strong> {metrics.totalChurnFromStripe} cancelamentos · {metrics.voluntaryChurnLive ?? 0} voluntários + {metrics.involuntaryChurnLive ?? 0} involuntários
-                      </div>
-                    )}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-xs">
-                      <div className="border rounded-md p-2.5 bg-muted/30">
-                        <div className="text-muted-foreground mb-1">🟦 Voluntário · base inicial</div>
-                        <div className="font-semibold text-foreground">{metrics.voluntaryChurnInPeriod}</div>
-                        <div className="text-[10px] text-muted-foreground mt-1">
-                          encerradas da base inicial: {metrics.voluntaryChurnInPeriod}
-                        </div>
-                      </div>
-                      <div className="border rounded-md p-2.5 bg-yellow-500/10 border-yellow-500/30">
-                        <div className="text-muted-foreground mb-1">🟡 Cartão em atraso ≤7d</div>
-                        <div className="font-semibold text-yellow-700 dark:text-yellow-500">{metrics.pastDueRecentCount ?? 0}</div>
-                        <div className="text-[10px] text-muted-foreground mt-1">R$ {(metrics.mrrAtRiskRecentBRL ?? 0).toFixed(2)} · dunning recente</div>
-                      </div>
-                      <div className="border rounded-md p-2.5 bg-orange-500/10 border-orange-500/30">
-                        <div className="text-muted-foreground mb-1">🟠 Cartão em atraso &gt;7d</div>
-                        <div className="font-semibold text-orange-700 dark:text-orange-500">{metrics.pastDueCriticalCount ?? 0}</div>
-                        <div className="text-[10px] text-muted-foreground mt-1">R$ {(metrics.mrrAtRiskCriticalBRL ?? 0).toFixed(2)} · Stripe ainda tentando</div>
-                      </div>
-                      <div className="border rounded-md p-2.5 bg-destructive/10 border-destructive/30">
-                        <div className="text-muted-foreground mb-1">🔴 Involuntário · base inicial</div>
-                        <div className="font-semibold text-destructive">{metrics.involuntaryChurnInPeriod}</div>
-                        <div className="text-[10px] text-muted-foreground mt-1">canceladas pelo Stripe por falha de pagamento</div>
-                      </div>
-                    </div>
-                    {metrics.stripeChurnReasons && Object.keys(metrics.stripeChurnReasons).length > 0 && (
-                      <div className="mt-3 p-2.5 border rounded-md bg-muted/20">
-                        <div className="text-[11px] font-medium text-muted-foreground mb-1.5">Razões de cancelamento · cartão · período selecionado:</div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {Object.entries(metrics.stripeChurnReasons)
-                            .sort(([, a], [, b]) => b - a)
-                            .map(([reason, count]) => (
-                              <span key={reason} className="text-[10px] px-2 py-0.5 rounded-full bg-background border">
-                                <strong>{count}</strong> · {reason}
-                              </span>
-                            ))}
-                        </div>
-                      </div>
-                    )}
-                    {metrics.internalCancellationReasons30d && Object.keys(metrics.internalCancellationReasons30d).length > 0 && (
-                      <div className="mt-2 p-2.5 border rounded-md bg-primary/5 border-primary/20">
-                        <div className="text-[11px] font-medium text-muted-foreground mb-1.5">
-                          🟦 Motivos detalhados (banco interno · fluxo /cancelar · últimos 30d):
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {Object.entries(metrics.internalCancellationReasons30d)
-                            .sort(([, a], [, b]) => b - a)
-                            .map(([reason, count]) => {
-                              const labels: Record<string, string> = {
-                                expensive: '💰 Está caro',
-                                not_using: '😴 Não estou usando',
-                                not_satisfied: '😞 Não gostei do serviço',
-                                come_back_later: '👋 Vou voltar depois',
-                                other: '❓ Outro motivo',
-                                pause_requested: '⏸️ Pediu pausa',
-                                unknown: '— Sem motivo',
-                              };
-                              return (
-                                <span key={reason} className="text-[10px] px-2 py-0.5 rounded-full bg-background border">
-                                  <strong>{count}</strong> · {labels[reason] || reason}
-                                </span>
-                              );
-                            })}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground mt-1.5">
-                          ℹ️ Captura quem cancelou pelo nosso fluxo (não inclui Portal Stripe)
-                        </div>
-                      </div>
-                    )}
-                    <p className="text-[11px] text-muted-foreground mt-3">
-                      💡 <strong>Stripe é fonte da verdade</strong> e captura cancelamentos via Portal Stripe que não passam pelo nosso UI. Banco interno (cancellation_feedback) só registra cancelamentos feitos no app. Stripe Smart Retries tenta recuperar pagamentos por até ~4 semanas antes de cancelar.
-                    </p>
-                  </CardContent>
-                </Card>
-
-                {/* 📊 Retenção por Coorte (Cohort Retention) — JANELAS */}
-                {metrics.cohortRetention && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base font-semibold flex items-center gap-2">
-                        📊 Retenção por Coorte (por janela)
-                      </CardTitle>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        % de assinaturas que cancelaram <strong>dentro de cada janela</strong> do ciclo de vida (não cumulativo). Cada bucket considera apenas subs que <strong>sobreviveram até o início da janela</strong> e tiveram tempo de atravessá-la inteira.
-                      </p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        {([
-                          { key: 'churn0_7',   label: 'Churn 0-7 dias',   hint: 'Dropoff trial → 1ª cobrança', highlight: false },
-                          { key: 'churn8_30',  label: 'Churn 8-30 dias',  hint: '1º ciclo mensal',             highlight: false },
-                          { key: 'churn31_60', label: 'Churn 31-60 dias', hint: '🔥 Renovação 2ª mensalidade', highlight: true  },
-                          { key: 'churn61_90', label: 'Churn 61-90 dias', hint: '3ª mensalidade',              highlight: false },
-                        ] as const).map(({ key, label, hint, highlight }) => {
-                          const bucket = metrics.cohortRetention![key];
-                          const pct = bucket.pct;
-                          // Cor: verde (<15%), amarelo (15-30%), vermelho (>30%)
-                          const colorClass =
-                            bucket.total === 0
-                              ? 'border-muted bg-muted/20 text-muted-foreground'
-                              : pct < 15
-                                ? 'border-green-500/30 bg-green-500/5 text-green-700 dark:text-green-400'
-                                : pct <= 30
-                                  ? 'border-yellow-500/30 bg-yellow-500/5 text-yellow-700 dark:text-yellow-400'
-                                  : 'border-destructive/40 bg-destructive/10 text-destructive';
-                          return (
-                            <div key={key} className={`border rounded-lg p-3 ${colorClass} ${highlight ? 'ring-2 ring-primary/40' : ''}`}>
-                              <div className="text-[11px] font-medium text-muted-foreground mb-1">{label}</div>
-                              <div className="text-2xl font-bold leading-tight">
-                                {bucket.total === 0 ? '—' : `${pct.toFixed(1)}%`}
-                              </div>
-                              <div className="text-[11px] text-muted-foreground mt-1">
-                                {bucket.canceled}/{bucket.total} subs
-                              </div>
-                              <div className="text-[10px] text-muted-foreground/80 mt-1.5 italic">{hint}</div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-3 p-2.5 bg-muted/30 rounded-md text-[11px] text-muted-foreground space-y-1">
-                        <p>💡 <strong>Como ler:</strong> "Churn 31-60d = 20%" significa que <strong>20% das subs que sobreviveram aos 30 primeiros dias cancelaram entre o 31º e o 60º dia</strong> — exatamente quando rola a 2ª cobrança mensal.</p>
-                        <p>🎯 <strong>Onde dói:</strong> 0-7d = onboarding/expectativa · 8-30d = valor percebido · <strong>31-60d = teste real da renovação</strong> · 61-90d = hábito consolidado.</p>
-                        <p>🎨 <strong>Cores:</strong> <span className="text-green-600 dark:text-green-400 font-medium">verde &lt;15%</span> · <span className="text-yellow-600 dark:text-yellow-400 font-medium">amarelo 15-30%</span> · <span className="text-destructive font-medium">vermelho &gt;30%</span></p>
-                      </div>
-
-                      {/* ⏱️ Tempo médio até churn (90d) */}
-                      {(metrics.churnedSubsCount90d ?? 0) > 0 && (
-                        <div className="mt-3 p-3 border border-border rounded-md flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-lg">⏱️</span>
-                            <div>
-                              <div className="text-sm font-medium text-foreground">
-                                Quem cancela, cancela em média no <strong>D{metrics.avgDaysUntilChurn ?? 0}</strong> da assinatura
-                              </div>
-                              <div className="text-[11px] text-muted-foreground">
-                                Baseado em {metrics.churnedSubsCount90d} cancelamentos nos últimos 90 dias (exclui D0).
-                              </div>
-                            </div>
-                          </div>
-                          <div className={`text-2xl font-bold ${(metrics.avgDaysUntilChurn ?? 0) < 14 ? 'text-destructive' : (metrics.avgDaysUntilChurn ?? 0) < 45 ? 'text-yellow-600' : 'text-green-600'}`}>
-                            D{metrics.avgDaysUntilChurn ?? 0}
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* 🔍 Diagnóstico de Churn Precoce (D8-D30) */}
+                {/* 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos */}
                 <Card>
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
                         <CardTitle className="text-base font-semibold flex items-center gap-2">
-                          🔍 Diagnóstico de Churn Precoce (D8-D30)
+                          🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos
                         </CardTitle>
                         <p className="text-xs text-muted-foreground mt-1">
                           Dos usuários que cancelaram entre o 8º e 30º dia, <strong>quantos efetivamente experimentaram</strong> as features de retenção que já existem? Resposta dita se o problema é <em>timing/exposição</em> ou <em>fit do produto</em>.
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <select
-                          value={churnWindowDays}
-                          onChange={(e) => setChurnWindowDays(Number(e.target.value))}
-                          className="text-xs border rounded px-2 py-1 bg-background"
-                        >
-                          <option value={30}>Últimos 30d</option>
-                          <option value={60}>Últimos 60d</option>
-                          <option value={90}>Últimos 90d</option>
-                          <option value={180}>Últimos 180d</option>
-                        </select>
                         <Button
                           size="sm"
                           variant="outline"
@@ -1568,61 +1286,6 @@ export default function AdminEngagement() {
                   </CardContent>
                 </Card>
 
-                {/* MRR breakdown by plan */}
-                {metrics.mrrBreakdown.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base font-semibold">Recorrência adimplente por plano · cartão</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="text-xs">Plano</TableHead>
-                            <TableHead className="text-xs text-right">Assinaturas</TableHead>
-                            <TableHead className="text-xs text-right">Mensalizado (R$)</TableHead>
-                            <TableHead className="text-xs text-right">Semana (fora do MRR)</TableHead>
-                            <TableHead className="text-xs text-right">Total (R$)</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {metrics.mrrBreakdown.map((row) => {
-                            const planNames: Record<string, string> = { essencial: 'Essencial', direcao: 'Direção', transformacao: 'Transformação' };
-                            return (
-                              <TableRow key={row.plan}>
-                                <TableCell className="font-medium text-sm">{planNames[row.plan] || row.plan}</TableCell>
-                                <TableCell className="text-sm text-right">{row.users}</TableCell>
-                                <TableCell className="text-sm text-right">{row.committedBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
-                                <TableCell className="text-sm text-right text-muted-foreground">{row.weeklyEquivBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
-                                <TableCell className="text-sm text-right font-semibold">{row.totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Methodology note */}
-                <Card className="bg-muted/30">
-                  <CardContent className="p-4 text-xs text-muted-foreground space-y-1.5">
-                    <p><strong className="text-foreground">📚 Metodologia:</strong></p>
-                    <p>• <strong>MRR Total:</strong> buscado em tempo real no Stripe. Soma assinaturas active (mensal/anual prorrateado) + semanal × 4.33.</p>
-                    <p>• <strong>MRR em Risco:</strong> assinaturas em past_due (Stripe ainda tentando cobrar — pode recuperar).</p>
-                    <p>• <strong>Churn Voluntário:</strong> usuário clicou em cancelar (via cancellation_feedback).</p>
-                    <p>• <strong>Churn Involuntário:</strong> cartão recusado há 7+ dias E status virou canceled/trial_expired/inactive no período.</p>
-                    <p>• <strong>Recovery Rate:</strong> % de usuários com cartão recusado que voltaram para status active (all-time).</p>
-                    <p>• <strong>Activation Rate:</strong> % de pagantes que enviaram a 1ª mensagem em ≤3 dias do cadastro. Meta: &gt;70%.</p>
-                    <p>• <strong>Conversão Madura:</strong> só conta trials com ≥7 dias de vida. Meta: &gt;25%.</p>
-                    <p>• <strong>Correções / usuário:</strong> quantas vezes, em média, cada usuário corrigiu uma leitura da Aura no período. Baseline 3-13. Meta: ≤4 (verde). Sparkline = últimas 8 semanas.</p>
-                    <p>• <strong>Conversas corrigidas / 100:</strong> conversas concluídas com pelo menos uma correção explícita ÷ conversas concluídas × 100. Cada conversa conta uma única vez.</p>
-                    <p>• <strong>ARR / ARPU:</strong> ARR = MRR × 12 (projeção anualizada). ARPU = MRR ÷ assinaturas ativas (receita média por usuário/mês).</p>
-                    <p>• <strong>MRR Growth (30d):</strong> soma do MRR das assinaturas <strong>novas</strong> criadas nos últimos 30d menos o MRR <strong>perdido</strong> por cancelamentos no mesmo período. % calculado sobre o MRR estimado no início do período.</p>
-                    <p>• <strong>Margem de contribuição:</strong> MRR mensal menos custo de IA <strong>mensalizado</strong> (custo do período × 30 ÷ dias do período). Garante que ambos os lados estão na mesma escala temporal — a margem fica estável independente do filtro de data. Verde ≥70%, amarelo 40-70%, vermelho &lt;40%.</p>
-                    <p>• <strong>Tempo médio até churn:</strong> média de dias-de-vida das assinaturas canceladas nos últimos 90d (exclui cancelamentos no D0 = lixo/duplicatas).</p>
-                  </CardContent>
-                </Card>
               </>
             )}
           </TabsContent>
@@ -1630,7 +1293,7 @@ export default function AdminEngagement() {
           <TabsContent value="engagement" className="mt-3 space-y-4">
             {loading && !metrics ? <SkeletonCards /> : (
               <>
-                {isAdmin && <BusinessDashboard onlyUsage dateRange={{ from: format(dateFrom, 'yyyy-MM-dd'), to: format(dateTo, 'yyyy-MM-dd') }} />}
+
                 <h2 className="text-lg font-semibold border-t pt-6">Detalhes do período · App e WhatsApp</h2>
                 <MetricCards cards={engagementCards} />
 
@@ -1650,19 +1313,19 @@ export default function AdminEngagement() {
           <TabsContent value="trial" className="mt-3 space-y-4">
             <PixAutomaticoDiaPanel />
 
-            <PaymentDunningPanel />
+            <PaymentDunningPanel dateRange={dateRange} />
 
             <DisputasPixPanel />
 
-            <CheckoutFunnelPanel />
+            <CheckoutFunnelPanel dateRange={dateRange} />
 
-            <LandingEngagementPanel />
+            <LandingEngagementPanel dateRange={dateRange} />
 
             <Card className="border-primary/20 bg-primary/5">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <MessageCircle className="h-4 w-4" />
-                  Recuperação por WhatsApp
+                  Recuperação por WhatsApp · todo o histórico
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
                   Checkout abandonado — 2 estágios automáticos (15min e 24h)
@@ -1701,7 +1364,7 @@ export default function AdminEngagement() {
             {loading && !metrics ? <SkeletonCards /> : (
               <>
                 {/* 1. Cards de métricas */}
-                <MetricCards cards={trialCards} />
+
 
                 {/* 1b. Escada de retenção (cancel flow) */}
                 <div className="space-y-2">
@@ -1712,7 +1375,7 @@ export default function AdminEngagement() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Card>
                       <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos Retidos</CardTitle>
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos Retidos · eventos no período</CardTitle>
                         <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
                       </CardHeader>
                       <CardContent className="p-3 pt-0">
@@ -1722,7 +1385,7 @@ export default function AdminEngagement() {
                     </Card>
                     <Card>
                       <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate</CardTitle>
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate · eventos no período</CardTitle>
                         <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
                       </CardHeader>
                       <CardContent className="p-3 pt-0">
@@ -1736,7 +1399,7 @@ export default function AdminEngagement() {
                     </Card>
                     <Card>
                       <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier</CardTitle>
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier · eventos no período</CardTitle>
                         <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
                       </CardHeader>
                       <CardContent className="p-3 pt-0">
@@ -1750,7 +1413,7 @@ export default function AdminEngagement() {
                     </Card>
                     <Card>
                       <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway</CardTitle>
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway · eventos no período</CardTitle>
                         <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
                       </CardHeader>
                       <CardContent className="p-3 pt-0">
@@ -1763,7 +1426,7 @@ export default function AdminEngagement() {
                     </Card>
                     <Card>
                       <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no Fluxo</CardTitle>
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no Fluxo · eventos no período</CardTitle>
                         <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
                       </CardHeader>
                       <CardContent className="p-3 pt-0">
@@ -1773,48 +1436,6 @@ export default function AdminEngagement() {
                     </Card>
                   </div>
                 </div>
-
-                {/* 2. Cobranças no Período */}
-                {metrics && (
-                  <div className="space-y-2">
-                    <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                      <CreditCard className="h-4 w-4" />
-                      Cobranças no Período ({periodLabel})
-                    </h2>
-                    <div className="grid grid-cols-3 gap-3">
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Cobrados</CardTitle>
-                          <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-foreground">{metrics.billingTotalInPeriod}</div>
-                          <p className="text-[11px] text-muted-foreground">faturas únicas do cartão</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Sucesso</CardTitle>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-green-600">{metrics.billingSuccessInPeriod}</div>
-                          <p className="text-[11px] text-muted-foreground">faturas pagas</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                          <CardTitle className="text-xs font-medium text-muted-foreground">Taxa</CardTitle>
-                          <Percent className="h-3.5 w-3.5 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-3 pt-0">
-                          <div className="text-xl font-bold text-foreground">{metrics.billingSuccessRate}%</div>
-                          <p className="text-[11px] text-muted-foreground">{metrics.billingSuccessInPeriod}/{metrics.billingTotalInPeriod}</p>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </div>
-                )}
 
                 {/* 3. Funil de Checkout */}
                 <Card>
@@ -1860,7 +1481,7 @@ export default function AdminEngagement() {
                     <CardHeader>
                       <CardTitle className="text-base font-semibold flex items-center gap-2">
                         <ShoppingCart className="h-4 w-4" />
-                        PIX Automático (período)
+                        PIX Automático · Asaas · período e posição atual
                       </CardTitle>
                       <p className="text-xs text-muted-foreground">
                         {periodLabel} — a etapa crítica é a autorização da cobrança automática no app do banco.
@@ -1912,49 +1533,6 @@ export default function AdminEngagement() {
                   </Card>
                 )}
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base font-semibold flex items-center gap-2">
-                      <ArrowDown className="h-4 w-4" />
-                      Funil de Conversão (período)
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Período selecionado: {periodLabel}. All-time: {metrics?.totalWeeklyPlans ?? 0} planos semanais (Stripe).
-                    </p>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {metrics && (
-                      <>
-                        <FunnelStep label="Pagaram Plano Semanal" value={metrics.trialsWithCardInPeriod} total={metrics.trialsWithCardInPeriod} color="bg-blue-500" />
-                        <FunnelStep label="Responderam (1+ mensagem)" value={metrics.trialRespondedCount} total={metrics.trialsWithCardInPeriod} color="bg-cyan-500" />
-                        <FunnelStep label="Converteram (assinaram mensal)" value={metrics.convertedCount} total={metrics.trialsWithCardInPeriod} color="bg-green-500" />
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* 5. Distribuição por Plano */}
-                {metrics?.trialsByPlan && metrics.trialsByPlan.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base font-semibold">Distribuição por Plano (período)</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {metrics.trialsByPlan.map((item) => {
-                        const planNames: Record<string, string> = { essencial: 'Essencial', direcao: 'Direção', transformacao: 'Transformação', sem_plano: 'Sem plano' };
-                        const total = metrics.trialsByPlan!.reduce((s, i) => s + i.count, 0);
-                        const pct = total > 0 ? Math.round(item.count / total * 100) : 0;
-                        return (
-                          <div key={item.plan} className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">{planNames[item.plan] || item.plan}</span>
-                            <span className="font-semibold text-foreground">{item.count} <span className="text-muted-foreground font-normal">({pct}%)</span></span>
-                          </div>
-                        );
-                      })}
-                    </CardContent>
-                  </Card>
-                )}
-
                 {/* 6. Recuperação de Checkout (colapsável) */}
                 {hasRecoveryActivity && (
                   <Collapsible open={recoveryOpen} onOpenChange={setRecoveryOpen}>
@@ -1964,7 +1542,7 @@ export default function AdminEngagement() {
                           <div className="flex items-center justify-between">
                             <CardTitle className="text-base font-semibold flex items-center gap-2">
                               <RotateCcw className="h-4 w-4" />
-                              Recuperação de Checkout Abandonado
+                              Recuperação de Checkout Abandonado · todo o histórico
                             </CardTitle>
                             <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${recoveryOpen ? 'rotate-180' : ''}`} />
                           </div>
@@ -2034,7 +1612,7 @@ export default function AdminEngagement() {
                                       ) : '—'}
                                     </TableCell>
                                     <TableCell>{planNames[s.plan || ''] || s.plan || '—'}</TableCell>
-                                    <TableCell className="text-xs">{format(new Date(s.created_at), 'dd/MM HH:mm')}</TableCell>
+                                    <TableCell className="text-xs">{formatAdminDate(s.created_at)}</TableCell>
                                     <TableCell>{sendBadge}</TableCell>
                                     <TableCell>
                                       <div className="flex flex-col gap-1">
@@ -2102,19 +1680,10 @@ export default function AdminEngagement() {
             {loading && !metrics ? <SkeletonCards /> : metrics && (
               <>
                 <div className="grid grid-cols-3 gap-3">
+
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos</CardTitle>
-                      <UserMinus className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className="text-xl font-bold text-foreground">{metrics.canceledInPeriod}</div>
-                      <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados</CardTitle>
+                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados · ações no período</CardTitle>
                       <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                     </CardHeader>
                     <CardContent className="p-3 pt-0">
@@ -2122,24 +1691,14 @@ export default function AdminEngagement() {
                       <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
                     </CardContent>
                   </Card>
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Churn Rate</CardTitle>
-                      <Percent className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className="text-xl font-bold text-foreground">{metrics.churnRate}%</div>
-                      <p className="text-[11px] text-muted-foreground">{metrics.canceledInPeriod}/{metrics.activeAtPeriodStart} (ativos no início)</p>
-                      <p className="text-[10px] text-muted-foreground/70 mt-0.5">Legado: {metrics.churnRateLegacy}%</p>
-                    </CardContent>
-                  </Card>
+
                 </div>
 
                 {/* Cancellation reasons */}
                 {metrics.cancellationReasons && metrics.cancellationReasons.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-base font-semibold">Motivos de Cancelamento</CardTitle>
+                      <CardTitle className="text-base font-semibold">Motivos de cancelamento no App · ações no período</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       {metrics.cancellationReasons.map((item) => {

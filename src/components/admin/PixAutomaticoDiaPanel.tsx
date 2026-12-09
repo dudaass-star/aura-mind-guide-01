@@ -197,7 +197,7 @@ export default function PixAutomaticoDiaPanel() {
     <Card className="border-emerald-500/20 bg-emerald-500/5">
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
         <CardTitle className="text-base font-semibold">
-          PIX Automático · débito mensal por dia
+          PIX Automático · débito mensal por dia · janela fixa de 14 dias e posição atual
         </CardTitle>
         <Button variant="ghost" size="sm" className="text-xs" onClick={() => void load()}>
           Atualizar

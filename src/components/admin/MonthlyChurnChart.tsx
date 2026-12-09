@@ -18,7 +18,7 @@ function Kpi({ title, value, detail }: { title: string; value: ReactNode; detail
   return <div className="border-l-2 border-border pl-4"><p className="text-sm text-muted-foreground">{title}</p><p className="text-3xl font-semibold mt-2">{value}</p>{detail && <p className="text-xs text-muted-foreground mt-1">{detail}</p>}</div>;
 }
 
-export default function MonthlyChurnChart({ conversion }: { conversion?: ReactNode }) {
+export default function MonthlyChurnChart({ conversion, dateRange }: { conversion?: ReactNode; dateRange?: { from: string; to: string } }) {
   const [period, setPeriod] = useState('12');
   const [view, setView] = useState<View>('recorrente');
   const [details, setDetails] = useState(false);
@@ -28,7 +28,7 @@ export default function MonthlyChurnChart({ conversion }: { conversion?: ReactNo
     if (data?.version !== 6) throw new Error('A nova base do churn ainda está sendo disponibilizada.');
     return data as Data;
   } });
-  const months = (query.data?.months || []).slice(-Number(period));
+  const months = dateRange ? (query.data?.months || []).filter(month => month.month >= dateRange.from.slice(0, 7) && month.month <= dateRange.to.slice(0, 7)) : (query.data?.months || []).slice(-Number(period));
   const rec = view === 'recorrente';
   const title = view === 'semana' ? 'Conversão da semana paga' : rec ? 'Churn recorrente' : 'Churn consolidado';
   const subtitle = view === 'semana' ? 'Quem comprou a semana e pagou a primeira mensalidade.' : rec ? 'Apenas assinantes que já pagaram mensalidade cheia; a base cresce quando alguém vira mensal.' : 'Todos os pagantes ativos no início do mês, incluindo a semana paga. Use para auditoria.';
@@ -40,14 +40,15 @@ export default function MonthlyChurnChart({ conversion }: { conversion?: ReactNo
 
   return <section className="space-y-5 border-b border-border pb-8" aria-label="Retenção e conversão">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-semibold text-lg">{title}</h3><p className="text-xs text-muted-foreground mt-1">{subtitle}</p></div>
+      <div><h3 className="font-semibold text-lg">{title}{dateRange && view !== 'semana' ? ' · meses inteiros que intersectam o período' : ''}</h3><p className="text-xs text-muted-foreground mt-1">{subtitle}</p></div>
       <div className="flex flex-wrap gap-2">
         <Tabs value={view} onValueChange={v => setView(v as View)}><TabsList><TabsTrigger value="recorrente">Recorrentes</TabsTrigger><TabsTrigger value="semana">Semana paga</TabsTrigger><TabsTrigger value="consolidado">Consolidado</TabsTrigger></TabsList></Tabs>
-        {view !== 'semana' && <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-[160px]" aria-label="Período do churn"><SelectValue /></SelectTrigger><SelectContent>{[3, 6, 12].map(n => <SelectItem key={n} value={String(n)}>Últimos {n} meses</SelectItem>)}</SelectContent></Select>}
+        {!dateRange && view !== 'semana' && <Select value={period} onValueChange={setPeriod}><SelectTrigger className="w-[160px]" aria-label="Período do churn"><SelectValue /></SelectTrigger><SelectContent>{[3, 6, 12].map(n => <SelectItem key={n} value={String(n)}>Últimos {n} meses</SelectItem>)}</SelectContent></Select>}
       </div>
     </div>
     {view === 'semana' ? (conversion ?? <p className="text-sm text-muted-foreground">Dados de conversão aguardando atualização.</p>) :
     query.isPending ? <div role="status" className="h-[280px] bg-muted/40 animate-pulse flex items-center justify-center text-muted-foreground">Carregando churn…</div> : query.isError ? <div role="alert" className="py-6 space-y-3"><p>{query.error.message}</p><Button variant="outline" onClick={() => query.refetch()}>Tentar novamente</Button></div> : <>
+      {!months.length && <p className="text-sm text-muted-foreground">Sem histórico mensal disponível para o período escolhido.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <Kpi title={`Churn ${closed ? label(closed.month) : 'último mês'}`} value={pct(rec ? closed?.recRate : closed?.rate)} detail="Último mês fechado" />
         <Kpi title="Base do último mês" value={closed ? (rec ? closed.recExposed : closed.base) ?? '—' : '—'} detail={rec ? 'Assinantes no dia 1º + novos mensais' : 'Pagantes no dia 1º'} />

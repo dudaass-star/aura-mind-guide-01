@@ -1,3 +1,4 @@
+import { adminPeriodBounds, type AdminDateRange } from '@/lib/admin-period';
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +41,7 @@ function startOfMonthBRT(offsetMonths = 0) {
   return d;
 }
 
-export default function CheckoutFunnelPanel() {
+export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDateRange }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
@@ -87,8 +88,9 @@ export default function CheckoutFunnelPanel() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const from = startOfMonthBRT(monthOffset).toISOString();
-      const to = startOfMonthBRT(monthOffset + 1).toISOString();
+      const bounds = dateRange ? adminPeriodBounds(dateRange) : null;
+      const from = bounds?.start || startOfMonthBRT(monthOffset).toISOString();
+      const to = bounds?.end || startOfMonthBRT(monthOffset + 1).toISOString();
 
       const [{ data: events }, { data: sessions }] = await Promise.all([
         supabase
@@ -229,7 +231,7 @@ export default function CheckoutFunnelPanel() {
       setLoading(false);
     };
     void load();
-  }, [monthOffset]);
+  }, [monthOffset, dateRange?.from, dateRange?.to]);
 
   const monthLabel = startOfMonthBRT(monthOffset).toLocaleDateString("pt-BR", {
     month: "long",
@@ -241,12 +243,12 @@ export default function CheckoutFunnelPanel() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium">
-          🧭 Funil de checkout · {monthLabel}
+          🧭 Funil de checkout · {dateRange ? `${dateRange.from} a ${dateRange.to} · BRT` : monthLabel}
           <span className="ml-2 text-xs font-normal text-muted-foreground">
-            pessoas distintas · testes internos excluídos
+            eventos por pessoa e sessões · conferência do funil na fase 6
           </span>
         </CardTitle>
-        <div className="flex gap-1">
+        {!dateRange && <div className="flex gap-1">
           <Button size="sm" variant="outline" onClick={() => setMonthOffset((m) => m - 1)}>
             ←
           </Button>
@@ -258,7 +260,7 @@ export default function CheckoutFunnelPanel() {
           >
             →
           </Button>
-        </div>
+        </div>}
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -274,7 +276,7 @@ export default function CheckoutFunnelPanel() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.filter(row => !dateRange || !["Formulário do cartão montou", "Banco pediu autenticação (3DS)", "Abandonou o formulário do cartão", "Cartão recusado pelo banco", "Cobrança cheia do ciclo (8º dia)"].includes(row.label)).map((r) => (
                   <tr key={r.label} className="border-t border-border/50">
                     <td className="py-1.5">
                       {r.label}
@@ -296,7 +298,7 @@ export default function CheckoutFunnelPanel() {
             </table>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <div>
+              {!dateRange && <div>
                 <p className="mb-1 text-xs font-medium text-muted-foreground">
                   Motivos de recusa do banco
                 </p>
@@ -314,7 +316,7 @@ export default function CheckoutFunnelPanel() {
                     ))}
                   </ul>
                 )}
-              </div>
+              </div>}
               <div>
                 <p className="mb-1 text-xs font-medium text-muted-foreground">
                   Plano na abertura do checkout
@@ -332,7 +334,7 @@ export default function CheckoutFunnelPanel() {
 
             <div className="mt-6 border-t border-border/50 pt-4">
               <p className="mb-1 text-xs font-medium text-muted-foreground">
-                Qualidade do sinal enviado ao Meta (CAPI, últimos 7 dias)
+                Qualidade do sinal enviado ao Meta (CAPI, últimos 7 dias fixos)
               </p>
               <p className="mb-2 text-xs text-muted-foreground">
                 <strong>fbc</strong> é o identificador do clique no anúncio: quanto maior a

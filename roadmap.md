@@ -1,3 +1,8 @@
+## Painel de gestão — Fase 5: indicadores
+- [x] Período BRT/URL unificado, exclusivos e duplicações removidos; tabela completa em docs/admin/fase-5-validacao.md.
+- [x] Estrela-guia e avisos conferidos no Panorama real; 137 sessões, semanas iguais ao SQL (26/10 diverge da tabela informada); 28 dias = 63 falhas e 296 enviados, dos quais 18 do mesmo tipo/canal das falhas.
+- [x] 48 testes/126 asserções e 2 testes de acesso do handler passaram, deno check das duas funções OK, navegador admin sem escritas/envios/IA, SQL e build OK. Implantadas só admin-business-dashboard e admin-engagement-metrics; sem publicar.
+
 ## Painel de gestão — Fase 4: ajustes de borda
 - [x] Bloquear somente o lembrete taster durante tomada humana, concluindo sem envio nem reagendamento e tolerando falha de leitura.
 - [x] Deduplicar o registro do pulo por tomada, sem fechar etapa, e impedir que erro de leitura derrube a rodada; telefone normalizado para PIX sem sessão.

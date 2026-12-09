@@ -1,3 +1,4 @@
+import { averageMessagesPerSession } from './session-average.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type Stripe from "https://esm.sh/stripe@18.5.0";
 import { billingSnapshotReader } from "../_shared/billing-snapshot-reader.ts";
@@ -104,7 +105,7 @@ function toBRTInterval(dateFrom: string, dateTo: string): { periodStart: string;
  * Paginated fetch to bypass Supabase 1000-row limit.
  */
 async function fetchAllPaginated(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ReturnType<typeof createClient<any, 'public'>>,
   table: string,
   select: string,
   filters: { column: string; op: string; value: string | number | boolean | null }[],
@@ -115,7 +116,7 @@ async function fetchAllPaginated(
   while (true) {
     let query = supabase.from(table).select(select).order('id');
     for (const f of filters) {
-      if (f.op === 'eq') query = query.eq(f.column, f.value);
+      if (f.op === 'eq') query = f.value === null ? query.is(f.column, null) : query.eq(f.column, f.value);
       else if (f.op === 'gte') query = query.gte(f.column, f.value);
       else if (f.op === 'lte') query = query.lte(f.column, f.value);
       else if (f.op === 'lt') query = query.lt(f.column, f.value);
@@ -125,7 +126,7 @@ async function fetchAllPaginated(
     const { data, error } = await query;
     if (error) throw error;
     if (!data || data.length === 0) break;
-    allRows.push(...data);
+    allRows.push(...(data as unknown as Record<string, unknown>[]));
     if (data.length < pageSize) break;
     page++;
   }
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
     console.log(`📊 Period: ${periodStart} → ${periodEnd} (BRT-aligned)`);
 
     // ⚡ Cache check
-    const cacheKey = `v9:${dateFrom || defaultFrom}:${dateTo || defaultTo}`;
+    const cacheKey = `v10:${dateFrom || defaultFrom}:${dateTo || defaultTo}`;
     if (!forceRefresh) {
       const cached = getCached(cacheKey);
       if (cached) {
@@ -213,7 +214,7 @@ Deno.serve(async (req) => {
         .select('payload, computed_at')
         .eq('window_key', windowKey)
         .maybeSingle();
-      if (snap?.payload && (snap.payload as Record<string, unknown>)._metricsVersion === 9) {
+      if (snap?.payload && (snap.payload as Record<string, unknown>)._metricsVersion === 10) {
         const ageMs = Date.now() - new Date(snap.computed_at as string).getTime();
         if (snap.payload) {
           console.log(`📸 Snapshot HIT window=${windowKey} age=${Math.round(ageMs / 1000)}s`);
@@ -237,7 +238,7 @@ Deno.serve(async (req) => {
     const activeProfiles = await fetchAllPaginated(supabase, 'profiles', 'user_id,email,status', [{ column: 'status', op: 'eq', value: 'active' }]);
     const activeUsersBase = activeProfiles.length;
     const currentActiveIds = new Set(activeProfiles.map(p => p.user_id));
-    const metricWarnings: string[] = ['Taxa de retorno: clientes ativos hoje que conversaram no período / clientes ativos hoje. Não representa retenção histórica de coorte.', 'Crescimento, churn, recuperação e coortes legados são recortes do cartão; não representam todo o negócio.', 'MRR é receita contratada mensalizada, não dinheiro recebido. Margem exibida desconta apenas IA estimada; não é lucro nem margem de contribuição completa.'];
+    const metricWarnings: string[] = ['Taxa de retorno: clientes ativos hoje que conversaram no período / clientes ativos hoje. Não representa retenção histórica de coorte.', 'MRR é receita contratada mensalizada, não dinheiro recebido. Margem exibida desconta apenas IA estimada; não é lucro nem margem de contribuição completa.'];
     // Personagens fictícios nunca entram em indicadores de uso real.
     const demoProfiles = await fetchAllPaginated(supabase, 'profiles', 'user_id,email', [
       { column: 'status', op: 'eq', value: 'demo' },
@@ -338,23 +339,19 @@ Deno.serve(async (req) => {
         msgsByUser.get(m.user_id)!.push(m.created_at);
       }
 
-      const userAverages: number[] = [];
+      const sessionCounts: number[] = [];
       for (const [userId, sessions] of sessionsByUser) {
         const userMsgs = msgsByUser.get(userId) || [];
-        let userTotalMsgs = 0;
+
         for (const session of sessions) {
           const start = session.started_at!;
           const end = session.ended_at!;
-          for (const ts of userMsgs) {
-            if (ts >= start && ts <= end) userTotalMsgs++;
-          }
+          sessionCounts.push(userMsgs.filter(ts => ts >= start && ts <= end).length);
         }
-        userAverages.push(userTotalMsgs / sessions.length);
+
       }
 
-      messagesPerSession = userAverages.length > 0
-        ? Math.round(userAverages.reduce((a, b) => a + b, 0) / userAverages.length * 10) / 10
-        : 0;
+      messagesPerSession = averageMessagesPerSession(sessionCounts);
     }
 
     // Return rate
@@ -581,19 +578,13 @@ Deno.serve(async (req) => {
 
     // ========== CANCELLATION METRICS (VOLUNTARY + INVOLUNTARY) ==========
 
-    const { data: cancelFeedbackInPeriod } = await supabase
-      .from('cancellation_feedback')
-      .select('reason, action_taken')
-      .eq('action_taken', 'canceled')
-      .gte('created_at', periodStart)
-      .lt('created_at', periodEnd);
-
-    const { count: pausedInPeriodCount } = await supabase
-      .from('cancellation_feedback')
-      .select('*', { count: 'exact', head: true })
-      .eq('action_taken', 'paused')
-      .gte('created_at', periodStart)
-      .lt('created_at', periodEnd);
+    const feedbackRows = await fetchAllPaginated(supabase, 'cancellation_feedback', 'user_id,reason,action_taken', [
+      { column: 'created_at', op: 'gte', value: periodStart },
+      { column: 'created_at', op: 'lt', value: periodEnd },
+    ]);
+    const realFeedback = feedbackRows.filter(row => !demoUserIds.has(row.user_id as string));
+    const cancelFeedbackInPeriod = realFeedback.filter(row => row.action_taken === 'canceled');
+    const pausedInPeriodCount = realFeedback.filter(row => row.action_taken === 'paused').length;
 
     // 🟦 VOLUNTARY CHURN: user clicked cancel
     const voluntaryChurnInPeriod = cancelFeedbackInPeriod?.length || 0;
@@ -677,9 +668,9 @@ Deno.serve(async (req) => {
     // Group by reason (período do dashboard)
     const reasonCounts: Record<string, { reason: string; action_taken: string; count: number }> = {};
     for (const fb of cancelFeedbackInPeriod || []) {
-      const key = fb.reason || 'unknown';
+      const key = String(fb.reason || 'unknown');
       if (!reasonCounts[key]) {
-        reasonCounts[key] = { reason: key, action_taken: fb.action_taken || '', count: 0 };
+        reasonCounts[key] = { reason: key, action_taken: String(fb.action_taken || ''), count: 0 };
       }
       reasonCounts[key].count++;
     }
@@ -1791,7 +1782,7 @@ Deno.serve(async (req) => {
     }
 
     const responsePayload = JSON.stringify({
-      _metricsVersion: 9,
+      _metricsVersion: 10,
       revenueReconciliation,
       interActiveUsersCount: revenueReconciliation.providers.inter.contracts,
       interMrrBRL: interMrrCents / 100,
@@ -1912,7 +1903,6 @@ Deno.serve(async (req) => {
       mrrPixBRL,
       mrrGrandTotalBRL,
       asaasActiveUsersCount,
-      wooviActiveUsersCount: wooviActiveUsers.size,
       activeSubscriptionsTotalCount: totalRecurringSubscribers,
       asaasChurnCount,
       mrrAtRiskBRL,

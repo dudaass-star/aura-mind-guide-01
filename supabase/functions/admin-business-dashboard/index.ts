@@ -1,3 +1,4 @@
+import { summarizeSessionNotifications } from './session-notifications.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { brtDay, validDay, mergeBilling } from '../_shared/admin-billing.ts';
 import { conversionCohort, pixFirstDue, stripeFirstMonths, type FirstMonthCohort } from '../_shared/first-month-conversion.ts';
@@ -57,6 +58,16 @@ Deno.serve(async (req) => {
     const demoIds = new Set(profiles.filter(p => p.status === 'demo').map(p => p.user_id));
     const demoEmails = new Set(profiles.filter(p => p.status === 'demo').map(p => p.email?.toLowerCase()).filter(Boolean));
     const profileMap = new Map(profiles.map(p => [p.user_id, p]));
+    let sessionNotifications: ReturnType<typeof summarizeSessionNotifications> | null = null;
+    let sessionNotificationsError: string | null = null;
+    try {
+      const deliveries = await all('notification_deliveries', 'id,user_id,notification_type,selected_channel,status,created_at,metadata', q => q.eq('category', 'session').in('status', ['failed', 'sent']).gte('created_at', start).lt('created_at', end));
+      sessionNotifications = summarizeSessionNotifications(deliveries, demoIds, new Map(profiles.map(p => [p.user_id, p.name || 'Pessoa sem nome'])));
+    } catch (error) {
+      console.error('Falha ao ler avisos de sessão', error);
+      sessionNotificationsError = 'Não foi possível consultar os avisos de sessão.';
+    }
+
     const entries = new Map<string, any>();
     const warnings: string[] = [];
     const issues: { provider: string; reason: string; count: number; cents: number }[] = [];
@@ -219,7 +230,7 @@ Deno.serve(async (req) => {
       firstMonths.push({ id: s.subscription_id, identity: s.customer_email?.trim().toLowerCase() || `perfil:${s.user_id || s.subscription_id}`, provider: 'woovi', due, paid: paidEntry?.paid || null });
     }
     const conversion = { ...conversionCohort(firstMonths, dateFrom, dateTo, day(new Date().toISOString())), warnings: [...new Set(conversionWarnings)] };
-    const result = { billing, days, conversion, warnings, providerUpdatedAt: providerTimes.length ? providerTimes.sort()[0] : null, issues: groupedIssues, completeness: issues.length ? 'partial' : 'recorded_sources', updatedAt: new Date().toISOString() };
+    const result = { billing, days, sessionNotifications, sessionNotificationsError, conversion, warnings, providerUpdatedAt: providerTimes.length ? providerTimes.sort()[0] : null, issues: groupedIssues, completeness: issues.length ? 'partial' : 'recorded_sources', updatedAt: new Date().toISOString() };
     if (cache.size > 20) cache.clear();
     cache.set(cacheKey, { at: Date.now(), data: result });
     return reply(result);

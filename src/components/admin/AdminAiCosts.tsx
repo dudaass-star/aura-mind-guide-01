@@ -78,8 +78,8 @@ export default function AdminAiCosts({ metrics, periodLabel }: { metrics: AiCost
         {[
           { title: 'Custo total', value: brl(metrics.totalCostBRL), sub: `${usd(metrics.totalCostUSD)} · ${periodLabel}` },
           { title: 'Projeção de 30 dias', value: brl(metrics.projected30DayCostBRL), sub: 'mesma média do período' },
-          { title: 'IA por cliente ativo/mês', value: brl(metrics.aiCostPerActiveCustomerMonthlyBRL), sub: `${number(metrics.activeCustomersForAiCost)} clientes ativos` },
-          { title: 'Margem após IA', value: brl(metrics.grossMarginBRL), sub: `${metrics.grossMarginPct ?? 0}% da receita recorrente` },
+          { title: 'IA por cliente ativo hoje/mês', value: brl(metrics.aiCostPerActiveCustomerMonthlyBRL), sub: `${number(metrics.activeCustomersForAiCost)} clientes ativos` },
+          { title: 'Margem após IA · base atual + projeção do período', value: brl(metrics.grossMarginBRL), sub: `${metrics.grossMarginPct ?? 0}% da receita recorrente` },
           { title: 'Custo/dia', value: brl(metrics.avgDailyCostBRL), sub: `alerta: ${brl(metrics.dailyCostAlertBRL)}/dia` },
           { title: 'Cache em texto', value: `${(metrics.cacheHitRate ?? 0).toFixed(1)}%`, sub: `economia: ${usd(metrics.totalCacheSavings)}` },
         ].map((card) => (

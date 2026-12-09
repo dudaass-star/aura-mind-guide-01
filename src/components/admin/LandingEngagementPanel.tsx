@@ -1,3 +1,4 @@
+import { adminPeriodBounds, type AdminDateRange } from '@/lib/admin-period';
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +25,7 @@ function startOfMonthBRT(offsetMonths = 0) {
 
 type Depth = { label: string; people: number; pct: number };
 
-export default function LandingEngagementPanel() {
+export default function LandingEngagementPanel({ dateRange }: { dateRange?: AdminDateRange }) {
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
   const [views, setViews] = useState(0);
@@ -37,8 +38,9 @@ export default function LandingEngagementPanel() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const from = startOfMonthBRT(monthOffset).toISOString();
-      const to = startOfMonthBRT(monthOffset + 1).toISOString();
+      const bounds = dateRange ? adminPeriodBounds(dateRange) : null;
+      const from = bounds?.start || startOfMonthBRT(monthOffset).toISOString();
+      const to = bounds?.end || startOfMonthBRT(monthOffset + 1).toISOString();
 
       const { data: events } = await supabase
         .from("checkout_funnel_events")
@@ -112,7 +114,7 @@ export default function LandingEngagementPanel() {
       setLoading(false);
     };
     void load();
-  }, [monthOffset]);
+  }, [monthOffset, dateRange?.from, dateRange?.to]);
 
   const monthLabel = startOfMonthBRT(monthOffset).toLocaleDateString("pt-BR", {
     month: "long",
@@ -124,9 +126,9 @@ export default function LandingEngagementPanel() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">
-          Engajamento da landing /v2 · {monthLabel}
+          Engajamento da landing /v2 · {dateRange ? `${dateRange.from} a ${dateRange.to} · BRT` : monthLabel}
         </CardTitle>
-        <div className="flex gap-2">
+        {!dateRange && <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setMonthOffset((m) => m - 1)}>
             ◀
           </Button>
@@ -138,7 +140,7 @@ export default function LandingEngagementPanel() {
           >
             ▶
           </Button>
-        </div>
+        </div>}
       </CardHeader>
       <CardContent className="space-y-6 text-sm">
         {loading ? (

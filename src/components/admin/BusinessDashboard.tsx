@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,11 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis, ReferenceLine } from 'rec
 import { RefreshCw, CalendarDays, AlertCircle, ChevronDown } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import MonthlyChurnChart from './MonthlyChurnChart';
+import { WeeklySessionIndicator, FailedSessionNotifications, type SessionNotificationSummary } from './SessionIndicators';
 
 interface BillingEntry { id: string; name?: string; email?: string; plan: string; provider: string; due: string | null; paid: string | null; cents: number; receivedCents?: number }
 interface DailyUsage { date: string; active: number; messages: number; completed: number; missed: number }
-interface DashboardData { billing: BillingEntry[]; days: DailyUsage[]; conversion?: { cohorts: { id: string; provider: string; due: string; paid: string | null }[]; expected: number; converted: number; rate: number | null; warnings: string[] }; warnings: string[]; updatedAt: string; providerUpdatedAt?: string | null; issues?: { provider: string; reason: string; count: number; cents: number }[]; completeness?: string }
+interface DashboardData { sessionNotifications?: SessionNotificationSummary | null; sessionNotificationsError?: string | null; billing: BillingEntry[]; days: DailyUsage[]; conversion?: { cohorts: { id: string; provider: string; due: string; paid: string | null }[]; expected: number; converted: number; rate: number | null; warnings: string[] }; warnings: string[]; updatedAt: string; providerUpdatedAt?: string | null; issues?: { provider: string; reason: string; count: number; cents: number }[]; completeness?: string }
 const brtNow = () => new Date(`${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}T12:00:00`);
 const shortDate = (date: string | null) => date ? date.slice(5).split('-').reverse().join('/') : 'Não comprovado';
 const currency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -90,7 +91,7 @@ function MonthComparison({ rows, money, todayStr, range }: { rows: BillingEntry[
   </div>;
 }
 
-export default function BusinessDashboard({ onlyUsage = false, dateRange }: { onlyUsage?: boolean; dateRange?: { from: string; to: string } }) {
+export default function BusinessDashboard({ onlyUsage = false, dateRange, refreshKey = 0 }: { onlyUsage?: boolean; dateRange?: { from: string; to: string }; refreshKey?: number }) {
   const [from, setFrom] = useState(() => format(subMonths(startOfMonth(brtNow()), 1), 'yyyy-MM-dd'));
   const [to, setTo] = useState(() => format(endOfMonth(brtNow()), 'yyyy-MM-dd'));
   const [localRange, setRange] = useState({ from, to });
@@ -109,7 +110,7 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange }: { on
     return data as DashboardData;
   }
   const query = useQuery({
-    queryKey: ['admin-business-dashboard', range.from, range.to],
+    queryKey: ['admin-business-dashboard', range.from, range.to, refreshKey],
     queryFn: () => loadDashboard(),
     staleTime: 300_000,
   });
@@ -123,6 +124,7 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange }: { on
     if (!nextFrom || !nextTo || nextFrom > nextTo || (Date.parse(nextTo) - Date.parse(nextFrom)) / 864e5 > 365) { setValidation('Escolha um período válido de até 366 dias.'); return; }
     setValidation(''); setRange({ from: nextFrom, to: nextTo }); setSelectedDay(null);
   }
+  useEffect(() => { setSelectedDay(null); }, [range.from, range.to]);
   const rows = (query.data?.billing || []).filter(b => provider === 'all' || b.provider === provider);
   const money = unit === 'money';
   const todayStr = format(brtNow(), 'yyyy-MM-dd');
@@ -149,7 +151,6 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange }: { on
     { label: 'Vencidas sem pagamento', value: money ? currency(sumDue(pending)) : pending.length, detail: 'Vencimentos anteriores a hoje' },
     { label: 'A receber', value: money ? currency(sumDue(upcoming)) : upcoming.length, detail: 'De hoje até o fim do período, só mandatos e cartões ativos' },
     { label: 'Projeção de fechamento', value: money ? currency(sumPaid(paidRows) + sumDue(upcoming)) : paidRows.length + upcoming.length, detail: 'Recebidas + a receber' },
-    { label: 'Sessões realizadas', value: days.reduce((s, d) => s + d.completed, 0), detail: 'Agendadas no período' },
   ];
   const conversionBlock = (
         <div className="space-y-5">
@@ -183,7 +184,8 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange }: { on
     </div>
     {query.data?.providerUpdatedAt && <p className="text-xs text-muted-foreground">Dados dos provedores conferidos em {new Date(query.data.providerUpdatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · atualização automática</p>}
     {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
-    {!onlyUsage && <MonthlyChurnChart conversion={query.isPending ? undefined : query.isError ? <p className="text-sm text-destructive">Não foi possível carregar a conversão.</p> : conversionBlock} />}
+    {!onlyUsage && (query.isPending ? <p role="status">Carregando sessões e avisos…</p> : query.isError ? <p role="alert" className="text-destructive">Sessões e avisos indisponíveis.</p> : <><WeeklySessionIndicator days={query.data?.days || []} range={range}/><FailedSessionNotifications data={query.data?.sessionNotifications} error={query.data?.sessionNotificationsError}/></>)}
+    {!onlyUsage && <MonthlyChurnChart dateRange={dateRange} conversion={query.isPending ? undefined : query.isError ? <p className="text-sm text-destructive">Não foi possível carregar a conversão.</p> : conversionBlock} />}
     {query.isPending ? <div className="h-[420px] bg-muted/40 animate-pulse flex items-center justify-center text-muted-foreground" role="status">Carregando gráficos…</div> : query.isError ? <div role="alert" className="py-12 text-center space-y-3"><AlertCircle className="mx-auto h-6 w-6 text-destructive" /><p>Não foi possível carregar o panorama.</p><Button variant="outline" onClick={() => query.refetch()}>Tentar novamente</Button></div> : <>
       {!onlyUsage && <>
         {!!query.data?.issues?.length && <div role="alert" className="border-l-2 border-destructive pl-4 text-sm space-y-1"><p className="font-semibold text-destructive">Conciliação incompleta — não usar como fechamento financeiro</p>{query.data.issues.map((issue, index) => <p key={index} className="text-muted-foreground">{issue.reason}: {issue.count}{issue.cents > 0 ? ` · ${currency(issue.cents / 100)}` : ''}</p>)}</div>}
