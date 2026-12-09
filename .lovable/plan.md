@@ -2,9 +2,9 @@
 
 ## Objetivo e limites
 
-Uma seleção de período em BRT para a tela, menos indicadores concorrentes e dois acréscimos ao Panorama: sessões semanais e avisos de sessão que falharam.
+Período único em BRT, remoções e dois acréscimos: sessões semanais e avisos de sessão que falharam.
 
-Não alterar Aura, micro-agentes, agentes de negócio, cron, webhooks, templates, system_config nem recovery_agent_config. Não apagar dados, chamar IA, disparar mensagens ou publicar. Retenção, cobrança, PIX, disputas e recuperação terão apenas remoção de recortes exclusivos e ajustes de período/apresentação necessários; suas regras ficam para a fase 6.
+Não alterar Aura, micro-agentes, agentes de negócio, cron, webhooks, templates, system_config nem recovery_agent_config. Não apagar dados, chamar IA, disparar mensagens ou publicar. Regras de retenção/cobrança/PIX/disputas/recuperação ficam para fase 6; aqui, só recortes exclusivos, período e títulos.
 
 ## Auditoria confirmada
 
@@ -28,7 +28,7 @@ SQL independente: BRT, scheduled_at, completed/no_show, sem demo:
 | 30/11 | 27 | 42 | Confere |
 | 07/12 | 4 | 16 | Confere; em andamento |
 
-A primeira semana diverge mesmo na consulta direta da regra solicitada. Conferir os recortes da comparação durante a validação; não filtrar sessões arbitrariamente para forçar 7/11, nem afirmar uma causa ainda não comprovada.
+Conferir o recorte de 26/10 durante a validação; não forçar 7/11 por filtros arbitrários nem presumir causa.
 
 Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, WhatsApp, com o erro informado. Nos 28 dias de 12/11 a 09/12: **63 falhas e 295 enviados** para toda a categoria session. Os **18 enviados** são apenas `monthly_schedule_available` no WhatsApp; esse tipo também tem 11 enviados por push. O bloco terá totais da categoria e detalhamento por tipo/canal para não misturar denominadores.
 
@@ -40,8 +40,8 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Padrão de 30 dias incluindo hoje; opções 7/30/90 dias, mês atual, mês anterior + atual e personalizado. Meses abrangem o calendário completo para preservar a previsão financeira; valores realizados param em hoje. Mostrar claramente essa diferença.
 - Persistir início/fim e opção na URL, preservando parâmetros existentes. Validar datas impossíveis, ordem invertida e limite existente de até 366 dias; URL inválida recebe padrão seguro e aviso.
 - Passar o mesmo `dateRange` ao Panorama, métricas e componentes que consultam diretamente o período; remover seleções internas quando incorporados nesta tela. Preservar funcionamento independente dos componentes em outros lugares.
-- Aplicar os limites BRT às consultas locais de retenção, checkout, landing e cobrança, sem mudar suas definições de negócio. Corrigir datas exibidas no navegador para BRT.
-- Recortes realmente fixos/históricos/atuais ficam assim identificados no próprio título, sem sugerir que obedecem ao filtro. Não converter indicadores de estoque atual em indicadores históricos inventados.
+- Aplicar os limites BRT às consultas locais de retenção, checkout, landing e cobrança, sem mudar suas definições de negócio. Exibir datas em BRT.
+- Recortes realmente fixos/históricos/atuais ficam assim identificados no próprio título, sem sugerir que obedecem ao filtro. Não inventar históricos de estoques atuais.
 - No churn mensal, remover seletor interno nesta tela e mostrar os meses que intersectam o período. Preservar a coorte de mês inteiro e identificar isso no título; não recalcular churn diário nem ratear meses.
 
 ### 2. Remover recortes e duplicações
@@ -67,7 +67,7 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Abaixo da estrela-guia: totais de failed e sent no mesmo período, detalhamento das falhas por tipo/motivo e lista dos 20 mais recentes.
 - Consultar `notification_deliveries`, category=session, no intervalo BRT; excluir demo. Contar registros de entrega, não pessoas únicas nem inferir recebimento efetivo a partir de sent.
 - Mostrar tipo, canal, motivo, data BRT e nome da pessoa; motivo ausente recebe indicação explícita. Não expor outros metadados privados.
-- Leitura no `admin-business-dashboard`, após validação administrativa, usando paginação para os totais e resposta recente limitada. Falha na consulta aparece como indisponibilidade do bloco, nunca zero silencioso.
+- Leitura no `admin-business-dashboard`, após validação administrativa, usando paginação para os totais e resposta recente limitada. Erro aparece como indisponibilidade, não zero.
 - Sem reenvio ou reparo de template.
 
 ### 5. Conferência dos cartões restantes
