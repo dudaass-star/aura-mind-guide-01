@@ -1,0 +1,99 @@
+# Fase 6 — conversão básica de cobrança, retenção e reativação
+
+## Objetivo e limites
+
+Corrigir o cron, incluir a tabela de conversão em **Checkout e cobrança** e agregar recuperação no servidor.
+
+Preservar Aura, TTS, micro-agentes, agentes de negócio, templates, modelo salvo, configuração de recuperação, webhooks e dados. Só mudar o cron do item 1. Sem envios, IA real ou publicação. Agora: apenas plano.
+
+## Auditoria confirmada
+
+- Job `1414`: ativo no minuto 17, sem metadados gerenciados. A migração envia `email_queue_service_role_key`, mas o handler exige a chave interna de serviço. O helper cron e o agendamento gerenciado do winback existem.
+- Cinco ofertas pendentes: quatro Stripe de 01/12 e uma Woovi de 28/11. O reconciliador também consulta `accepted` e `paid`; dry-run evita gravações.
+- Há 21.645 tentativas; o cliente limita a 40 páginas e calcula contadores sobre dados históricos transferidos integralmente.
+- Não foi localizada tabela dedicada de faturas Stripe; há snapshot local com 863 faturas e 187 pagamentos semanais, sem garantia de cobertura completa.
+- Woovi/Asaas usam `profiles.id`; ofertas/feedback usam `profiles.user_id`.
+- Em 90 dias móveis: ofertas dunning têm 207 pessoas, com tentativas são 266; reativação tem 200; feedback tem 95, com eventos de cancelamento são 98. Aceites: quatro pelo feedback, oito incluindo eventos. São referências preliminares, não totais finais BRT.
+- Das 200 pessoas de reativação, 97 não têm perfil atual. Não excluir esses históricos do denominador nem presumir que sejam demo; sinalizar cobertura de pagamentos.
+
+## 1. Corrigir somente o cron da reconciliação
+
+1. Adaptar `reconcile-retention-offers` para `authenticateCronRequest`, mantendo temporariamente a autenticação interna existente durante a troca. Permitir JWT admin via `getClaims` + `has_role` exclusivamente com `dry_run:true`.
+2. Validar `dry_run` e `limit`; retornar quantidades examinadas, mudanças propostas e erros. Não alterar a lógica comercial de reconciliação nem permitir gravações/eventos na simulação.
+3. Implantar a função e executar uma simulação autenticada. Mostrar quantas ofertas foram examinadas, mudariam para `paid/applied`, permaneceriam ou tiveram erro. A leitura real da Stripe necessária a essa conferência é permitida; não é envio nem chamada de IA.
+4. Criar o substituto gerenciado `reconcile-retention-offers-hourly-managed`, mesmo minuto 17, alvo `reconcile-retention-offers`, inicialmente com `{ "dry_run": true, "limit": 100 }`. A ferramenta gera `lovable:authenticated-cron:v1`, sem SQL HTTP ou credenciais manuais.
+5. Verificar uma execução agendada em simulação antes de ativar `dry_run:false`. Se houver erro de autenticação ou conferência, manter a execução efetiva desativada e registrar a pendência.
+6. Após a simulação válida, pausar somente o job antigo identificado e atualizar o gerenciado para execução efetiva. Conferir sua primeira reconciliação bem-sucedida; só então retirar o job antigo e sua compatibilidade de autenticação. Preservar a idempotência existente.
+
+Nenhum outro cron ou segredo compartilhado muda. Cadência preservada: uma vez por hora, 24 verificações por dia, com atraso de até aproximadamente uma hora após a oferta ficar elegível. Sem aumentar frequência.
+
+## 2. Uma tabela compacta de conversão
+
+Inserir **Cobrança, retenção e reativação · período** antes dos blocos atuais de **Checkout e cobrança**, reutilizando o filtro BRT/URL da fase 5, sem seletor novo.
+
+| Linha | Pessoas abordadas | Voltaram a pagar em até 30 dias | % com janela de 30 dias completa | Ainda dentro dos 30 dias |
+|---|---:|---:|---:|---:|
+| Cobrança | quantidade | quantidade | percentual | quantidade |
+| Retenção no cancelamento | quantidade | quantidade | percentual | quantidade |
+| Reativação | quantidade | quantidade | percentual | quantidade |
+
+Cancelamento mostra também **Aceitaram a oferta: N**.
+
+### Regras
+
+- Entrada em `[início BRT, dia seguinte ao fim BRT)`, até o instante observado. Uma pessoa por linha, pelo primeiro contato **dentro do período**. Contato anterior não elimina nova entrada na janela. A pessoa pode aparecer em linhas diferentes.
+- Cobrança: união de ofertas `origin='dunning'` e `dunning_attempts`. Reativação: `winback_d3`, `winback_d14`, `winback_d30`, `app_winback`. Cancelamento: união de `cancellation_feedback` e eventos `origin='cancel_flow'`.
+- “Abordadas” significa **entrada registrada no fluxo**, conforme o pedido, não entrega comprovada de mensagem. Explicar isso numa nota curta.
+- Excluir demos comprovadas. Manter identidades históricas válidas sem perfil atual no denominador, com aviso de cobertura. Registros sem identidade resolvível ficam fora da contagem de pessoas e são quantificados na validação, sem associação heurística.
+- “Voltou a pagar”: pagamento comprovado, de valor positivo, **depois** do primeiro contato e até 30 dias depois, nunca no futuro. A quantidade inclui pessoas que já pagaram em coorte ainda aberta.
+- Percentual = pessoas que pagaram em até 30 dias **e já completaram a janela** ÷ todas as pessoas que completaram a janela. Sem denominador: “—”.
+- “Ainda dentro”: todos com menos de 30 dias desde a entrada, inclusive quem já pagou. O fim do filtro limita contatos, não corta observação posterior de pagamentos até hoje.
+- Aceite: `save_offer_accepted=true` ou evidência de oferta `accepted` no fluxo de cancelamento; excluir `tier='cancel'`, deduplicar pessoas e relacionar o aceite após a entrada. Aceite/aplicação não substituem pagamento.
+
+### Pagamentos e identidade, sem API externa ao abrir o bloco
+
+- Woovi: cobrança positiva com `paid_at`, `LEFT JOIN woovi_subscriptions` por `subscription_id`, depois `profiles.id = coalesce(c.user_id,s.user_id)`; resultado por `profiles.user_id`. Cobrança com perfil direto não desaparece por falta de assinatura local.
+- Asaas: pagamento positivo comprovado, via `profiles.id = payment.user_id`, utilizando autorização vinculada somente quando necessária à identidade.
+- Stripe: faturas pagas e pagamentos concluídos do snapshot local já usado no painel, com data efetiva e valor positivo. Resolver identidade por vínculos verificáveis existentes e únicos; deduplicar referências de pagamento antes de unir fontes.
+- Não usar status da oferta, acesso ativo ou checkout concluído como substituto de pagamento. Mostrar atualização do snapshot e cobertura parcial; ausência de evidência local não vira certeza de ausência de pagamento.
+
+## 3. Recuperação de checkout sem teto no cliente
+
+Substituir a leitura integral de tentativas e checkouts por agregação SQL, sem aumentar `fetchAllPages`. Preservar a classificação atual: atividade real, sessão mais recente por identidade, enviados/pulados/falhas, conclusão e último toque. Pulo não vira envio; atribuição não é redesenhada.
+
+Devolver totais completos e lista limitada (até 100 pessoas, inicialmente cinco), preservando o rótulo histórico do bloco. A tabela nova do item 2 usa o período. Nenhuma mudança na régua ou nos agentes.
+
+## SQL/RPC e arquivos previstos
+
+Aplicar migração antes de implantar consumidores:
+
+1. `public.admin_billing_retention_conversion(_date_from timestamptz, _date_to timestamptz) RETURNS jsonb`: três linhas de números e metadados de período/cobertura, nunca dados pessoais.
+2. `public.admin_checkout_recovery_summary(_limit integer DEFAULT 100) RETURNS jsonb`: totais históricos e lista limitada já existente, somente para admin.
+
+Ambas com `SECURITY DEFINER`, `SET search_path=public`, `has_role(auth.uid(),'admin')` explícito, parâmetros validados, acesso público/anon revogado e permissão a `authenticated` sujeita ao teste interno de papel. 
+
+Estrutura da primeira RPC:
+
+```text
+contacts = UNION ALL(fontes de entrada por linha)
+cohort = MIN(contact_at) GROUP BY linha, pessoa dentro do período
+payments = UNION ALL(Woovi, Asaas, Stripe local comprovados)
+classified = EXISTS(pagamento depois do contato e dentro de 30 dias)
+             + janela madura + aceite
+result = GROUP BY linha → abordadas, pagaram, maduras,
+                         pagaram_maduras, percentual, em_observacao, aceitaram
+```
+
+Usar CTEs materializadas e `EXISTS` contra duplicações; índices só se necessários. Conferir com SQL independente na mesma janela BRT.
+
+Arquivos: migração, reconciliação e testes, `AdminEngagement.tsx`, tabela compacta, testes de regras, documentação e roadmap. Preservar a RPC da fase 4. Implantar só a reconciliação e função do painel necessária; sem publicar.
+
+## Validação e entrega da implementação
+
+- Cron simulado: anônimo/token inválido recusados, admin apenas em dry-run e nenhuma gravação na simulação. Única leitura real de provedor: conferência autorizada do reconciliador; zero IA e comunicações.
+- Testes de identidade, demos, perfis históricos ausentes, fontes sobrepostas, pagamentos repetidos, limite de 30 dias, imaturo que já pagou, ausência de denominador e aceite sem pagamento.
+- SQL independente e RPC no mesmo instante: 90 dias BRT e recorte móvel equivalente à referência. Explicar divergências de 207/11, 200/2 e 95/4/0, sem forçar coincidência.
+- Testar RPCs sem login e com não-admin. Navegador admin: filtro, números, cobertura e lista histórica, interceptando escritas/comunicações.
+- Simular mais de 40 mil tentativas sem inserir dados reais: totais exatos, resposta limitada e comparação com cálculo anterior.
+- `deno check` da reconciliação e funções do painel alteradas, nenhum “Cannot find name” novo; testes e build OK. Diff comprova agentes, webhooks e demais crons intactos.
+- Na execução, registrar SQL, diferenças, dry-run, cron, validações e arquivos em `docs/admin/fase-6-validacao.md`; atualizar `roadmap.md`. Não criar esses arquivos agora.
