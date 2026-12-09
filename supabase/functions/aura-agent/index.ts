@@ -7503,7 +7503,7 @@ A mensagem do usuário é cumprimento ou check-in casual, sem carga emocional cl
 
         try {
           const retryData = await callAI(configuredModel, retryMessages, 4096, 0.85 + echoRetry * 0.05, LOVABLE_API_KEY);
-          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_echo_retry', model: configuredModel, userId }, retryData);
+          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_echo_retry', model: configuredModel, userId: user_id }, retryData);
           if (retryData?.choices?.[0]?.message?.content) {
             const retryClean = stripAllInternalTags(retryData.choices[0].message.content);
             const retryWords = extractWords(retryClean);
@@ -7616,7 +7616,7 @@ A mensagem do usuário é cumprimento ou check-in casual, sem carga emocional cl
 
         try {
           const retryData = await callAI(configuredModel, retryMsgs, 4096, 0.9, LOVABLE_API_KEY);
-          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_repetition_retry', model: configuredModel, userId }, retryData);
+          recordAIUsage({ functionName: 'aura-agent', callType: 'anti_repetition_retry', model: configuredModel, userId: user_id }, retryData);
           if (retryData?.choices?.[0]?.message?.content) {
             const retryResponse = retryData.choices[0].message.content;
             const retryWords = normalizeForSimilarity(retryResponse);
