@@ -2,7 +2,7 @@
 - [x] Preços oficiais e câmbio editáveis em `system_config`, sem tarifa padrão; texto por tokens, voz por caracteres e imagem por unidade. Voz corrigida apenas no cálculo, sem reescrever histórico.
 - [x] Consumo novo registrado de forma assíncrona nas funções auditadas; Aura recebeu somente três registros no agente principal e registros equivalentes nas auxiliares, sem mudar modelo, prompt, limites ou resposta.
 - [x] Painel agrupado por Aura, negócio, conteúdo e outros, com agregação administrativa no banco, projeção, custo por cliente ativo e margem após IA. Alerta diário de R$30 preservado.
-- [x] Período independente de 30 dias: painel e SQL coincidem em US$136,063275/R$693,92 para Aura; voz antes US$197,733710/R$1.008,44 e depois US$8,840800/R$45,09. Onze testes, build e telas autenticadas OK; nenhuma IA/mensagem executada, nenhuma gravação nas telas e sem publicar.
+- [x] Período independente de 30 dias: painel e SQL coincidem em US$131,012653/R$668,16 para Aura; voz antes US$191,205415/R$975,15 e depois US$8,548325/R$43,60. Onze testes, build e telas autenticadas OK; nenhuma IA/mensagem executada, nenhuma gravação nas telas e sem publicar.
 
 ## Painel de gestão — Fase 2: bugs e menu
 - [x] Mensagens usa os sete status reais com contagens; 663 total, 309 ativos, 191 degustação, 15 taster, 17 inadimplentes, 12 cancelando e 114 cancelados conferidos no navegador e no banco.
