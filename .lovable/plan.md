@@ -2,16 +2,15 @@
 
 ## Objetivo e limites
 
-Atualizar somente a recuperação em `/admin/mensagens?tab=recuperacao`: fila humana, assumir/devolver conversas e conversão básica. Sem outra tela ou rota, níveis de autonomia, simulador, versionamento, atribuição, SLA ou etiquetas.
+Atualizar `/admin/mensagens?tab=recuperacao`: fila humana, assumir/devolver e conversão. Sem novas rotas ou recursos fora do escopo.
 
 Não alterar Aura, TTS, micro-agentes, prompt/modelo/fast paths/cotas/pausas/horário silencioso do recovery-agent, cron, webhooks, `system_config.ai_model` ou `recovery_agent_config`. Não apagar dados, publicar, enviar mensagens ou executar IA nos testes.
 
 ## Auditoria confirmada
 
-- `RecoveryInbox.tsx` tem filtros Todas, Não lidas, Responderam e Só envio; não apresenta motivos ou `needs_human`. A lista está limitada a 400 conversas.
+- A inbox não apresenta motivos/`needs_human` e limita a lista a 400 conversas.
 - O banco confirma 71 conversas sinalizadas: 27 `escalated_email`, 11 `user_requested_human`, 11 `limit_reached`, 11 `lead_declined` e 10 `active_user`.
-- As colunas humanas ainda não existem. A tabela tem RLS e políticas administrativas de leitura/atualização.
-- A resposta manual verifica admin e envia pela subconta Twilio de recuperação, mas não assume a conversa.
+- As colunas novas não existem; RLS administrativa já existe. A resposta manual não assume a conversa.
 - O atendimento individual permite inserir a checagem antes de `getCustomer` e das demais decisões. Porém, `flush_pending` limpa pendências antes de invocá-lo: também precisa da checagem nova.
 - `markSkipped` fecha a etapa como enviada. A pausa humana precisa registrar o pulo sem esse efeito.
 
@@ -36,7 +35,7 @@ Substituir os filtros pelos três solicitados:
 - **Precisa de humano**, com contagem: `needs_human = true` e sem `human_takeover_at`;
 - **Com humano**, com contagem: `human_takeover_at` preenchido.
 
-Buscar filtros/contagens no banco, sem depender do recorte de 400. Preservar busca por nome/telefone e carregar páginas para nenhuma conversa sinalizada desaparecer fora do primeiro recorte.
+Filtrar/contar no banco, sem depender do recorte de 400. Preservar busca e carregar páginas sem esconder sinalizadas.
 
 Ordenar Precisa de humano por `last_inbound_at` decrescente, ausentes ao final. Destacar **Aguardando resposta** quando a entrada for posterior à saída, independentemente de o admin ter lido.
 
@@ -86,7 +85,7 @@ Usar as variações de telefone já presentes em todos os trilhos: genérico 15 
 
 - Antes de enviar, verificar conversa assumida, incrementar pulos e registrar `human_takeover` no padrão dos registros de tentativa existentes.
 - Não preencher a etapa enviada, fechar etapas irmãs ou marcar contato.
-- Inspeção deve indicar pulo sem escrever/enviar. Testes usarão dependências simuladas, sem executar o fluxo real que também consulta provedores.
+- Inspeção indica pulo sem escrever/enviar; testes simulados não consultam provedores.
 - Não reorganizar elegibilidade, oferta, cadência ou normalização.
 
 ### Mesmo número, fora do escopo
@@ -96,7 +95,7 @@ A auditoria confirmou:
 - `_shared/dunning-whatsapp.ts` usa `sendRecoveryTemplate` na subconta de recuperação: avisos de falha e ofertas por tentativa/meio de pagamento; também tem aviso degradado sem perfil provisionado.
 - `execute-scheduled-tasks` usa esse helper em cobranças adiadas e envio direto com `TWILIO_RECOVERY_FROM` em `taster_code_reminder`: lembretes de 45 minutos/manhã seguinte, condicionados à oferta e janela de resposta.
 
-Ambos ficam intactos. Portanto, **Com humano pausa os dois caminhos alterados, não todos os envios desse número**. Também não cancela envio já em andamento que tenha passado pela consulta antes de Assumir; exclusão mútua exigiria outro escopo.
+Ambos ficam intactos. Portanto, **Com humano pausa os dois caminhos alterados, não todos os envios desse número**. Envio já em andamento pode ter passado pela consulta antes da tomada; exclusão mútua está fora do escopo.
 
 ## 4. Conversão básica
 
@@ -111,7 +110,7 @@ Uma RPC retorna somente agregados:
 - **Assinaram com participação humana**: interseção dos dois últimos grupos, sem alegação de causalidade.
 - Taxas responderam/abordados e assinaram/abordados, sem divisão por zero.
 
-Calcular primeiro envio antes do filtro temporal; deduplicar variações e múltiplos checkouts. Respostas/compras posteriores ao fim do período qualificam a coorte até a consulta: o período seleciona o primeiro contato, não a compra.
+Calcular primeiro envio antes do filtro temporal; deduplicar variações e múltiplos checkouts. O período seleciona o primeiro contato; respostas/compras posteriores qualificam até a consulta.
 
 ### Divergência da definição de assinante
 
@@ -132,17 +131,17 @@ Consulta preliminar de 30 dias BRT, **sem excluir assinantes nem unificar varia�
 - `recover-abandoned-checkout-whatsapp/index.ts`: leitura da tomada e pulos/registro.
 - `whatsapp-recovery-admin-reply/index.ts`: tomada automática autenticada.
 - Migração: duas colunas, RPC `admin_recovery_conversion`, permissões/índices necessários; tipos regenerados pela ferramenta.
-- Na implementação aprovada, atualizar `AGENTS.md`, memória pertinente e `roadmap.md` somente para esta decisão/escopo.
+- Após aprovação, atualizar `AGENTS.md`, memória e `roadmap.md` neste escopo.
 
-RPC com checagem explícita de admin ou papel de serviço, `search_path` fixo, execução anônima revogada e permissões adequadas. Não copiar `auth.uid() IS NULL` como autorização genérica de serviço; conferir papel real. Não baixar todas as mensagens para agregar no navegador.
+RPC restrita a admin/serviço, `search_path` fixo e execução anônima revogada. Não usar apenas `auth.uid() IS NULL` para autorizar serviço. Sem baixar mensagens em massa.
 
 ## 5. Validação e entrega
 
 1. Testes do mapa/código desconhecido, classificação, ordenação e confirmação.
 2. Predicado puro: tomada vence lite/taster/escalada/reabertura; ausência preserva fluxo. Testar também prévia e erro de leitura.
 3. Funções com dependências simuladas: zero IA/envios/escritas no pulo do agente; drenagem não limpa assumidas; pulos não marcam etapa; tomada manual antes do envio simulado.
-4. Navegador admin com todas as escritas/envios interceptados, inclusive marcação automática de leitura existente. Conferir filtros, motivos, ações e confirmação sem gravar no banco real.
-5. Comparar RPC/painel de 30 dias com SQL independente no mesmo recorte, detalhando exclusões, deduplicação e diferenças da referência preliminar.
+4. Navegador admin com escritas/envios interceptados, inclusive marcação de leitura. Testar filtros, motivos, ações e confirmação.
+5. Comparar RPC/painel de 30 dias com SQL independente, mostrando exclusões/deduplicação e diferenças da referência.
 6. `deno check` nas funções alteradas, separando eventuais erros anteriores; nenhum `Cannot find name` novo. Testes aprovados e build atual OK.
 7. Exibir diffs: recovery-agent só checagem nova; recuperação de checkout só pulo/registro. Listar alterações por arquivo.
-8. Implantar somente as três funções alteradas **após confirmar a migração**. Sem publicar site, executar IA ou chamar endpoints de envio para validar implantação.
+8. Implantar só as três funções **após a migração confirmada**. Sem publicar, executar IA ou chamar envios.
