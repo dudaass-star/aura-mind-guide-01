@@ -11,7 +11,7 @@ Não alterar Aura, TTS, micro-agentes, prompt/modelo/fast paths/cotas/pausas/hor
 - A inbox não apresenta motivos/`needs_human` e limita a lista a 400 conversas.
 - O banco confirma 71 conversas sinalizadas: 27 `escalated_email`, 11 `user_requested_human`, 11 `limit_reached`, 11 `lead_declined` e 10 `active_user`.
 - As colunas novas não existem; RLS administrativa já existe. A resposta manual não assume a conversa.
-- O atendimento individual permite inserir a checagem antes de `getCustomer` e das demais decisões. Porém, `flush_pending` limpa pendências antes de invocá-lo: também precisa da checagem nova.
+- `flush_pending` limpa pendências antes do atendimento individual: também precisa da checagem nova.
 - `markSkipped` fecha a etapa como enviada. A pausa humana precisa registrar o pulo sem esse efeito.
 
 ## 1. Migração antes da implantação
@@ -23,7 +23,7 @@ Adicionar a `recovery_conversations`, sem alterar registros históricos:
 
 Conferir privilégios efetivos e preservar acesso somente de administradores/serviço. Acrescentar apenas índices necessários. Criar também a RPC de conversão do item 4.
 
-Confirmar colunas, RPC e permissões no banco após aplicar a migração. Só então implantar funções que as utilizam.
+Confirmar colunas/RPC/permissões antes de implantar.
 
 ## 2. Inbox e ações humanas
 
@@ -50,7 +50,7 @@ Centralizar em `src/lib/admin-panel-rules.ts`, com teste:
 | `active_user` | Legado: já era cliente |
 | Desconhecido | Código original |
 
-Mostrar motivo na lista e no cabeçalho, sem inventar motivo para valores vazios. Indicar **Com humano** nas assumidas.
+Mostrar motivo na lista/cabeçalho e **Com humano** nas assumidas; não inventar valores vazios.
 
 ### Assumir e devolver
 
@@ -81,7 +81,7 @@ Criar predicado puro mínimo e usá-lo na checagem/testes: tomada humana vence s
 
 ### recover-abandoned-checkout-whatsapp: somente pulo
 
-Usar as variações de telefone já presentes em todos os trilhos: genérico 15 min/24 h, fonte PIX legada e PIX copiado/taster.
+Usar variações existentes em todos os trilhos: 15 min/24 h, PIX legado e PIX copiado/taster.
 
 - Antes de enviar, verificar conversa assumida, incrementar pulos e registrar `human_takeover` no padrão dos registros de tentativa existentes.
 - Não preencher a etapa enviada, fechar etapas irmãs ou marcar contato.
@@ -118,7 +118,7 @@ Calcular primeiro envio antes do filtro temporal; deduplicar variações e múlt
 
 Reconstruir a condição no momento do contato com pagamentos/contratos anteriores e snapshots locais, sem consultar provedores ou usar o status atual para excluir quem comprou depois. Incluir semana comprovadamente paga para excluir clientes já adquiridos; não exigir primeira mensalidade completa como no churn recorrente.
 
-Não foi identificada tabela de histórico de status nem marcação de modo suporte nas mensagens. Conferir cobertura temporal antes de fechar exclusões. Se legados não puderem ser comprovados, quantificar casos incertos e informar a limitação, sem tratar ausência de histórico como certeza.
+Não há histórico de status identificado nem modo suporte nas mensagens. Conferir cobertura temporal; quantificar legados incertos e informar limitações, sem presumir certeza.
 
 Consulta preliminar de 30 dias BRT, **sem excluir assinantes nem unificar variações**: 152 abordados, 36 responderam, 6 com checkout concluído, 15 com mensagem humana e 2 desses com checkout concluído. Referência de auditoria, não números finais.
 
