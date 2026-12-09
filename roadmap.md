@@ -1,3 +1,10 @@
+## Painel de gestão — Fase 4: recuperação de checkout
+- [x] Aplicar e conferir colunas de tomada humana antes de implantar funções.
+- [x] Implementar fila paginada, motivos, assumir/devolver com confirmação e tomada automática antes da resposta manual.
+- [x] Checagens antes do atendimento e da drenagem; pulos de templates sem marcar etapa enviada. Diffs restritos, cobrança e tarefas preservadas.
+- [x] RPC administrativa materializada: 30 dias = 129 abordados, 44 responderam, 5 assinaram, 14 com humano e 2 desses assinaram; SQL independente idêntico, 1 já pagante excluído.
+- [x] 30 testes unitários e 2 do handler real com rede simulada; navegador admin com escritas interceptadas, RPC anônima 401 e build OK. Implantadas só as três funções, sem IA/mensagens/publicação. deno check: nenhum Cannot find name; sete erros anteriores idênticos ao HEAD, helpers novos e resposta manual sem erros.
+
 ## Painel de gestão — Fase 3: custos de IA
 - [x] Preços oficiais e câmbio editáveis em `system_config`, sem tarifa padrão; texto por tokens, voz por caracteres e imagem por unidade. Voz corrigida apenas no cálculo, sem reescrever histórico.
 - [x] Consumo novo registrado de forma assíncrona nas funções auditadas; Aura recebeu somente três registros no agente principal e registros equivalentes nas auxiliares, sem mudar modelo, prompt, limites ou resposta.

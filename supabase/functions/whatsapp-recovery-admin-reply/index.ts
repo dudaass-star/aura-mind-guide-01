@@ -8,6 +8,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeBrazilianPhone } from "../_shared/zapi-client.ts";
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
+import { takeOverBeforeReply } from "../_shared/recovery-human-takeover.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +22,9 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const denied = await requireAdminOrServiceRole(req, corsHeaders);
+    if (denied) return denied;
+
     // Auth
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
@@ -98,6 +103,8 @@ Deno.serve(async (req) => {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    await takeOverBeforeReply(supabase, cleanPhone, userId, new Date().toISOString());
+
     const fromFormatted = from.startsWith("whatsapp:") ? from : `whatsapp:${from}`;
     const toFormatted = `whatsapp:+${normalizeBrazilianPhone(cleanPhone)}`;
     const basic = btoa(`${sid}:${authToken}`);

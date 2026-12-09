@@ -22,6 +22,7 @@ import { isTasterTestPhone } from "../_shared/taster.ts";
 import { classifyRecoveryIntentWithAI, type RecoveryIntent } from "./intent-classifier.ts";
 import { isExplicitStopRequest, isHumanRequest, isLiteAcceptance } from "./retention-intents.ts";
 import { recordAIUsage } from "../_shared/ai-usage.ts";
+import { readHumanTakeover, shouldPauseRecovery } from "../_shared/recovery-human-takeover.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -383,6 +384,11 @@ Deno.serve(async (req) => {
         .limit(50);
       let flushed = 0;
       for (const p of pendentes || []) {
+        try {
+          if (shouldPauseRecovery(await readHumanTakeover(supabase, getPhoneVariations(p.phone)))) continue;
+        } catch (error) {
+          console.warn("[recovery-agent] leitura da pausa humana falhou:", error);
+        }
         await supabase.from("recovery_conversations")
           .update({ pending_reply_at: null, pending_inbound: null })
           .eq("phone", p.phone);
@@ -410,6 +416,17 @@ Deno.serve(async (req) => {
     if (!cfg || !cfg.enabled) {
       console.log(`[recovery-agent] disabled (cfg.enabled=${cfg?.enabled})`);
       return new Response(JSON.stringify({ skipped: "disabled" }), { status: 200, headers: corsHeaders });
+    }
+
+    // Tomada humana precede suporte, fila, fast paths e pausas automáticas.
+    if (!previewMode) {
+      try {
+        if (shouldPauseRecovery(await readHumanTakeover(supabase, getPhoneVariations(phone)))) {
+          return new Response(JSON.stringify({ skipped: "human_takeover" }), { status: 200, headers: corsHeaders });
+        }
+      } catch (error) {
+        console.warn("[recovery-agent] leitura da pausa humana falhou:", error);
+      }
     }
 
     // 2. Já é cliente? Não cala mais — muda para modo SUPORTE (sem venda, sem link).

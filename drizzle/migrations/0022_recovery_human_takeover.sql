@@ -1,0 +1,3 @@
+ALTER TABLE public.recovery_conversations ADD COLUMN IF NOT EXISTS human_takeover_at timestamptz NULL, ADD COLUMN IF NOT EXISTS human_takeover_by uuid NULL;
+CREATE INDEX IF NOT EXISTS recovery_conversations_human_takeover_idx ON public.recovery_conversations (human_takeover_at) WHERE human_takeover_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS recovery_conversations_needs_human_idx ON public.recovery_conversations (last_inbound_at DESC NULLS LAST) WHERE needs_human = true AND human_takeover_at IS NULL;

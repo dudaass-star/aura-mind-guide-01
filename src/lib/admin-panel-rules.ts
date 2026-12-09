@@ -98,3 +98,44 @@ export function paginateAdminUsers<T>(users: T[], page: number, pageSize = 20) {
     items: users.slice(page * pageSize, (page + 1) * pageSize),
   };
 }
+
+export const RECOVERY_PAUSE_REASONS: Record<string, string> = {
+  user_requested_human: 'Pediu atendimento humano',
+  lead_declined: 'Recusou ou pediu para parar',
+  escalated_email: 'Pergunta fora da base (encaminhada por e-mail; pausa de 6 h)',
+  limit_reached: 'Atingiu o limite de respostas automáticas',
+  active_user: 'Legado: já era cliente',
+};
+
+export function recoveryPauseReason(reason: string | null | undefined): string | null {
+  return reason ? (Object.prototype.hasOwnProperty.call(RECOVERY_PAUSE_REASONS, reason) ? RECOVERY_PAUSE_REASONS[reason] : reason) : null;
+}
+
+export function recoveryReturnNeedsConfirmation(reason: string | null | undefined): boolean {
+  return reason === 'lead_declined' || reason === 'user_requested_human';
+}
+
+export interface RecoveryQueueState {
+  needs_human: boolean | null;
+  human_takeover_at: string | null;
+  last_inbound_at: string | null;
+  last_outbound_at: string | null;
+}
+
+export function recoveryNeedsHuman(conversation: RecoveryQueueState): boolean {
+  return conversation.needs_human === true && !conversation.human_takeover_at;
+}
+
+export function recoveryAwaitingReply(conversation: Pick<RecoveryQueueState, 'last_inbound_at' | 'last_outbound_at'>): boolean {
+  return Boolean(conversation.last_inbound_at && (!conversation.last_outbound_at || Date.parse(conversation.last_inbound_at) > Date.parse(conversation.last_outbound_at)));
+}
+
+export function recoveryPeriodBounds(period: '7' | '30' | 'month', now = new Date()) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const start = new Date(`${day}T00:00:00-03:00`);
+  if (period === 'month') start.setUTCDate(1);
+  else start.setUTCDate(start.getUTCDate() - Number(period) + 1);
+  const end = new Date(`${day}T00:00:00-03:00`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return { from: start.toISOString(), to: end.toISOString() };
+}

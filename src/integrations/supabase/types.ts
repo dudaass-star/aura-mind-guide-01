@@ -3091,6 +3091,8 @@ export type Database = {
           auto_reply_count: number
           checkout_session_id: string | null
           created_at: string
+          human_takeover_at: string | null
+          human_takeover_by: string | null
           last_admin_read_at: string | null
           last_bot_reply_at: string | null
           last_inbound_at: string | null
@@ -3109,6 +3111,8 @@ export type Database = {
           auto_reply_count?: number
           checkout_session_id?: string | null
           created_at?: string
+          human_takeover_at?: string | null
+          human_takeover_by?: string | null
           last_admin_read_at?: string | null
           last_bot_reply_at?: string | null
           last_inbound_at?: string | null
@@ -3126,6 +3130,8 @@ export type Database = {
           auto_reply_count?: number
           checkout_session_id?: string | null
           created_at?: string
+          human_takeover_at?: string | null
+          human_takeover_by?: string | null
           last_admin_read_at?: string | null
           last_bot_reply_at?: string | null
           last_inbound_at?: string | null
@@ -5477,6 +5483,10 @@ export type Database = {
         Args: { _days?: number; _include_tests?: boolean }
         Returns: Json
       }
+      admin_recovery_conversion: {
+        Args: { _date_from: string; _date_to: string }
+        Returns: Json
+      }
       allocate_whatsapp_instance: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -5708,6 +5718,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      recovery_phone_key: { Args: { _phone: string }; Returns: string }
       release_next_journey_episode: {
         Args: { _user_id: string }
         Returns: Json

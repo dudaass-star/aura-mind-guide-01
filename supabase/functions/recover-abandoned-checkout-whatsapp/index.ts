@@ -17,6 +17,7 @@ import { normalizeBrazilianPhone, getPhoneVariations } from "../_shared/zapi-cli
 import { sendRecoveryTemplate } from "../_shared/twilio-recovery-client.ts";
 import { loadWooviCommitmentSets, hasLiveWooviCommitment } from "../_shared/woovi-recovery-guard.ts";
 import { checkTasterEligibility, isTasterEnabled } from "../_shared/taster.ts";
+import { skipHumanTakeover } from "./human-takeover.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -601,6 +602,11 @@ async function processStage(
         continue;
       }
 
+      if (await skipHumanTakeover(supabase, getPhoneVariations(session.phone), cfg.stage, session.id)) {
+        skipped++;
+        continue;
+      }
+
       // Skip clientes já ativos
       if (session.email && activeEmailSet.has(session.email.toLowerCase())) {
         await markSkipped(supabase, session.id, cfg, "active_customer_email");
@@ -870,6 +876,11 @@ async function processStageAsaas(
         continue;
       }
 
+      if (await skipHumanTakeover(supabase, getPhoneVariations(payment.customer_phone), cfg.stage, null)) {
+        skipped++;
+        continue;
+      }
+
       if (payment.customer_email && activeEmailSet.has(payment.customer_email.toLowerCase())) {
         await markSkippedAsaas(supabase, payment.id, cfg, "active_customer_email");
         skipped++;
@@ -1108,6 +1119,10 @@ async function processCopyStage(
 
   for (const session of byKey.values()) {
     const phoneVars = getPhoneVariations(session.phone);
+    if (await skipHumanTakeover(supabase, phoneVars, cfg.stage, session.id, dryRun, dryRunReport, cfg.label)) {
+      skipped++;
+      continue;
+    }
     const emailKey = session.email ? session.email.toLowerCase() : null;
 
     // CONVERSA ATIVA: pausa sem fechar o estágio (volta na próxima rodada).
