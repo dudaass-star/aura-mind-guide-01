@@ -125,6 +125,9 @@ export default function AdminUsers() {
   const [saving, setSaving] = useState(false);
   const [portalLinkLoading, setPortalLinkLoading] = useState(false);
   const [portalLinkCopied, setPortalLinkCopied] = useState(false);
+  const [erasurePreview, setErasurePreview] = useState<{ counts: Record<string, number>; blocked: string[]; confirmation: string | null } | null>(null);
+  const [erasureBusy, setErasureBusy] = useState(false);
+  const [erasureConfirmed, setErasureConfirmed] = useState(false);
 
   // Abandono drill-down dialog
   const [abandonProfile, setAbandonProfile] = useState<Profile | null>(null);
@@ -138,6 +141,28 @@ export default function AdminUsers() {
   useEffect(() => {
     if (isAdmin) fetchProfiles();
   }, [isAdmin, page, search, periodFilter, d0Filter, sortFilter, sessionFilter]);
+
+  const previewErasure = async () => {
+    if (!editProfile) return;
+    setErasureBusy(true); setErasurePreview(null); setErasureConfirmed(false);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-data-erasure', { body: { profile_id: editProfile.id, action: 'preview' } });
+      if (error) throw error;
+      setErasurePreview(data);
+    } catch { toast({ title: 'Não foi possível conferir a exclusão', description: 'Nenhum dado foi apagado. Tente novamente.', variant: 'destructive' }); }
+    finally { setErasureBusy(false); }
+  };
+  const executeErasure = async () => {
+    if (!editProfile || !erasurePreview?.confirmation || !erasureConfirmed) return;
+    setErasureBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-data-erasure', { body: { profile_id: editProfile.id, action: 'execute', confirmation: erasurePreview.confirmation } });
+      if (error || !data?.success) throw error || new Error('Operação não concluída');
+      toast({ title: 'Exclusão concluída', description: 'Conteúdo e acesso removidos; pagamentos anonimizados.' });
+      setErasurePreview(null); setEditProfile(null); await fetchProfiles();
+    } catch { setErasurePreview(null); toast({ title: 'Exclusão não concluída', description: 'Confira uma nova prévia; pode haver arquivos pendentes de reconciliação.', variant: 'destructive' }); }
+    finally { setErasureBusy(false); }
+  };
 
   const fetchProfiles = async () => {
     setLoading(true);
@@ -374,6 +399,7 @@ export default function AdminUsers() {
   };
 
   const openEdit = (p: Profile) => {
+    setErasurePreview(null); setErasureConfirmed(false);
     setEditProfile(p);
     setPortalLinkCopied(false);
     setEditForm({
@@ -789,7 +815,7 @@ export default function AdminUsers() {
                     : 'Sem registro'}
                 </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(p)}>
+                  <Button variant="ghost" size="sm" aria-label={`Editar ${p.name || 'cliente'}`} onClick={() => openEdit(p)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                 </TableCell>
@@ -816,8 +842,8 @@ export default function AdminUsers() {
       )}
 
       {/* Edit Dialog */}
-      <Dialog open={!!editProfile} onOpenChange={(open) => !open && setEditProfile(null)}>
-        <DialogContent className="max-w-md">
+      <Dialog open={!!editProfile} onOpenChange={(open) => { if (!open && !erasureBusy) { setEditProfile(null); setErasurePreview(null); setErasureConfirmed(false); } }}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar Usuário</DialogTitle>
           </DialogHeader>
@@ -914,6 +940,24 @@ export default function AdminUsers() {
                 {portalLinkCopied ? <Check className="h-4 w-4 mr-2 text-green-600" /> : <Link className="h-4 w-4 mr-2" />}
                 {portalLinkLoading ? 'Gerando...' : portalLinkCopied ? 'Link copiado!' : 'Copiar link do app Olá Aura'}
               </Button>
+
+              <div className="border-t pt-3 space-y-2">
+                <Button variant="outline" size="sm" className="w-full" disabled={erasureBusy} onClick={previewErasure}>
+                  {erasureBusy ? 'Conferindo dados…' : 'Excluir dados a pedido da pessoa'}
+                </Button>
+                {erasurePreview && <section aria-label="Prévia da exclusão" className="space-y-2 text-xs">
+                  <p className="font-medium">Prévia da exclusão — nenhum dado apagado</p>
+                  <div className="max-h-48 overflow-y-auto">
+                    {Object.entries(erasurePreview.counts).map(([type, count]) => <p key={type}>{type}: {count}</p>)}
+                  </div>
+                  <p>Conteúdo, áudios, perfil e login serão apagados. Pagamentos ficam sem nome, CPF, email e telefone. Descadastros e evidências protegidas permanecem.</p>
+                  <p>A pessoa sai dos números históricos. Impacto estimado: uma pessoa por pedido.</p>
+                  {erasurePreview.blocked.length > 0 ? <div role="alert">{erasurePreview.blocked.map(reason => <p key={reason}>{reason}</p>)}</div> : <>
+                    <label className="flex items-start gap-2"><input type="checkbox" checked={erasureConfirmed} onChange={e => setErasureConfirmed(e.target.checked)} />Confirmo o pedido da pessoa e a exclusão definitiva destes dados.</label>
+                    <Button variant="destructive" size="sm" disabled={!erasureConfirmed || erasureBusy} onClick={executeErasure}>Confirmar exclusão definitiva</Button>
+                  </>}
+                </section>}
+              </div>
 
               <div className="border-t pt-3 space-y-1">
                 <Button

@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.data_retention_apply(uuid,jsonb,jsonb)'::regprocedure) INTO definition; definition:=replace(definition,'''messages'',''user_insights''','''messages'',''weekly_questions'',''user_insights'''); EXECUTE definition; END $$;

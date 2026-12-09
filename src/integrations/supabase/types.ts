@@ -1021,6 +1021,50 @@ export type Database = {
           },
         ]
       }
+      data_erasure_audits: {
+        Row: {
+          admin_id: string | null
+          counts: NonNullable<Json>
+          id: string
+          performed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id?: string | null
+          counts?: NonNullable<Json>
+          id?: string
+          performed_at?: string
+        }
+        Update: {
+          admin_id?: string | null
+          counts?: NonNullable<Json>
+          id?: string
+          performed_at?: string
+        }
+        Relationships: []
+      }
+      data_retention_states: {
+        Row: {
+          first_observed_at: string
+          manifest: NonNullable<Json>
+          profile_id: string | null
+          subject_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_observed_at?: string
+          manifest?: NonNullable<Json>
+          profile_id?: string | null
+          subject_key: string
+        }
+        Update: {
+          first_observed_at?: string
+          manifest?: NonNullable<Json>
+          profile_id?: string | null
+          subject_key?: string
+        }
+        Relationships: []
+      }
       demo_access_invites: {
         Row: {
           created_at: string
@@ -5572,6 +5616,23 @@ export type Database = {
         Args: { _days?: number; _email: string }
         Returns: number
       }
+      data_retention_apply: {
+        Args: {
+          _expected_profile: Json
+          _operations: Json
+          _profile_id: string
+        }
+        Returns: undefined
+      }
+      data_retention_delete_queue_item: {
+        Args: { _archive: boolean; _before: Json; _id: number; _queue: string }
+        Returns: boolean
+      }
+      data_retention_queue_items: {
+        Args: { _email: string; _phone: string; _uid: string }
+        Returns: Json
+      }
+      data_retention_schema: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
