@@ -1,6 +1,6 @@
 // @ts-ignore -- executado com bun test, fora do typecheck do app
 import { describe, expect, it } from "bun:test";
-import { journeyReadingContinuation, journeyReadingLabel, journeyEpisodeReadable } from "./journey-reading";
+import { journeyReadingContinuation, journeyReadingLabel } from "./journey-reading";
 const episodes = [{ id: "one", episode_number: 1 }, { id: "two", episode_number: 2 }, { id: "three", episode_number: 3 }];
 describe("continuidade de leitura das Jornadas", () => {
   it("distingue concluído, em leitura e não lido", () => {
@@ -22,14 +22,7 @@ describe("continuidade de leitura das Jornadas", () => {
   });
 });
 
-describe("temporada completa da jornada escolhida", () => {
-  it("permite qualquer episódio da jornada atual sem limite de número", () => {
-    expect(journeyEpisodeReadable("trabalho", "trabalho")).toBe(true);
-    expect(journeyEpisodeReadable("outra", "trabalho")).toBe(false);
-  });
-  it("mantém releitura das jornadas concluídas", () => {
-    expect(journeyEpisodeReadable("trabalho", null, true)).toBe(true);
-  });
+describe("catálogo em qualquer ordem", () => {
   it("retoma um episódio fora de ordem e depois o primeiro pendente", () => {
     expect(journeyReadingContinuation(episodes, [{ episode_id: "three", status: "in_progress", progress_percent: 50, last_read_at: "2026-12-09T00:00:00Z" }])?.id).toBe("three");
     expect(journeyReadingContinuation(episodes, [{ episode_id: "three", status: "completed", progress_percent: 100 }])?.id).toBe("one");

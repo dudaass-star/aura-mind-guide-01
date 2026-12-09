@@ -25,6 +25,7 @@ export default function Episode() {
   const [reflection, setReflection] = useState("");
   const [savedReflection, setSavedReflection] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [journeyCompleted, setJourneyCompleted] = useState(false);
   const lastProgressSent = useRef(0);
   const progressSaving = useRef(false);
 
@@ -52,6 +53,19 @@ export default function Episode() {
     enabled: Boolean(id && userId),
   });
 
+  const { data: completedJourneyHistory = [] } = useQuery({
+    queryKey: ["portal-journey-history", userId],
+    queryFn: async () => {
+      const { data, error } = await supabasePortal.from("user_journey_history")
+        .select("journey_id,completed_at,status").eq("user_id", userId!).eq("status", "completed")
+        .order("completed_at", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: Boolean(userId),
+  });
+  const wholeJourneyCompleted = journeyCompleted || completedJourneyHistory.some((row) => row.journey_id === episode?.journey_id);
+
   useEffect(() => {
     if (progress?.reflection_text) setReflection(progress.reflection_text);
     if (progress?.status === "completed") setCompleted(true);
@@ -71,12 +85,15 @@ export default function Episode() {
       if (type === "reflect") setSavedReflection(true);
       if (type === "complete") {
         setCompleted(true);
+        setJourneyCompleted(result?.status === "journey_completed");
         if (userId) reportTodayDirectionProgress(userId, "completed", "journey");
       }
       void queryClient.invalidateQueries({ queryKey: ["journey-episode-progress"] });
       void queryClient.invalidateQueries({ queryKey: ["portal-journey-progress"] });
       void queryClient.invalidateQueries({ queryKey: ["portal-journey-history"] });
-      if (type === "complete") void queryClient.invalidateQueries({ queryKey: ["portal-profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["portal-profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["portal-today-direction"] });
+      void queryClient.invalidateQueries({ queryKey: ["portal-live-journey"] });
     },
   });
 
@@ -84,10 +101,13 @@ export default function Episode() {
     if (!id) return;
     void supabasePortal.functions.invoke("manage-portal-journey", {
       body: { action: "open", episodeId: id, portalToken },
-    }).then(({ error: openError }) => {
-      if (openError) console.warn("Não foi possível registrar a abertura do episódio.");
-      else void reportPushConversion(`/episodio/${id}`, "first14_journey");
-      if (!openError && userId) reportTodayDirectionProgress(userId, "initiated", "journey");
+    }).then(({ data, error: openError }) => {
+      if (openError || data?.error) console.warn("Não foi possível registrar a abertura do episódio.");
+      else {
+        void reportPushConversion(`/episodio/${id}`, "first14_journey");
+        if (userId) reportTodayDirectionProgress(userId, "initiated", "journey");
+        for (const key of ["portal-profile", "portal-journey-progress", "portal-journey-history", "journey-episode-progress", "portal-today-direction", "portal-live-journey"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      }
     });
     // A abertura deve ser registrada uma vez por montagem.
   }, [id, portalToken]);
@@ -138,7 +158,6 @@ export default function Episode() {
 
   const journey = episode?.content_journeys;
   const totalEpisodes = journey?.total_episodes || 8;
-  const isLastEpisode = Boolean(episode && episode.episode_number === totalEpisodes);
   const paragraphs = useMemo(() => (episode?.essay_content || episode?.content_prompt || "").split(/\n\n+/).filter((p: string) => p.trim()), [episode]);
 
   if (isLoading) return <JourneyPageShell eyebrow="Conteúdos para você" title="Jornadas" backHref={backHref}><div className="portal-app-content mx-auto w-full max-w-2xl flex-1 space-y-5 px-5 py-7"><Skeleton className="h-20 w-full" /><Skeleton className="h-8 w-3/4" /><Skeleton className="h-40 w-full" /></div></JourneyPageShell>;
@@ -181,8 +200,8 @@ export default function Episode() {
           </section>
 
           <section className="mt-8 border-t pt-7 text-center">
-            {completed ? <><CheckCircle2 className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 font-display text-xl font-semibold">{isLastEpisode ? "Jornada concluída" : "Episódio concluído"}</h2><p className="mt-2 text-sm text-muted-foreground">{isLastEpisode ? "O que você construiu permanece na sua biblioteca." : "O próximo episódio chega no próximo dia de Jornada."}</p><Button asChild className="mt-5"><Link to={backHref}>Voltar para a jornada <ArrowRight /></Link></Button></>
-              : <><h2 className="font-display text-xl font-semibold">Terminou por hoje?</h2><p className="mt-2 text-sm text-muted-foreground">Confirme no seu tempo. Só então este episódio será marcado como concluído.</p><Button className="mt-5" disabled={action.isPending} onClick={() => action.mutate({ type: "complete" })}>{action.isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {isLastEpisode ? "Concluir esta jornada" : "Concluir episódio"}</Button></>}
+            {completed ? <><CheckCircle2 className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 font-display text-xl font-semibold">{wholeJourneyCompleted ? "Jornada concluída" : "Episódio concluído"}</h2><p className="mt-2 text-sm text-muted-foreground">{wholeJourneyCompleted ? "O que você construiu permanece na sua biblioteca." : "Os outros episódios estão disponíveis. Continue no seu ritmo."}</p><Button asChild className="mt-5"><Link to={backHref}>Voltar para a jornada <ArrowRight /></Link></Button></>
+              : <><h2 className="font-display text-xl font-semibold">Terminou por hoje?</h2><p className="mt-2 text-sm text-muted-foreground">Confirme no seu tempo. Só então este episódio será marcado como concluído.</p><Button className="mt-5" disabled={action.isPending} onClick={() => action.mutate({ type: "complete" })}>{action.isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Concluir episódio</Button></>}
             {action.isError && action.variables?.type === "complete" && <p className="mt-3 text-sm text-destructive">Não foi possível concluir agora. Tente novamente.</p>}
           </section>
           <footer className="mt-12 border-t pt-7 text-center text-sm text-muted-foreground">Conteúdo exclusivo da AURA</footer>

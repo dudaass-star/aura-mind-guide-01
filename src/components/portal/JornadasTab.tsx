@@ -4,20 +4,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { journeyEpisodePath } from "@/lib/journey-navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { journeyArtwork } from "@/lib/journey-artwork";
-import { journeyReadingContinuation, journeyReadingLabel, journeyEpisodeReadable } from "@/lib/journey-reading";
-import { ArrowRight, BookOpen, Check, LockKeyhole, Loader2, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
+import { journeyReadingContinuation, journeyReadingLabel } from "@/lib/journey-reading";
+import { ArrowRight, BookOpen, Check, Loader2, Pause, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 
 type JornadasTabProps = {
@@ -43,7 +33,6 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
       return next;
     }, { replace: true });
   };
-  const [pendingJourneyId, setPendingJourneyId] = useState<string | null>(null);
   const currentJourneyId = profile?.current_journey_id ?? null;
   const journeyPaused = profile?.journey_paused ?? false;
   const [selectedGoal, setSelectedGoal] = useState(profile?.journey_selected_goal || "");
@@ -138,19 +127,6 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
   const lastReadId = [...episodeProgress].filter((row) => row.journey_id === expandedJourneyId && (row.last_read_at || row.opened_at))
     .sort((a, b) => Date.parse(b.last_read_at || b.opened_at!) - Date.parse(a.last_read_at || a.opened_at!))[0]?.episode_id;
 
-  const chooseJourney = useMutation({
-    mutationFn: async (journeyId: string) => {
-      const { data, error } = await supabasePortal.functions.invoke("choose-next-journey", {
-        body: { journey_id: journeyId, goal: selectedGoal || null },
-      });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "Não foi possível começar esta jornada");
-    },
-    onSuccess: () => {
-      setPendingJourneyId(null);
-      onJourneyChanged();
-    },
-  });
-
   const pauseJourney = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabasePortal.functions.invoke("manage-portal-journey", { body: { action: journeyPaused ? "resume" : "pause" } });
@@ -158,14 +134,6 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
     },
     onSuccess: onJourneyChanged,
   });
-
-  const requestJourneyChange = (journeyId: string) => {
-    if (currentJourneyId || completedSet.has(journeyId)) {
-      setPendingJourneyId(journeyId);
-      return;
-    }
-    chooseJourney.mutate(journeyId);
-  };
 
   if (loadingJourneys || loadingHistory || loadingEpisodes || loadingProgress) {
     return <div className="flex min-h-56 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
@@ -190,7 +158,7 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
 
   return (
     <div className="portal-area-page prayer-library journey-library space-y-7">
-      <header className="space-y-1.5"><p className="text-xs font-semibold text-primary">Um tema, novos caminhos</p><h2 className="font-display text-3xl leading-tight">Suas jornadas</h2><p className="max-w-lg text-sm leading-relaxed text-muted-foreground">Explore um assunto por vez, com espaço para ler, refletir e conversar com a AURA.</p></header>
+      <header className="space-y-1.5"><p className="text-xs font-semibold text-primary">Um tema, novos caminhos</p><h2 className="font-display text-3xl leading-tight">Suas jornadas</h2><p className="max-w-lg text-sm leading-relaxed text-muted-foreground">Escolha qualquer assunto e leia no seu ritmo, com espaço para refletir e conversar com a AURA.</p></header>
       {currentJourney && <section className="prayer-feature journey-feature relative isolate overflow-hidden rounded-lg">
         <img src={journeyArtwork(currentJourney.id)} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="prayer-feature-shade absolute inset-0" aria-hidden="true" />
@@ -206,7 +174,7 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
       </section>}
       {!currentJourney && <div className="space-y-3"><p className="text-sm text-muted-foreground">O que você quer explorar neste momento?</p><div className="flex flex-wrap gap-2">{Object.keys(goalTopics).map((goal) => <Button key={goal} size="sm" variant={selectedGoal === goal ? "default" : "outline"} aria-pressed={selectedGoal === goal} className="rounded-full" onClick={() => setSelectedGoal(selectedGoal === goal ? "" : goal)}>{goal}</Button>)}</div></div>}
       {currentJourney && <section className="space-y-4"><h3 className="font-display text-xl">Em andamento</h3><div className="grid grid-cols-2 gap-4">{poster(currentJourney, journeyPaused ? "Pausada" : `${progress}% concluída`)}</div></section>}
-      {availableJourneys.length > 0 && <section className="space-y-4"><div className="flex items-center justify-between"><h3 className="font-display text-xl">Para descobrir</h3><span className="text-xs text-muted-foreground">{availableJourneys.length} jornadas</span></div><div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5">{availableJourneys.map((journey) => poster(journey, "Para explorar"))}</div></section>}
+      {availableJourneys.length > 0 && <section className="space-y-4"><div className="flex items-center justify-between"><h3 className="font-display text-xl">Para descobrir</h3><span className="text-xs text-muted-foreground">{availableJourneys.length} jornadas</span></div><div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-5">{availableJourneys.map((journey) => poster(journey, episodeProgress.some((row) => row.journey_id === journey.id && row.opened_at) ? "Em leitura" : "Para explorar"))}</div></section>}
       {completedJourneys.length > 0 && <section className="space-y-4"><h3 className="font-display text-xl">Sua biblioteca</h3><div className="grid grid-cols-2 gap-x-4 gap-y-6">{completedJourneys.map((item) => poster(item.journey!, "Concluída ✓"))}</div></section>}
       {!journeys.length && <p className="py-8 text-center text-muted-foreground">Novas jornadas estão sendo preparadas.</p>}
 
@@ -225,51 +193,23 @@ export function JornadasTab({ userId, profile, onJourneyChanged }: JornadasTabPr
             </div>
             <div className="space-y-5 p-5 sm:p-6">
               {detailJourney.id === currentJourneyId && <div className="space-y-3"><div className="flex items-center justify-between text-xs"><span>{completedCurrentCount} de {detailJourney.total_episodes} concluídos</span><span>{progress}%</span></div><Progress value={progress} className="h-1.5" /><Button variant="outline" size="sm" disabled={pauseJourney.isPending} onClick={() => pauseJourney.mutate()}>{journeyPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{journeyPaused ? "Retomar jornada" : "Pausar jornada"}</Button>{pauseJourney.isError && <p className="text-sm text-destructive">Não foi possível atualizar agora. Tente novamente.</p>}</div>}
-              {!currentJourney && !completedSet.has(detailJourney.id) && <Button className="w-full rounded-full" disabled={chooseJourney.isPending} onClick={() => requestJourneyChange(detailJourney.id)}>{chooseJourney.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4" />}Começar esta jornada</Button>}
-              {completedSet.has(detailJourney.id) && !currentJourney && <Button variant="outline" className="w-full" onClick={() => requestJourneyChange(detailJourney.id)}><RotateCcw className="h-4 w-4" />Refazer jornada</Button>}
-              {currentJourney && detailJourney.id !== currentJourneyId && !completedSet.has(detailJourney.id) && <p className="text-sm text-muted-foreground">Você pode conhecer os temas agora e começar esta jornada quando concluir a atual.</p>}
-              {chooseJourney.isError && <p className="text-sm text-destructive">{chooseJourney.error.message}</p>}
+              {detailJourney.id !== currentJourneyId && <p className="text-sm text-muted-foreground">Todos os episódios estão disponíveis. Abra o que quiser; seu progresso em cada jornada fica guardado.</p>}
+              {detailJourney.id !== currentJourneyId && <p className="text-xs text-muted-foreground">{episodeProgress.filter((row) => row.journey_id === detailJourney.id && row.status === "completed").length} de {detailJourney.total_episodes} concluídos</p>}
               <h3 className="font-display text-xl">Episódios</h3>
               {loadingDetailEpisodes && <div role="status" className="flex justify-center py-5"><Loader2 className="h-5 w-5 animate-spin" /><span className="sr-only">Carregando episódios</span></div>}
               {detailError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os episódios. Feche e tente novamente.</p>}
               <div className="space-y-2">{detailEpisodes.map((episode) => {
-                const readable = journeyEpisodeReadable(detailJourney.id, currentJourneyId, completedSet.has(detailJourney.id));
                 const state = episodeProgress.find((row) => row.episode_id === episode.id);
-                const row = <><span className="portal-area-content flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{String(episode.episode_number).padStart(2, "0")}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{episode.title}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{readable ? completedSet.has(detailJourney.id) ? "Concluído" : journeyReadingLabel(state) : "Escolha esta jornada para ler"}{readable && state?.status === "in_progress" ? ` · ${state.progress_percent}%` : ""}{readable && episode.id === lastReadId ? " · Último lido" : ""}</span></span>{readable ? state?.status === "completed" || completedSet.has(detailJourney.id) ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ArrowRight className="h-4 w-4 shrink-0 text-primary" /> : <LockKeyhole className="h-4 w-4 shrink-0 text-muted-foreground" />}</>;
-                return readable ? <Button key={episode.id} variant="ghost" asChild className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border px-3 py-4 text-left"><Link to={journeyEpisodePath(episode.id, detailJourney.id, userId, searchParams.get("t"))}>{row}</Link></Button> : <div key={episode.id} className="flex items-center gap-3 rounded-xl border px-3 py-4">{row}</div>;
+                const row = <><span className="portal-area-content flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{String(episode.episode_number).padStart(2, "0")}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{episode.title}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{journeyReadingLabel(state)}{state?.status === "in_progress" ? ` · ${state.progress_percent}%` : ""}{episode.id === lastReadId ? " · Último lido" : ""}</span></span>{state?.status === "completed" ? <Check className="h-4 w-4 shrink-0 text-primary" /> : <ArrowRight className="h-4 w-4 shrink-0 text-primary" />}</>;
+                return <Button key={episode.id} variant="ghost" asChild className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border px-3 py-4 text-left"><Link to={journeyEpisodePath(episode.id, detailJourney.id, userId, searchParams.get("t"))}>{row}</Link></Button>;
               })}</div>
-              <p className="text-xs leading-relaxed text-muted-foreground">Todos os episódios da jornada escolhida estão disponíveis em texto. Leia na ordem e no ritmo que preferir; a conclusão é confirmada por você.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">Todos os episódios de todas as jornadas estão disponíveis em texto. Leia na ordem e no ritmo que preferir; a conclusão é confirmada por você.</p>
             </div>
           </>}
         </Dialog.Content></Dialog.Portal>
       </Dialog.Root>
 
-      <AlertDialog open={Boolean(pendingJourneyId)} onOpenChange={(open) => !open && setPendingJourneyId(null)}>
-        <AlertDialogContent className="portal-dialog w-[calc(100%-2rem)] max-w-sm p-6">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-display">{currentJourney ? "Trocar sua jornada atual?" : "Refazer esta jornada?"}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {currentJourney
-                ? `Você está acompanhando “${currentJourney.title}”. Ao trocar, a nova jornada começará do primeiro episódio.`
-                : "Ela começará novamente pelo primeiro episódio. A versão concluída continuará registrada no seu histórico."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {chooseJourney.isError && <p className="text-sm text-destructive">{chooseJourney.error.message}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Continuar como está</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={chooseJourney.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                if (pendingJourneyId) chooseJourney.mutate(pendingJourneyId);
-              }}
-            >
-              {chooseJourney.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {currentJourney ? "Trocar jornada" : "Refazer jornada"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   );
 }

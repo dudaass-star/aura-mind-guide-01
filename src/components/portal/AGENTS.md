@@ -18,9 +18,9 @@
 - Prayer posters give each track a distinct contemporary, intimate cinematic setting, scale and palette (neither generic lifestyle nor religious-film imagery) in clean 2:3 CDN artwork from the shared catalog for cards and full-screen playback, rendering titles as live Figtree overlays; the player opens with captions off, central controls and sharp full-screen artwork. Short caption segments derive from existing cue intervals; timed immersion only runs during unblocked playback and resets on interaction, preserving audio and keyboard access.
 - The Início and Explorar entry cards for Orações and Meditações use the fixed cinematic covers of "Por quem eu amo" and "Respiração 4-7-8" from the shared catalogs; this keeps the category doors on the approved poster look instead of the older painting artwork.
 
-- Journey posters open read-only episode details before selection; all episodes of the selected journey are immediately readable while existing selection actions remain authoritative, so browsing a cover never starts or changes a journey.
+- Journey posters open read-only details; every active catalog episode links directly to reading. Only opening an episode updates the current journey via manage_portal_journey_internal, preserving all progress and reflections when switching topics.
 
-- Journey season access is enforced by manage_portal_journey_internal; completion requires every episode, not the final episode number, so out-of-order reading cannot falsely finish a journey.
+- Journey catalog access is enforced by manage_portal_journey_internal with entitlement and active-content checks; completion requires every episode and counts each journey once, so cross-journey reading and rereads never erase or inflate progress.
 
 - Today journey continuation uses the selected, unpaused journey and prioritizes last reading then the first pending episode; bulk season availability must not recommend an arbitrary newly created row.
 
