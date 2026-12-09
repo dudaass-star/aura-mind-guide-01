@@ -47,10 +47,10 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 ### 2. Remover recortes e duplicações
 
 - Renomear “Semanais & Conversão” para “Checkout e cobrança”, preservando a rota e o valor interno da aba.
-- Remover todos os `trialCards`, funil semanal Stripe, distribuição por plano desse funil, variação de cartão, recorrência por plano exclusiva de cartão e notas de MRR/Stripe incompatíveis.
+- Remover trialCards, funil semanal Stripe, sua distribuição por plano, variação de cartão, recorrência por plano exclusiva e notas MRR/Stripe. Retirar também Cobrados/Sucesso/Taxa exclusivos Stripe e etapas somente cartão/semanal dos blocos mistos, preservando o restante.
 - Remover “Cancelamento da base inicial · cartão”, seus detalhes exclusivos, “Churn Rate” e “Legado” de Cancelamentos. Churn principal permanece apenas no Panorama; deixar referência à Visão geral se necessário, sem um terceiro número.
 - Remover conversão madura e recuperação de cartões, por serem recortes legados incompatíveis. Remover os recortes de retenção por coorte que dependem exclusivamente de assinaturas Stripe, sem substituí-los por um painel novo.
-- Remover o cartão duplicado de sessões concluídas e a repetição do Panorama em Engajamento. Manter os detalhes complementares de duração/mensagens por sessão, com descrição correta da coorte pela data agendada.
+- Remover o cartão duplicado de sessões concluídas e a repetição do Panorama em Engajamento. Manter duração/mensagens por sessão pela data agendada. Corrigir a média de mensagens: hoje pondera igualmente usuários, não sessões; usar total de mensagens nas sessões dividido pelo total de sessões válidas, com teste.
 - Preservar dados úteis do cancelamento interno, com período e sem vender contagem de ações como churn de assinantes. Remover a contagem “Cancelamentos” cuja fonte é a coorte exclusiva do cartão.
 - Preservar custo de IA da fase 3; retirar apenas duplicações do mesmo saldo/margem quando já exibidos no bloco de custos.
 
@@ -60,7 +60,7 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 - Reutilizar os dias já produzidos pelo Panorama, com a mesma coorte: data agendada BRT, completed/no_show, sem demo. Somar segunda–domingo, incluindo semanas sem sessões.
 - Comparecimento = realizadas / (realizadas + faltas). Denominador zero aparece como “—”, não como 0% ou 100%.
 - Semana atual: “em andamento”; cortadas pelo filtro: “parcial no período”. Não buscar dias externos. Validar semanas fechadas com intervalo completo.
-- Manter o gráfico diário existente como detalhamento, sem duplicar o cartão de total de sessões.
+- Manter o gráfico diário como detalhamento, sem total duplicado.
 
 ### 4. Avisos de sessão que falharam
 
@@ -82,15 +82,15 @@ Entregar tabela individual: cartão, aba, fonte, respeita período (sim/não), d
 - **Checkout e cobrança:** checkout/landing/cobrança usam período geral; retenção recebe limites BRT. PIX diário, disputas, sinal/reconciliação Meta e recuperação mantêm seus recortes identificados no título. Não alterar a lógica desses blocos nesta fase.
 - **Cancelamentos:** retirar contagem exclusiva de cartão e churn legado. Preservar pausas/motivos internos com período, demo e paginação, identificando contagem de ações, não perdas de assinantes.
 
-Incluir também os removidos. Não apresentar fallback como valor confirmado.
+Incluir removidos; sem fallback como valor confirmado.
 
 ## Detalhes técnicos
 
-Arquivos: AdminEngagement, BusinessDashboard, MonthlyChurnChart, componentes de checkout/landing/cobrança, títulos PIX/disputas, helper de datas e testes. No servidor, somente admin-business-dashboard (avisos) e admin-engagement-metrics (correções comprovadas dos cartões remanescentes). Preservar autenticação e chamador interno de snapshots. Nenhuma migração necessária. Documentação, regras técnicas e roadmap serão atualizados na implementação.
+Arquivos: AdminEngagement, BusinessDashboard, MonthlyChurnChart, componentes de checkout/landing/cobrança, títulos PIX/disputas, helper de datas e testes. Servidor: somente admin-business-dashboard (avisos) e admin-engagement-metrics (correções dos cartões). Preservar autenticação e chamador interno de snapshots. Nenhuma migração necessária. Documentação, regras técnicas e roadmap serão atualizados na implementação.
 
 ## Validação
 
-1. Testes de últimos N dias inclusivos, virada BRT, segunda/domingo, mudança de mês/ano, fevereiro, personalizado inválido, URL e comparecimento com/sem denominador.
+1. Testes: últimos N dias, virada BRT, semana/mês/ano, fevereiro, personalizado inválido, URL, comparecimento e média por sessão.
 2. SQL independente das sessões semanais, incluindo comparação acima e explicação verificável da divergência de 26/10; avisos por categoria/tipo/canal/motivo com mesmos limites.
 3. Navegador admin: todas as abas, URL/voltar, filtro único, períodos personalizados, exceções explícitas, ausência dos blocos removidos e dados dos novos blocos. Bloquear escritas e chamadas de envio/IA nos testes.
 4. Verificar acesso administrativo do bloco de pessoas. Testes sem login/não-admin recusados; nenhuma política pública nova.
