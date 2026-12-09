@@ -1,3 +1,9 @@
+## Preservação de perfis e limpeza protegida
+- [x] Corrigida somente cleanup-inactive-users: cancelados preservados, trials nunca pagantes após 12 meses.
+- [x] Dry_run admin e cron: HTTP200, zero candidatos/zero exclusões; SQL concorda, 20 testes e deno check OK.
+- [x] Implantada só a limpeza; job gerenciado29255 conferido às06:00UTC; job15 removido; dry_run:false apenas no próximo horário agendado.
+- [x] Relatório docs/admin/limpeza-perfis.md; 114 cancelados preservados; nenhuma exclusão, mensagem, IA ou publicação na validação.
+
 ## Painel de gestão — Fase 6: conversão
 - [x] Aplicar agregações administrativas de conversão e recuperação histórica.
 - [x] Cron gerenciado: simulação22:41 e execução22:44 HTTP200, cinco ofertas/zero mudanças/zero erros; antigo removido, minuto17 preservado.
