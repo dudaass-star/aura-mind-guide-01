@@ -20,8 +20,8 @@ Não alterar Aura, TTS, micro-agentes, agentes de negócio, templates, `system_c
 
 1. Adaptar `reconcile-retention-offers` para `authenticateCronRequest`, mantendo temporariamente a autenticação interna existente durante a troca. Permitir JWT admin via `getClaims` + `has_role` exclusivamente com `dry_run:true`.
 2. Validar `dry_run` e `limit`; retornar quantidades examinadas, mudanças propostas e erros. Não alterar a lógica comercial de reconciliação nem permitir gravações/eventos na simulação.
-3. Implantar a função e executar uma simulação autenticada. Mostrar quantas ofertas foram examinadas, mudariam para `paid/applied`, permaneceriam ou tiveram erro. Não presumir que as cinco pendentes terão mudança. A leitura real da Stripe necessária a essa conferência é permitida; não é envio nem chamada de IA.
-4. Criar o substituto gerenciado `reconcile-retention-offers-hourly-managed`, mesmo minuto 17, alvo `reconcile-retention-offers`, inicialmente com `{ "dry_run": true, "limit": 100 }`. A ferramenta estruturada gera o comando `lovable:authenticated-cron:v1`; não escrever SQL HTTP ou credenciais manualmente.
+3. Implantar a função e executar uma simulação autenticada. Mostrar quantas ofertas foram examinadas, mudariam para `paid/applied`, permaneceriam ou tiveram erro. A leitura real da Stripe necessária a essa conferência é permitida; não é envio nem chamada de IA.
+4. Criar o substituto gerenciado `reconcile-retention-offers-hourly-managed`, mesmo minuto 17, alvo `reconcile-retention-offers`, inicialmente com `{ "dry_run": true, "limit": 100 }`. A ferramenta gera `lovable:authenticated-cron:v1`, sem SQL HTTP ou credenciais manuais.
 5. Verificar uma execução agendada em simulação antes de ativar `dry_run:false`. Se houver erro de autenticação ou conferência, manter a execução efetiva desativada e registrar a pendência.
 6. Após a simulação válida, pausar somente o job antigo identificado e atualizar o gerenciado para execução efetiva. Conferir sua primeira reconciliação bem-sucedida; só então retirar o job antigo e sua compatibilidade de autenticação. Preservar a idempotência existente.
 
@@ -59,11 +59,9 @@ Na linha de cancelamento: informação secundária **Aceitaram a oferta: N**. Se
 
 ## 3. Recuperação de checkout sem teto no cliente
 
-Substituir a leitura integral de `checkout_recovery_attempts` por agregação SQL, sem aumentar o limite de `fetchAllPages`.
+Substituir a leitura integral de tentativas e checkouts por agregação SQL, sem aumentar `fetchAllPages`. Preservar a classificação atual: atividade real, sessão mais recente por identidade, enviados/pulados/falhas, conclusão e último toque. Pulo não vira envio; atribuição não é redesenhada.
 
-Mover para o servidor a classificação que alimenta contadores de e-mail, WhatsApp e resultado: atividade real, sessão mais recente por identidade, tentativas enviadas/puladas/falhas, datas de conclusão e último toque. Preservar regras atuais; pulo não é envio. Não reescrever atribuição nesta fase.
-
-Devolver todos os totais já calculados e, separadamente, somente a lista limitada que a tela mostra (até 100 pessoas, inicialmente cinco). Preservar o rótulo histórico desse bloco; a nova tabela do item 2 é que respeita o período. Nenhuma mudança nos agentes ou na régua.
+Devolver totais completos e lista limitada (até 100 pessoas, inicialmente cinco), preservando o rótulo histórico do bloco. A tabela nova do item 2 usa o período. Nenhuma mudança na régua ou nos agentes.
 
 ## SQL/RPC e arquivos previstos
 
@@ -86,9 +84,9 @@ result = GROUP BY linha → abordadas, pagaram, maduras,
                          pagaram_maduras, percentual, em_observacao, aceitaram
 ```
 
-Usar CTEs materializadas onde evitarem repetição do snapshot e `EXISTS` para não multiplicar pessoas por pagamentos. Índices apenas se a consulta demonstrar necessidade. Conferência independente em SQL com mesma janela BRT, mas agregação separada.
+Usar CTEs materializadas e `EXISTS` contra duplicações; índices só se necessários. Conferir com SQL independente na mesma janela BRT.
 
-Arquivos previstos: migração SQL, `reconcile-retention-offers/index.ts` e testes locais, `AdminEngagement.tsx`, um componente compacto para a tabela, testes das regras, documentação e roadmap. Não alterar `admin_recovery_conversion` da fase 4. Implantar somente reconciliação e função do painel estritamente necessária; não publicar o site.
+Arquivos: migração, reconciliação e testes, `AdminEngagement.tsx`, tabela compacta, testes de regras, documentação e roadmap. Preservar a RPC da fase 4. Implantar só a reconciliação e função do painel necessária; sem publicar.
 
 ## Validação e entrega da implementação
 
