@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Diagnóstico Meta: inspeciona token, WABA, app e subscriptions de webhook.
 // Opcionalmente tenta inscrever a WABA no app com o campo "messages".
 //
@@ -45,6 +46,8 @@ async function gpostForm(path: string, token: string, payload: Record<string, st
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const token = Deno.env.get('META_WHATSAPP_ACCESS_TOKEN');
   const phoneId = Deno.env.get('META_WHATSAPP_PHONE_NUMBER_ID');

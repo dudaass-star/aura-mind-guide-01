@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 /**
  * Endpoint de teste — dispara o template de recuperação (15min ou 24h)
  * para um número arbitrário via subaccount Twilio.
@@ -21,6 +22,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   try {
     const body = await req.json().catch(() => ({}));

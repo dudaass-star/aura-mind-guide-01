@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendProactive, sendForcedTemplate } from "../_shared/whatsapp-provider.ts";
@@ -35,6 +36,8 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   try {
     const { user_id, episode_id, phone, force_template = false } = await req.json();

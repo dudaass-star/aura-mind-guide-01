@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Edge function isolada para testar o novo número Meta aprovado
 // WABA 4389879528007597 / Phone Number ID 1102172772986795 (+1 555-958-6099)
 // Whitelist: SÓ envia para o Eduardo (5551981519708). Qualquer outro destinatário => 403.
@@ -10,6 +11,8 @@ const META_GRAPH_VERSION = 'v21.0';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   try {
     const token = Deno.env.get('META_WHATSAPP_ACCESS_TOKEN');

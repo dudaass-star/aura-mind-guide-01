@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Edge function: inter-schema-probe
 // Descobre o SHAPE real dos payloads de Pix Automático do Inter perguntando à
 // própria API: o Bacen responde 400 com `violacoes[]` listando campo por campo o
@@ -15,6 +16,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const url = new URL(req.url);
   const which = url.searchParams.get("probe") || "all";

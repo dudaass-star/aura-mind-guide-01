@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Backfill one-shot: preenche profiles.billing_cycle pra usuários ativos que
 // estão com NULL. Lê a assinatura ativa no Stripe (por email) e detecta o ciclo
 // pelo priceId. Para PIX Asaas, infere via asaas_payments.billing_period.
@@ -64,6 +65,8 @@ function asaasCycle(period: string | null | undefined): string | null {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
   if (!stripeKey) return new Response(JSON.stringify({ error: "STRIPE_SECRET_KEY missing" }), { status: 500, headers: corsHeaders });

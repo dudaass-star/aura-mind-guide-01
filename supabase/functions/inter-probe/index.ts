@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Edge function: inter-probe
 // Fase 0-B: prova de viabilidade do Banco Inter como trilho de PIX Automático.
 //
@@ -20,17 +21,12 @@ const API_BASE = "https://cdpj.partners.bancointer.com.br";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
-  const internal = Deno.env.get("INTERNAL_WEBHOOK_SECRET");
-  const provided = req.headers.get("x-internal-secret");
   const url = new URL(req.url);
-  // `?capability=1` responde só a pergunta do runtime (existe suporte a mTLS?).
-  // Não toca em credencial nem em rede externa, então é seguro sem o segredo.
+  // `?capability=1` responde só à pergunta do runtime, também sob autenticação.
   const capabilityOnly = url.searchParams.get("capability") === "1";
-  // `?diagnose=1`: roda a sonda sem expor segredo nenhum (tokens são omitidos e
-  // apenas status HTTP/erros de handshake voltam). Serve para validar credencial
-  // recém-cadastrada sem precisar do INTERNAL_WEBHOOK_SECRET em mãos.
-  const diagnose = url.searchParams.get("diagnose") === "1";
   if (capabilityOnly) {
     return new Response(
       JSON.stringify({
@@ -40,13 +36,6 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-  if (!diagnose && (!internal || provided !== internal)) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
   const steps: Record<string, unknown> = {};
 
   // 1. O runtime suporta certificado de cliente?

@@ -1,3 +1,10 @@
+## Painel de gestão — Fase 1: segurança
+- [x] Remover de Indicadores os dois botões de disparo, seus handlers e estados exclusivos; ausência conferida no navegador administrativo.
+- [x] Desativar notify-users-email com HTTP 410, sem consultas, envios ou exposição de e-mails; resposta real 410 confirmada também com administrador.
+- [x] Proteger as 35 funções indicadas por administrador autenticado ou service role antes de qualquer operação; nenhuma já tinha o padrão exigido e não havia chamadas reais por cron, webhook ou outra função.
+- [x] Enviar a sessão administrativa em AdminTests via invoke e preservar AdminInstances, que já usava invoke; Authorization confirmado em chamada interceptada, sem execução real.
+- [x] Validar 35 recusas anônimas 401, administrador 200 apenas listando testes e usuário comum 403; 38 testes locais passaram e build OK. Nenhum disparo ou teste interno executado; sem publicar.
+
 ## Jornadas — limpeza dos disparos antigos
 - [x] Remover os agendamentos periodic-content-tuesday (13) e periodic-content-friday (14); remoção confirmada pela nova listagem. Outros agendamentos preservados e operação legada conferida no banco como inativa. Convite inicial às Jornadas, relatórios, leituras e reflexões não alterados.
 

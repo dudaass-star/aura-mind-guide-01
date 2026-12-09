@@ -12,7 +12,7 @@ import DisputasPixPanel from '@/components/admin/DisputasPixPanel';
 import PaymentDunningPanel from '@/components/admin/PaymentDunningPanel';
 import BusinessDashboard from '@/components/admin/BusinessDashboard';
 
-import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, Send, CalendarIcon, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
+import { ArrowLeft, Users, MessageSquare, Clock, BarChart3, RefreshCw, TrendingUp, UserPlus, Percent, Timer, XCircle, ArrowRightLeft, ArrowDown, CalendarIcon, DollarSign, UserMinus, ShoppingCart, RotateCcw, CheckCircle2, AlertCircle, CreditCard, Mail, ChevronDown, MessageCircle, Heart, BookOpen } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
@@ -362,8 +362,6 @@ export default function AdminEngagement() {
   const [churnDiag, setChurnDiag] = useState<ChurnDiagnosis | null>(null);
   const [churnDiagLoading, setChurnDiagLoading] = useState(false);
   const [churnWindowDays, setChurnWindowDays] = useState<number>(60);
-  const [blasting, setBlasting] = useState(false);
-  const [sendingEmail, setSendingEmail] = useState(false);
   const [dateFrom, setDateFrom] = useState<Date>(subDays(new Date(), 29));
   const [activeTab, setActiveTab] = useState('overview');
   const [costsOpen, setCostsOpen] = useState(false);
@@ -748,60 +746,6 @@ export default function AdminEngagement() {
     })();
   }, [isAdmin, dateFrom, dateTo]);
 
-  const handleReactivationBlast = async () => {
-    if (!confirm('Enviar mensagem de reativação para todos os trials finalizados?')) return;
-    setBlasting(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('No session');
-
-      const { data, error } = await supabase.functions.invoke('reactivation-blast', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-
-      if (error) throw error;
-      toast({
-        title: 'Disparo concluído!',
-        description: `${data.sent} mensagens enviadas${data.errors > 0 ? `, ${data.errors} erros` : ''}.`,
-      });
-    } catch (err: unknown) {
-      toast({
-        title: 'Erro no disparo',
-        description: err instanceof Error ? err.message : 'Erro desconhecido',
-        variant: 'destructive',
-      });
-    } finally {
-      setBlasting(false);
-    }
-  };
-
-  const handleSendEmailNotification = async () => {
-    if (!confirm('Enviar email de aviso de manutenção para todos os usuários ativos/trial com email cadastrado?')) return;
-    setSendingEmail(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('No session');
-
-      const { data, error } = await supabase.functions.invoke('notify-users-email', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-
-      if (error) throw error;
-      toast({
-        title: 'Emails enviados!',
-        description: `${data.sent} enviados, ${data.failed} falhas (de ${data.total} total).`,
-      });
-    } catch (err: unknown) {
-      toast({
-        title: 'Erro no envio',
-        description: err instanceof Error ? err.message : 'Erro desconhecido',
-        variant: 'destructive',
-      });
-    } finally {
-      setSendingEmail(false);
-    }
-  };
-
   if (isLoading || !isAdmin) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -957,10 +901,6 @@ export default function AdminEngagement() {
                 })()}
               </span>
             )}
-            <Button variant="outline" size="sm" onClick={handleSendEmailNotification} disabled={sendingEmail} className="h-8 border-primary/30 text-primary hover:bg-primary/10">
-              <Mail className={`h-4 w-4 mr-1 ${sendingEmail ? 'animate-pulse' : ''}`} />
-              {sendingEmail ? 'Enviando...' : 'Aviso por Email'}
-            </Button>
           </div>
         </div>
 
@@ -2230,19 +2170,6 @@ export default function AdminEngagement() {
                   </Collapsible>
                 )}
 
-                {/* 7. Botão Reativar */}
-                <Card>
-                  <CardContent className="flex items-center justify-between py-4">
-                    <div>
-                      <p className="font-medium text-foreground">Reativar Semanais Finalizados</p>
-                      <p className="text-xs text-muted-foreground">Envia mensagem conversacional e reseta contador para continuar o fluxo</p>
-                    </div>
-                    <Button onClick={handleReactivationBlast} disabled={blasting} variant="outline" size="sm">
-                      <Send className={`h-4 w-4 mr-2 ${blasting ? 'animate-pulse' : ''}`} />
-                      {blasting ? 'Enviando...' : 'Disparar'}
-                    </Button>
-                  </CardContent>
-                </Card>
               </>
             )}
           </TabsContent>

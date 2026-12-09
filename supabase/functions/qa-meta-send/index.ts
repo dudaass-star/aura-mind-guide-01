@@ -1,8 +1,11 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // QA: envia mensagem de teste via Meta WhatsApp Cloud API
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const token = Deno.env.get('META_WHATSAPP_ACCESS_TOKEN');
   const phoneId = Deno.env.get('META_WHATSAPP_PHONE_NUMBER_ID');

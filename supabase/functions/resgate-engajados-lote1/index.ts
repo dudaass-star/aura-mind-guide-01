@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Disparo pontual (Lote 1) de reencontro para clientes super engajados inativos.
 // Lista fixa e idempotente: pula quem já recebeu reativação nos últimos 30 dias
 // ou falou com a AURA nas últimas 24h. Respeita horário silencioso 22h-08h BRT.
@@ -25,6 +26,8 @@ const LOTE1 = [
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const authError = await requireAdminOrServiceRole(req, cors);
+  if (authError) return authError;
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
   try {

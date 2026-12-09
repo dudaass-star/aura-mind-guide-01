@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // One-off: cancela subs Stripe (active/past_due/trialing) de clientes que
 // migraram pra PIX Asaas. Chamado manualmente com { emails: string[], dry_run?: boolean }.
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -9,6 +10,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
   if (!stripeKey) {

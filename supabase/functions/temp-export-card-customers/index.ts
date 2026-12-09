@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { normalizeBrazilianPhone } from "../_shared/zapi-client.ts";
 
@@ -27,6 +28,8 @@ function toRow(name: string, email: string, phoneRaw: string, created: number): 
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
     apiVersion: "2025-08-27.basil",

@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 /**
  * Diagnóstico da subconta de recuperação (Twilio):
  * - lê templates no Content API (variáveis, tipos, aprovações Meta)
@@ -15,6 +16,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   const sid = Deno.env.get("TWILIO_RECOVERY_ACCOUNT_SID");
   const token = Deno.env.get("TWILIO_RECOVERY_AUTH_TOKEN");

@@ -1,7 +1,8 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Backfill one-shot: reenvia Meta CAPI Purchase para compras Stripe das últimas N horas.
 // Idempotente — Meta deduplica por event_id (= session.id). Pula renovações/upgrades/returning
 // (regra: Purchase só na 1ª compra). Asaas também coberto se houver paid_at recente.
-// Protegido por header x-admin-secret == INTERNAL_WEBHOOK_SECRET.
+// Protegido por administrador autenticado ou service role interna.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { resolveProfile } from "../_shared/profile-resolver.ts";
@@ -20,16 +21,10 @@ const PLAN_NAMES: Record<string, string> = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   try {
-    const adminSecret = Deno.env.get("INTERNAL_WEBHOOK_SECRET");
-    if (!adminSecret || req.headers.get("x-admin-secret") !== adminSecret) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const body = await req.json().catch(() => ({}));
     const hours = Math.min(Math.max(Number(body.hours) || 48, 1), 168);
     const dryRun = !!body.dryRun;

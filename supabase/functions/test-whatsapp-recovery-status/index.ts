@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 /**
  * Diagnóstico: consulta status final + alertas de uma mensagem da subaccount Twilio.
  * POST { "messageSid": "MMxxxx" }
@@ -26,6 +27,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
   try {
     const { messageSid, contentSid } = await req.json();
     if (contentSid) {

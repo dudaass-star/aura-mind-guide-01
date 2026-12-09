@@ -1,8 +1,11 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2025-08-27.basil" });
 
   // Modo "payments": recebe lista de customer_ids e devolve último pagamento de cada um

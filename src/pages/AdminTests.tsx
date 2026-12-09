@@ -61,7 +61,6 @@ export default function AdminTests() {
     setCompletedTests(0);
     setCurrentTest(null);
 
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     const collectedResults: TestResult[] = [];
     let sessionId: string | null = null;
 
@@ -85,18 +84,11 @@ export default function AdminTests() {
           body.session_id = sessionId;
         }
 
-        const res = await fetch(`${supabaseUrl}/functions/v1/run-system-tests`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
+        const { data, error: invokeError } = await supabase.functions.invoke('run-system-tests', { body });
 
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(`${test.label}: ${errData.error || `HTTP ${res.status}`}`);
+        if (invokeError) {
+          throw new Error(`${test.label}: ${invokeError.message}`);
         }
-
-        const data = await res.json();
         if (data.result) {
           // Capture session_id from part1 for part2
           if (test.key === 'session_part1' && data.result.details?.session_id) {
@@ -116,14 +108,12 @@ export default function AdminTests() {
 
       // Generate verdict
       setCurrentTest('verdict');
-      const verdictRes = await fetch(`${supabaseUrl}/functions/v1/run-system-tests`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ test: 'verdict', results: collectedResults }),
+      const { data: verdictJson, error: verdictError } = await supabase.functions.invoke('run-system-tests', {
+        body: { test: 'verdict', results: collectedResults },
       });
+      if (verdictError) throw verdictError;
 
-      if (verdictRes.ok) {
-        const verdictJson = await verdictRes.json();
+      if (verdictJson) {
         setVerdictData({
           verdict: verdictJson.verdict,
           suggestions: verdictJson.suggestions || [],

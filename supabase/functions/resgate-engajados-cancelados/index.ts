@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Campanha pontual de reencontro para clientes cancelados super engajados.
 // Fora da janela de 24h a Meta só entrega template aprovado: enviamos o
 // template da categoria `reconnect` (cheking_7dias2). Se a pessoa responder,
@@ -19,6 +20,8 @@ const MIN_MENSAGENS = 200;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const authError = await requireAdminOrServiceRole(req, cors);
+  if (authError) return authError;
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
   try {

@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 // Diagnóstico one-shot dos tokens Meta: META_ACCESS_TOKEN (Ads/CAPI) e META_WHATSAPP_ACCESS_TOKEN.
 // Não loga o token; só metadata (app_id, scopes, expires_at, is_valid).
 
@@ -29,6 +30,8 @@ async function inspect(token: string | undefined, label: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   // Diagnóstico one-shot: retorna apenas metadata (sem expor token).
   // Será removido logo após o diagnóstico.

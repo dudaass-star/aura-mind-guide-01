@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { getPhoneVariations } from "../_shared/zapi-client.ts";
 
@@ -10,6 +11,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY")!;

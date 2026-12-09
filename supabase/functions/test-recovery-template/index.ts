@@ -1,3 +1,4 @@
+import { requireAdminOrServiceRole } from "../_shared/admin-auth.ts";
 import { getRecoveryAlerts, getRecoveryMessage, listRecoveryMessages, sendRecoveryTemplate } from "../_shared/twilio-recovery-client.ts";
 
 const corsHeaders = {
@@ -7,6 +8,8 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const authError = await requireAdminOrServiceRole(req, corsHeaders);
+  if (authError) return authError;
   try {
     const { phone, contentSid, name, messageSid, listOnly, vars, alerts } = await req.json();
     if (alerts && messageSid) {
