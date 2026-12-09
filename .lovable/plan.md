@@ -37,7 +37,7 @@ Inserir **Cobrança, retenção e reativação · período** antes dos blocos at
 | Retenção no cancelamento | quantidade | quantidade | percentual | quantidade |
 | Reativação | quantidade | quantidade | percentual | quantidade |
 
-Na linha de cancelamento: informação secundária **Aceitaram a oferta: N**. Sem gráfico, cadastro, edição ou disparo.
+Cancelamento mostra também **Aceitaram a oferta: N**.
 
 ### Regras
 
