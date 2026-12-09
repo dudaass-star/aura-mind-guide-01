@@ -17,7 +17,7 @@ Não alterar Aura, micro-agentes, agentes de negócio, cron, webhooks, templates
 
 ### Conferência inicial dos dados — 09/12/2026
 
-Consultas independentes, BRT, `scheduled_at`, status `completed`/`no_show`, sem demo:
+SQL independente: BRT, scheduled_at, completed/no_show, sem demo:
 
 | Semana | Realizadas atuais | Faltas atuais | Conferência com a tabela enviada |
 |---|---:|---:|---|
@@ -75,30 +75,13 @@ Avisos: confirmadas 144 falhas de `monthly_schedule_available` em 60 dias, Whats
 
 Entregar inventário final por cartão/subindicador com as colunas: cartão, aba, fonte, respeita período (sim/não), decisão e motivo. Não agrupar fontes diferentes sob uma definição única. Decisões-base:
 
-| Cartão/bloco | Aba | Fonte conferida | Período atual | Decisão |
-|---|---|---|---|---|
-| Mensalidades previstas/recebidas/vencidas/a receber/projeção | Visão geral | Panorama, cobranças e cópias dos provedores | Próprio | Manter; período geral |
-| Sessões realizadas e gráficos diários de uso | Visão geral | sessions.scheduled_at / messages in_app | Próprio | Manter gráficos; retirar total duplicado |
-| Churn recorrente / base / perdas | Visão geral | admin-monthly-churn | Meses próprios | Manter definição oficial; meses inteiros identificados |
-| Conversão D+7 / previstas / pagas / taxa | Visão geral | Coortes do Panorama | Próprio | Manter; período geral |
-| Potencial mensal, recorrência adimplente, risco, base conciliada | Receita | revenueReconciliation | Agora | Manter; título “agora” |
-| ARR e ARPU | Receita | Recorrência adimplente conciliada | Agora | Manter como projeção/estoque atual |
-| Jornadas e conversa no aplicativo | Receita | Progresso/eventos e chat_turn_metrics | Geral | Manter; conferir demo e denominadores |
-| Activation Rate / pagantes silenciosos | Receita | Perfis com trial_started_at e primeira mensagem | Histórico da base atual | Corrigir rótulo de coorte; não afirmar pagamento comprovado |
-| Correções por usuário / evolução semanal | Receita | user_memory_corrections | Geral + 8 semanas fixas | Manter; identificar recorte fixo no título ou alinhar ao período |
-| Match Meta (Purchase) | Receita | meta_capi_log | 30 dias fixos | Corrigir período BRT e paginação |
-| Fechamento de sessões | Receita | sessions, closure_mode | Geral, agendadas | Manter como diagnóstico complementar |
-| Diagnóstico D8–D30 | Receita | admin-churn-diagnosis | Janela própria | Preservar análise; retirar seletor interno e identificar janela fixa, sem mudar endpoint |
-| Usuários/mensagens/médias/retorno | Engajamento | metrics, messages e base ativa atual | Geral + base atual | Manter; rótulos sem confundir atividade com retenção histórica |
-| Tempo médio / mensagens por sessão | Engajamento | completed agendadas, started_at/ended_at | Geral | Manter; descrição correta |
-| Custo, projeção, custo por cliente, margem, cache e tabela IA | Engajamento | Agregação da fase 3 | Geral + base atual | Manter; corrigir apenas rótulos/período e duplicações |
-| PIX diário / disputas | Checkout e cobrança | Woovi, cobranças e disputas | Fixo / lista recente + histórico | Preservar; títulos com recortes explícitos, revisão na fase 6 |
-| Disparos de cobrança | Checkout e cobrança | dunning_attempts | Seleção própria | Período geral; regras intactas |
-| Funil de checkout / landing | Checkout e cobrança | checkout_funnel_events e checkout_sessions | Mês próprio | Período geral; definições ficam para fase 6 |
-| Reconciliação/sinal Meta do funil | Checkout e cobrança | meta-insights e meta_capi_log | 7 dias fixos | Preservar; título explícito |
-| Retenção: retidos/save rate/tier/meio/cancelaram | Checkout e cobrança | retention_events | Geral, fuso local | Corrigir limites BRT; regras intactas |
-| Recuperação: WhatsApp e checkout abandonado | Checkout e cobrança | checkout_sessions/attempts | Todo histórico | Preservar; título “todo o histórico” |
-| Pausados / motivos internos | Cancelamentos | cancellation_feedback | Geral | Manter; conferir demo/paginação; contar ações, não churn |
+- **Visão geral:** manter mensalidades, conversão D+7 e churn oficial; período geral, identificando coortes mensais inteiras. Preservar gráficos diários, retirar total de sessões duplicado.
+- **Receita:** manter potencial mensal/recorrência/risco/base conciliada, ARR e ARPU como estoque/projeção atual. Jornadas, conversa, correções e fechamento permanecem se respeitarem período, demo e denominadores. Match Meta passa ao período BRT, com paginação.
+- **Activation Rate e pagantes silenciosos:** hoje usam perfis com trial_started_at, não prova de pagamento. Corrigir o rótulo para essa coorte histórica da base atual, sem inventar nova métrica de pagantes.
+- **Diagnóstico D8–D30:** preservar análise, retirar seletor interno e identificar janela fixa, sem alterar admin-churn-diagnosis. Recortes exclusivos de retenção Stripe saem.
+- **Engajamento:** manter usuários/mensagens/médias/retorno, duração/mensagens por sessão e custos da fase 3. Rótulos distinguem atividade no período, base ativa atual e projeção. Retirar a repetição dos gráficos do Panorama.
+- **Checkout e cobrança:** checkout/landing/cobrança usam período geral; retenção recebe limites BRT. PIX diário, disputas, sinal/reconciliação Meta e recuperação mantêm seus recortes identificados no título. Não alterar a lógica desses blocos nesta fase.
+- **Cancelamentos:** retirar contagem exclusiva de cartão e churn legado. Preservar pausas/motivos internos com período, demo e paginação, identificando contagem de ações, não perdas de assinantes.
 
 Os removidos também constarão na tabela final, com suas fontes e justificativas. Valores sem cobertura confiável não receberão fallback que pareça confirmado.
 
