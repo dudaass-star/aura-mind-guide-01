@@ -7,6 +7,7 @@ import {
   email,
   hasPayment,
   latest,
+  disputeClosedAt,
   openDispute,
   patchFor,
   phone,
@@ -191,29 +192,42 @@ export async function buildPlan(
   if (owned.some(openDispute)) {
     plan.blocked.push("Disputa aberta ou encerramento não comprovado");
   }
-  // Disputas seguem os 5 anos do marco R2: em R2 são anonimizadas e as evidências apagadas;
-  // na exclusão a pedido ficam guardadas como defesa jurídica até esse prazo.
+  // Disputas seguem os 5 anos contados do mais recente entre o marco R2 (pagamento ou
+  // cancelamento) e o encerramento da disputa; nunca antes. Vencidas, em R2 são anonimizadas e
+  // as evidências apagadas; antes disso ficam guardadas como defesa jurídica.
   const paidDates = finance.flatMap((r) => [r.paid_at, r.entry_paid_at]);
-  if (kind === "identity_5y" && owned.length) {
-    add("woovi_disputes", owned);
-    const files = await store.storage("dispute-evidence", "");
+  if (["identity_5y", "requested"].includes(kind) && owned.length) {
+    const base = latest([
+      p.canceled_at || (kind === "requested" ? new Date().toISOString() : null),
+      ...paidDates,
+    ]);
+    const now = new Date();
+    const files = kind === "identity_5y"
+      ? await store.storage("dispute-evidence", "")
+      : [];
+    const due: Row[] = [];
     for (const d of owned) {
-      if (files.some((f) => f.name === evidenceName(d))) {
-        plan.files.push({ bucket: "dispute-evidence", name: evidenceName(d) });
+      const marker = latest([base, disputeClosedAt(d)])!;
+      if (kind === "identity_5y" && beforeMonths(marker, now, 60)) due.push(d);
+      else plan.deferred.push({ id: d.id, marker });
+    }
+    if (due.length) {
+      add("woovi_disputes", due);
+      for (const d of due) {
+        if (files.some((f) => f.name === evidenceName(d))) {
+          plan.files.push({ bucket: "dispute-evidence", name: evidenceName(d) });
+        }
       }
     }
-  } else if (kind === "requested" && owned.length) {
-    const marker = latest([
-      p.canceled_at || new Date().toISOString(),
-      ...paidDates,
-    ])!;
-    plan.deferred = owned.map((d) => ({ id: d.id, marker }));
-    plan.counts["woovi_disputes:preserved"] = owned.length;
-    plan.notes.push(
-      `${owned.length} disputa(s) encerrada(s) e evidências guardadas como defesa jurídica até ${
-        fiveYearsAfter(marker)
-      }; depois seguem a anonimização de 5 anos.`,
-    );
+    if (plan.deferred.length) {
+      const until = latest(plan.deferred.map((d) => d.marker))!;
+      plan.counts["woovi_disputes:preserved"] = plan.deferred.length;
+      plan.notes.push(
+        `${plan.deferred.length} disputa(s) encerrada(s) e evidências guardadas como defesa jurídica até ${
+          fiveYearsAfter(until)
+        }; depois seguem a anonimização de 5 anos.`,
+      );
+    }
   }
   const snapshots = await store.read("admin_billing_provider_snapshots");
   const references = new Set(
@@ -861,6 +875,11 @@ export async function runRetention(
         result.preserved++;
         continue;
       }
+      // Encerramento registrado depois do marco guardado adia o prazo; nunca antecipa.
+      if (
+        row &&
+        !beforeMonths(latest([state.manifest?.marker, disputeClosedAt(row)]), now, 60)
+      ) continue;
       result.breakdown.disputes_5y++;
       result.candidates++;
       if (dryRun) continue;

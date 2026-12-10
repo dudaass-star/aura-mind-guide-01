@@ -268,6 +268,52 @@ Deno.test("disputa guardada só entra na simulação após 5 anos e se continuar
   const open = await run("2021-03-01T12:00:00Z", { status: "OPEN" });
   assertEquals([open.breakdown.disputes_5y, open.preserved], [0, 1]);
 });
+Deno.test("REJECTED sem resolved_at libera R4 e conta 5 anos do updated_at mais recente", async () => {
+  const woovi = { status: "REJECTED", resolved_at: null, updated_at: "2026-04-10T15:00:00Z" };
+  const f = fixture(canceled, { read: financial(woovi) });
+  const plan = await buildPlan(f.store, canceled, "requested", [canceled], disputeSchema);
+  assertEquals(plan.blocked, []);
+  assertEquals(plan.deferred, [{ id: "d1", marker: "2026-04-10T15:00:00.000Z" }]);
+  assertEquals(plan.notes[0].includes("até 10/04/2031"), true);
+  assertEquals(f.writes(), 0);
+});
+Deno.test("status nulo ou desconhecido continua bloqueando", async () => {
+  for (const status of [null, "IN_ANALYSIS"]) {
+    const f = fixture(canceled, {
+      read: financial({ status, resolved_at: null, updated_at: "2021-01-05" }),
+    });
+    const plan = await buildPlan(f.store, canceled, "requested", [canceled], disputeSchema);
+    assertEquals(plan.blocked.includes("Disputa aberta ou encerramento não comprovado"), true);
+  }
+});
+Deno.test("R2 não anonimiza disputa encerrada há menos de 5 anos; guarda até o prazo", async () => {
+  const recent = { status: "REJECTED", resolved_at: null, updated_at: "2024-06-01T12:00:00Z" };
+  const f = fixture(canceled, {
+    read: financial(recent),
+    storage: async (bucket: string) =>
+      bucket === "dispute-evidence" ? [{ id: "o", name: "dispute-X.pdf" }] : [],
+  });
+  const plan = await buildPlan(f.store, canceled, "identity_5y", [canceled], disputeSchema);
+  assertEquals(plan.blocked, []);
+  assertEquals(plan.operations.some((o) => o.table === "woovi_disputes"), false);
+  assertEquals(plan.files, []);
+  assertEquals(plan.deferred, [{ id: "d1", marker: "2024-06-01T12:00:00.000Z" }]);
+  assertEquals(f.writes(), 0);
+});
+Deno.test("encerramento posterior ao marco guardado adia a disputa guardada", async () => {
+  const f = fixture(old, {
+    profiles: async () => [],
+    read: async (table: string) =>
+      table === "data_retention_states"
+        ? [{ subject_key: "dispute:d1", manifest: { marker: "2021-03-01T12:00:00Z" } }]
+        : table === "woovi_disputes"
+        ? [{ id: "d1", dispute_id: "X", status: "REJECTED", updated_at: "2023-01-01T12:00:00Z" }]
+        : [],
+  });
+  const r = await runRetention(f.store, true, new Date("2026-12-10T06:00Z"));
+  assertEquals(r.breakdown.disputes_5y, 0);
+  assertEquals(f.writes(), 0);
+});
 Deno.test("retorno entre arquivos interrompe antes da próxima remoção", async () => {
   let reads = 0, removals = 0;
   const f = fixture(old, {

@@ -3,6 +3,7 @@
 - [x] Testes simulados, SQL × dry-run todos zero, acessos, navegador interceptado e tipagem/build; 114 cancelados, 10 sem data, zero estados/auditorias reais.
 - [x] Proteção contra reimportação (HMAC + filtro em admin-billing-refresh); R2/R4 financeiras liberadas; 58 testes simulados.
 - [x] Disputas e evidências na regra dos 5 anos (R4 guarda até o prazo, aberta bloqueia); dry_run e SQL zero; job 29255 em dry_run:false às 06:00 UTC, sem disparo manual.
+- [x] Disputa Woovi com status final (mesmo conjunto do painel) conta como encerrada; data = resolved_at ou updated_at; 5 anos do mais recente com o marco R2. 21/21 encerradas; dry_run zero; prévias sem bloqueio por disputa.
 
 ## Preservação de perfis e limpeza protegida
 - [x] Corrigida somente cleanup-inactive-users: cancelados preservados, trials nunca pagantes após 12 meses.

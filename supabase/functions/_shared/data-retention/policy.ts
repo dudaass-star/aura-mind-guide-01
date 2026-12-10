@@ -333,10 +333,25 @@ export function hasPayment(rows: Row[]): boolean {
     )
   );
 }
+// Status finais da Woovi, idênticos ao conjunto CLOSED do painel de disputas PIX.
+// REJECTED é final: a contestação foi negada pelo Bacen.
+export const FINAL_DISPUTE_STATUSES = new Set([
+  "REJECTED",
+  "WON",
+  "LOST",
+  "CLOSED",
+  "REFUNDED",
+  "CANCELED",
+  "CANCELLED",
+]);
+/** Data de encerramento comprovada: resolved_at; sem ela, updated_at. */
+export function disputeClosedAt(row: Row): string | null {
+  return latest([row.resolved_at]) || latest([row.updated_at]);
+}
+/** Status desconhecido, nulo, não final ou sem data de encerramento conta como aberta. */
 export function openDispute(row: Row): boolean {
-  return !["REJECTED", "ACCEPTED", "RESOLVED", "CLOSED"].includes(
-    String(row.status).toUpperCase(),
-  ) || !row.resolved_at;
+  return !FINAL_DISPUTE_STATUSES.has(String(row.status ?? "").toUpperCase()) ||
+    !disputeClosedAt(row);
 }
 export function activeContract(row: Row): boolean {
   return ![

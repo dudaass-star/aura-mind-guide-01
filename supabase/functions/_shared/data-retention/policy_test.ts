@@ -3,6 +3,7 @@ import {
   activeContract,
   automaticCase,
   beforeMonths,
+  disputeClosedAt,
   openDispute,
   patchFor,
   shouldDelete,
@@ -123,10 +124,29 @@ Deno.test("pagamentos: anonimizar sem remover valor/data/status", () => {
 });
 Deno.test("disputa não comprovadamente encerrada e mandato ativo bloqueiam", () => {
   assertEquals(openDispute({ status: "OPEN" }), true);
+  assertEquals(openDispute({ status: null, updated_at: "2026-01-01" }), true);
+  assertEquals(openDispute({ status: "IN_ANALYSIS", resolved_at: "2026-01-01" }), true);
+  // Status final sem nenhuma data não comprova encerramento.
   assertEquals(openDispute({ status: "REJECTED" }), true);
   assertEquals(
     openDispute({ status: "REJECTED", resolved_at: "2026-01-01" }),
     false,
+  );
+  // REJECTED na Woovi é final (contestação negada): sem resolved_at, vale updated_at.
+  assertEquals(
+    openDispute({ status: "rejected", resolved_at: null, updated_at: "2026-05-01" }),
+    false,
+  );
+  for (const status of ["WON", "LOST", "CLOSED", "REFUNDED", "CANCELED", "CANCELLED"]) {
+    assertEquals(openDispute({ status, updated_at: "2026-05-01" }), false);
+  }
+  assertEquals(
+    disputeClosedAt({ resolved_at: "2026-02-01", updated_at: "2026-05-01" }),
+    "2026-02-01T00:00:00.000Z",
+  );
+  assertEquals(
+    disputeClosedAt({ resolved_at: null, updated_at: "2026-05-01" }),
+    "2026-05-01T00:00:00.000Z",
   );
   assertEquals(activeContract({ status: "ACTIVE" }), true);
   assertEquals(activeContract({ status: "CANCELED" }), false);
