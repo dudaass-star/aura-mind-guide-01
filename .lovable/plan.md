@@ -4,9 +4,9 @@
 
 Só frontend, mesmos números/fórmulas/denominadores/fontes/filtros/ações. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens/claro/escuro aprovados; Visão geral intacta.
 
-Auditoria: trocar abas não repete a chamada atual; preservar Atualizar. Fotos prontas terminam hoje: **zero chamada anterior de `admin-engagement-metrics`**, que poderia recalcular/consultar provedores. Datas customizadas atuais ficam inalteradas. Histórico real: só 10/12/2026, uma versão; sem fechamento anterior/backfill.
+Auditoria: trocar abas não repete métricas; Atualizar preservado. Fotos terminam hoje: **zero chamada anterior de `admin-engagement-metrics`** (recálculo/provedores). Histórico real: só 10/12/2026, uma versão; sem base anterior/backfill.
 
-Comparação aprovada: realizados até hoje BRT, anterior contíguo/igual tamanho; seta/texto/cor, igualdade neutra, diferença absoluta/percentual, taxas em p.p., base zero sem percentual inventado. Erro não vira zero. Estoques: fechamento **exato de `previous.to`**, mesma versão/parcial identificado; sem base: “posição atual · histórico desde DD/MM”. Minilinha mesma medida/universo, ≥2 pontos, sem conectar lacunas/versões. “?” reutiliza definições; janelas/coortes explícitas.
+Comparação aprovada: realizados até hoje BRT, anterior contíguo/igual tamanho; seta/texto/cor, igualdade neutra, absoluto/percentual, taxas em p.p., base zero sem percentual fictício. Erro ≠ zero. Estoques: **`previous.to` exato**, mesma versão/parcial identificado; sem base: “posição atual · histórico desde DD/MM”. Minilinha mesma medida, ≥2 pontos, sem conectar lacunas/versões; “?”/janelas/coortes preservados.
 
 ## 1. Receita e base
 
@@ -111,7 +111,7 @@ Disputas: contêiner aberto
 
 **Custo:** +1 leitura anterior paginada `retention_events`, mesmos campos/filtros/demos reutilizados; por página, sem provedores, cache 5 min. Sem deduplicação/origem nova; erro mantém atuais.
 
-**Principal:** eventos atuais por dia BRT, somas iguais aos cartões; zeros só após leitura completa. Secundários: tiers/gateways e histograma D8–D30 (60 dias fixos/eixo de idade, não calendário).
+**Principal:** eventos/dia BRT, somas iguais aos cartões; zeros só após carga completa. Secundários: tiers/gateways; D8–D30 (60 dias fixos/eixo de idade).
 
 ```text
 Pergunta/avisos → 4 cartões → aceites/cancelamentos diários
