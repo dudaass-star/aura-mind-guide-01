@@ -162,3 +162,36 @@ Somente admin pode ler, escrita somente service_role da foto; anon sem grant e u
 - `admin_page_metrics_daily_versions` guarda apenas agregados com chave `(day, type, page, metrics_version)`. Leitura administrativa, gravação service_role e guarda indefinida, fora de R1–R4. Não é adicionada ao mapa de dados pessoais, ao manifesto nem à lista de mutações da retenção. Nenhuma foto v1 é copiada ou reescrita; a tabela fica vazia até o lote 4.
 - Neste lote só a migração modifica o banco. Validador e testes usam dados simulados, sem compra, provedor, envio, IA ou execução manual da retenção. A origem ainda não é enviada nem gravada nos checkouts. A atualização da política só exige reimplantar `cleanup-inactive-users` e `admin-data-erasure`; agendamento 29255 permanece intacto.
 - Sem preenchimento retroativo. O marco “origem gravada desde DD/MM” será definido pelo primeiro checkout real com origem, não pela data desta migração. Reativação, reautorização, troca de plano e códigos gerados pela recuperação continuam fora da cobertura inicial.
+
+
+## Origem das vendas novas — lote 3 (10/12/2026)
+### Captura e limites
+- Frontend somente na prévia, sem publicar e sem implantar funções. Primeira entrada em `aura_sale_first_entry` (sessionStorage) uma única vez por sessão: landing ou checkout direto; neste último, `/v6/checkout` vira `lp=v6-checkout`, mantendo o fluxo real `/v6/checkout`. Quiz captura `quiz`; Orações captura `oracoes`. Guarda local efêmera, sem nova tabela ou alteração da política de retenção.
+- `src/lib/sale-origin.ts` concentra a captura seletiva e a montagem; `getAnonSessionId` é o mesmo do logger do funil. UTMs/src são recodificados para a decodificação única do servidor. Chaves ausentes são omitidas, sem null, URL livre, IDs de clique ou respostas do quiz; `s_unavailable` nunca entra. Reserva conservadora de bytes omite UTMs excedentes, sem truncar valores, para não invalidar o JSON no servidor.
+- Origem só nas criações reais de cartão (inclusive prewarm e fallback) e Woovi. Nenhum envio no warmup, status, checkout-app-access, Inter ou Asaas. Os dois meios da degustação enviam origem sem flow e `source=degustacao`; no PIX, a auditoria confirmou que `body.source` só é lido por `scheduleSaleOrigin`, não por preço, persistência crítica ou chamada ao provedor.
+- Erro/indisponibilidade da captura retorna objeto vazio e nunca impede compra. Nada muda em layout, textos, valores, provedores, CAPI/pixel, GA4 ou retorno financeiro.
+
+### Limpeza dos novos eventos
+- `landing_view.meta.search`: query reconstruída só com chaves de campanha, valores validados pelo mesmo formato do servidor (inválidos ficam vazios), `fbclid=1`/`gclid=1`; teto 200, sem cortar escape percentual, null quando vazia. Sem query original em armazenamento ou banco.
+- `landing_view.meta.referrer`: somente origem HTTP(S), ou null. Não há leitor identificado desse campo na aplicação/migrações: 0038 usa `search`, passos e dimensões, não referrer. O botão Voltar em CheckoutV2 e PortalLogin leem `document.referrer` diretamente, que não foi alterado.
+- Outra leitura seletiva neste escopo: `CheckoutV2` ainda gravava `?src=` cru em `page_view.meta.src` e aceitava `?lp=` livre em `meta.lp`. Agora src segue validação de marketing e lp segue formato de página. Os corpos para provedores e o retorno de navegação permanecem idênticos.
+- Nenhuma linha histórica foi apagada ou reescrita. As oito linhas antigas citadas pelo dono aguardam decisão separada; não foram consultadas nem expostas.
+
+### Marca de anúncio da 0038
+- SELECT somente com constantes, usando o PostgreSQL real `~* '(fbclid|utm_)'`: sete exemplos iguais antes/depois (campanha válida, email em UTM, percentual inválido, fbclid, gclid, dados sem campanha e ID de 18 dígitos). Gclid isolado permanece false nessa expressão; a presença é true no novo `ad_click`, sem mudar a definição antiga.
+- Limitação explícita: a expressão legada é substring sobre os primeiros 200 caracteres crus, não parser. `?token=utm_exemplo` era true e passa a null/false; é impossível conservar isso com a lista permitida sem inventar uma campanha ou preservar a chave proibida. Campanha/clique que só aparecia depois do corte antigo também pode passar a ser reconhecido. A limpeza não fabrica marcadores para reproduzir esses falsos positivos/negativos; teste documenta o caso. Nenhuma RPC/migração foi alterada.
+
+### Outras URLs encontradas, fora do escopo
+| Escritor / destino | Resultado da auditoria |
+| --- | --- |
+| `src/components/MetaRouteTracker.tsx`, evento `ad_landing` → `checkout_funnel_events.meta` | Referrer completo (até 200) e UTMs selecionadas sem a nova limpeza. É outro registro, fora do escopo; mantido intacto. Não grava `location.search` inteiro. |
+| `src/pages/Degustacao.tsx` → `degustacao-signup` | Envia `page_url=location.href`; função repassa como `event_source_url` ao Meta. Não há insert desse page_url na tabela de perfis; `degustacao_source` vem separadamente da campanha. Fora do escopo. |
+| CheckoutV2, Oracoes, `src/lib/meta-pixel.ts`, `src/lib/ga4.ts` | URLs completas para serviços externos (Meta/GA4), não uma gravação nossa de query livre. Intactos por limite explícito. `meta_capi_log` grava resposta/resultado do Meta, não o `event_source_url` enviado. |
+| `recovery-agent/pix-buttons.ts` → mensagens/metadados de recuperação | `taster_page_url` é link operacional gerado no servidor, não URL de entrada do visitante; mantido intacto. |
+| `short_links` e URLs de fatura/autorização/mídia | Links operacionais dos fluxos existentes, não query de aquisição copiada do navegador; política atual permanece. |
+
+### Validação e reversão
+- Resultado: 86 testes Deno passaram (13 novos + 73 dos lotes 1/2/guarda), deno check dos testes passou, tipagem automática OK e compilação Vite em 23,13 s. O prebuild de sitemap não foi executado, para não modificar arquivo fora do escopo. Aviso de chunks grandes já existente não impede a compilação.
+- Testes unitários executam o montador real com dependências isoladas e passam seus objetos pelo `validateSaleOrigin` real. Corpos TSX reais são comparados à fixture dos corpos do lote 2 e executados em mocks: idênticos exceto sale_origin e source do PIX da degustação; sem envio indevido a outros meios ou consultas.
+- Navegador em 1280/393/320: quatro páginas (V6, checkout, Orações, Quiz), primeira entrada preservada, busca limpa e nenhum formulário preenchido ou botão de pagamento acionado. Todas as requisições à Cloud (inclusive warmup/CAPI), WebSocket e serviços de tracking foram interceptadas; zero criação de compra.
+- Reversão: retirar apenas o envio/captura frontend; as funções continuam aceitando ausência. Não reverter a limpeza com volta à query crua. Sem backfill, cron, migração, implantação ou mudança em retenção. Lote 4 aguarda conferência.

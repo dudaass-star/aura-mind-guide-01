@@ -12,6 +12,7 @@ import { PrayerShowcase } from "@/components/oracoes/PrayerShowcase";
 import { PRAYERS } from "@/lib/prayers";
 import logoOlaAura from "@/assets/logo-ola-aura.png";
 import "@/styles/v2-theme.css";
+import { captureFirstEntry, getSaleOrigin } from "@/lib/sale-origin";
 
 // Página de venda do plano Orações e Meditações (sem acompanhamento contínuo com a AURA).
 type Offer = "weekly" | "yearly";
@@ -55,6 +56,7 @@ const maskPhone = (v: string) => {
 const scrollToForm = () => document.getElementById("assinar")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export default function Oracoes() {
+  useEffect(() => { captureFirstEntry("oracoes"); }, []);
   const [offer, setOffer] = useState<Offer>("weekly");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -157,6 +159,7 @@ export default function Oracoes() {
       const { data, error: fnError } = await supabase.functions.invoke("criar-pix-recorrente-woovi", {
         body: {
           plan: "oracoes",
+          sale_origin: getSaleOrigin(),
           billing: offer === "yearly" ? "yearly" : "monthly",
           ...(offer === "weekly" ? { trial: true } : {}),
           name: name.trim(),
@@ -180,6 +183,7 @@ export default function Oracoes() {
     const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
       body: {
         plan: "oracoes",
+        sale_origin: getSaleOrigin(),
         billing: offer === "yearly" ? "yearly" : "monthly",
         trial: offer === "weekly",
         paymentMethod: "card",

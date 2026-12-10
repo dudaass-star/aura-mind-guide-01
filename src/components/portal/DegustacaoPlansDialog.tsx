@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 import { DEGUSTACAO_PLANS, type DegustacaoPlanId, type DegustacaoReason } from "@/lib/degustacao";
+import { getSaleOrigin } from "@/lib/sale-origin";
 
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -116,6 +117,7 @@ export function DegustacaoPlansDialog({ open, onOpenChange, reason, userId, onAc
       const { data, error: fnError } = await supabasePortal.functions.invoke("criar-pix-recorrente-woovi", {
         body: {
           plan, billing: cycle, name: profile.name || "Cliente", email: profile.email,
+          sale_origin: getSaleOrigin(true), source: "degustacao",
           phone: profile.phone || "", cpf: onlyDigits(cpf), mode: "checkout",
           requestKey: `${requestKey.current}_${plan}_${cycle}`,
         },
@@ -141,6 +143,7 @@ export function DegustacaoPlansDialog({ open, onOpenChange, reason, userId, onAc
       if (!profile?.email || !profile?.phone) throw new Error("Não encontramos seu cadastro. Atualize a tela e tente de novo.");
       const { data, error: fnError } = await supabasePortal.functions.invoke("create-checkout", {
         body: { plan, billing: cycle, trial: false, paymentMethod: "card", embedded: true, source: "degustacao",
+          sale_origin: getSaleOrigin(true),
           name: profile.name || "Cliente", email: profile.email, phone: profile.phone },
       });
       if (fnError || !data?.clientSecret || !data?.publishableKey) {

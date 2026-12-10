@@ -51,7 +51,7 @@ export type FunnelStep =
 
 const SESSION_KEY = "aura_funnel_sid";
 
-const getAnonSessionId = (): string => {
+export const getAnonSessionId = (): string => {
   try {
     let sid = sessionStorage.getItem(SESSION_KEY);
     if (!sid) {

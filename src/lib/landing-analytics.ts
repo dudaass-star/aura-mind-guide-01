@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { logFunnel } from "@/lib/checkout-funnel";
 import { trackCtaClick, type CtaLocation } from "@/lib/ga4";
+import { captureFirstEntry, cleanLandingSearch, cleanReferrer } from "@/lib/sale-origin";
 
 /** Posição do CTA na página — vira `?src=` no link do checkout. */
 export type CtaSource = "hero" | "pricing" | "sticky" | "header" | "final" | "demo";
@@ -65,6 +66,7 @@ export const useLandingEngagement = (variant: LandingVariant = "v2"): void => {
 
   // Guarda a última landing visitada para o checkout saber para onde voltar.
   useEffect(() => {
+    captureFirstEntry(variant);
     try {
       sessionStorage.setItem("aura_last_landing", `/${variant}`);
     } catch {
@@ -82,8 +84,8 @@ export const useLandingEngagement = (variant: LandingVariant = "v2"): void => {
       logFunnel("landing_view", {
         meta: {
           lp: variant,
-          referrer: typeof document !== "undefined" ? document.referrer.slice(0, 200) : null,
-          search: typeof window !== "undefined" ? window.location.search.slice(0, 200) : null,
+          referrer: typeof document !== "undefined" ? cleanReferrer(document.referrer) : null,
+          search: typeof window !== "undefined" ? cleanLandingSearch(window.location.search) : null,
         },
       });
     }

@@ -21,6 +21,7 @@ import { INITIAL_OFFER, PAYWALL, offerForCheckout, type Rhythm, type QuizBilling
 import { trackLandingCta, checkoutHref, useLandingEngagement } from "@/lib/landing-analytics";
 import { trackMetaViewContent } from "@/lib/meta-pixel";
 import { logFunnel } from "@/lib/checkout-funnel";
+import { captureFirstEntry } from "@/lib/sale-origin";
 
 // Pagamento embutido no próprio quiz (mesmo fluxo do CheckoutV2, sem sair da página).
 const CheckoutV2 = lazy(() => import("@/pages/CheckoutV2"));
@@ -100,6 +101,7 @@ const Option = ({ label, onClick }: { label: string; onClick: () => void }) => {
 
 export default function Quiz() {
   useLandingEngagement(V);
+  useEffect(() => { captureFirstEntry("quiz"); }, []);
   const navigate = useNavigate();
   // Estado inicial vem da URL: se já há plano escolhido, abre direto no pagamento (sobrevive a remontagem/refresh)
   const initialChosen = (() => {

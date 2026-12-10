@@ -47,6 +47,7 @@ import "@/styles/v6-theme.css";
 import "@/styles/checkout-v6-theme.css";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 import { DEFAULT_PUBLIC_LANDING } from "@/lib/public-landing";
+import { captureFirstEntry, getSaleOrigin, safeDecodedMarketing } from "@/lib/sale-origin";
 
 type PlanId = "essencial" | "direcao" | "transformacao";
 type BillingPeriod = "monthly" | "quarterly" | "semestral" | "yearly";
@@ -219,6 +220,7 @@ function isValidCpf(cpf: string): boolean {
 const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => { captureFirstEntry(); }, []);
 
   const searchParams = new URLSearchParams(location.search);
   const planFromUrl = searchParams.get("plan") as PlanId | null;
@@ -570,6 +572,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
             embedded: true,
             nativeCard: true,
             prewarm: true,
+            sale_origin: getSaleOrigin(),
             name: name.trim(),
             email: email.trim(),
             phone,
@@ -700,6 +703,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
             plan: selectedPlan,
             billing: billingPeriod,
             trial: isMonthlyTrial,
+            sale_origin: getSaleOrigin(),
             paymentMethod: "card",
             embedded: true,
             nativeCard: true,
@@ -818,8 +822,8 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
       // permite ligar a posição do clique à conversão real.
       // `lp` separa métricas da landing V2 (padrão) vs V3 (bem-estar).
       meta: {
-        src: searchParams.get("src") ?? null,
-        lp: landingVariant ?? "v2",
+        src: safeDecodedMarketing(searchParams.get("src"), 32),
+        lp: landingVariant && /^[a-z0-9][a-z0-9_-]{0,15}$/.test(landingVariant) ? landingVariant : "v2",
       },
     });
     // Baixa o js.stripe.com desde já (o loadStripe reaproveita esta tag) e
@@ -859,6 +863,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
             paymentMethod: "card",
             embedded: false,
             fallback: true,
+            sale_origin: getSaleOrigin(),
             name: name.trim(),
             email: email.trim(),
             phone,
@@ -1120,6 +1125,7 @@ const CheckoutV2 = ({ embedded = false }: { embedded?: boolean } = {}) => {
         : "criar-pix-asaas";
       const { data, error } = await supabase.functions.invoke(edgeName, {
         body: {
+          ...(edgeName === "criar-pix-recorrente-woovi" ? { sale_origin: getSaleOrigin() } : {}),
           plan: selectedPlan,
           billing: billingPeriod,
           name: name.trim(),
