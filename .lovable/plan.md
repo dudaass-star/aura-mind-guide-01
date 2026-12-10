@@ -45,7 +45,7 @@ Provedor | classificação → ARR/ARPU/conciliação recolhíveis
 | IA: `totalCostBRL`, com USD | Consumo precificado, câmbio configurado | Não; sem série; custo não prova qualidade |
 | Correções/usuário: `correctionsPerUserInPeriod` | Correções/usuários do período | Não; minilinha `correctionsWeekly.per_user` (**8 semanas fixas**) |
 
-**Custo:** zero adicional; delta exigiria recálculo completo. Histórico não cobre Uso; não inferir custo diário.
+**Custo:** zero; delta exigiria recálculo completo. Sem histórico de Uso/custo diário.
 
 **Principal:** correções/usuário (única série), qualidade e não uso geral; 8 semanas fixas/total/usuários/lacunas. Redução desejável, sem causalidade.
 
@@ -100,7 +100,7 @@ Disputas: contêiner aberto
 
 ## 5. Cancelamentos e retenção
 
-**Pergunta:** Quantas ofertas são aceitas ou viram cancelamento, e por quê?
+**Pergunta:** Quantas ofertas são aceitas ou recusadas, e por quê?
 
 | Cartão: valor | “?” existente | Variação/série |
 |---|---|---|
@@ -122,12 +122,12 @@ Tier/gateway | D8–D30 → diagnóstico/motivos recolhíveis
 
 ## Técnica, ordem e testes
 
-Módulos de apresentação/adaptadores sem recálculo; leituras React Query com datas/versão/atualização, sem refazer fetching global. Comuns: `AdminAlertStrip` ganha grupos opcionais; `AdminSparkline`, pontos datados/lacunas. Defaults iguais. Outros componentes intactos; `AdminPeriodBar` via props nas novas abas; Visão geral/`BusinessDashboard`/histórico iguais.
+Módulos de apresentação/adaptadores sem recálculo; React Query: datas/versão/atualização, sem refazer fetching global. Ajustes comuns opcionais: grupos em `AdminAlertStrip`, pontos datados/lacunas em `AdminSparkline`; defaults iguais. Demais componentes intactos; `AdminPeriodBar` via props novas, Visão geral/`BusinessDashboard`/histórico iguais.
 
-Disputas/PaymentDunning/fila/controles de envio ou mutação intactos, só contêineres abertos. Avisos internos ficam inline; faixa reúne os disponíveis, sem editar/consultar painel para extraí-los. Preservar condições/loading/vazio/erro/URL/conteúdo; montagem não dispara ação.
+Disputas/PaymentDunning/fila/controles de mutação intactos, contêineres abertos. Avisos internos inline; faixa só dos disponíveis, sem editar/consultar painel. Preservar condições/estados/URL/conteúdo; montagem não age.
 
-**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar antes do próximo isola regressões/risco operacional; sem publicações intermediárias.
+**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar entre lotes isola regressões/risco, sem publicação.
 
-Ampliar testes simulados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/primeiro dia/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos/demos/somas/acumulado/repetições; requests sem anterior de métricas/duplicação, RPC/cache compartilhados.
+Testes simulados ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos/demos/somas/acumulado/repetições; requests/cache sem duplicação ou anterior de métricas. Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras: bloquear escrita/mensagem/IA/provedores/defesa real; não disparar ações. Conferir build na implementação.
 
-Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras; bloquear escrita/mensagem/IA/provedores/defesa real, sem disparar ações. Conferir build na implementação. Entrega: prévia/documentação/testes; sem publicar/mudar produção.
+Entrega: prévia/documentação/testes; sem publicar/mudar produção.
