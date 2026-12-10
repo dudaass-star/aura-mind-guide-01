@@ -10,11 +10,11 @@ Somente frontend, mesmas funções/RPCs, cálculos e denominadores. Sem métrica
 
 | Cartão | Valor/fonte existente | Comparação e tendência | “?” |
 |---|---|---|---|
-| **Receita recebida em mensalidades** | `paidRows` por data de pagamento, `receivedCents ?? cents`, todos os meios, independente do filtro inferior. | Δ absoluta/% contra o período realizado anterior; minilinha diária. | Ciclos mensais; semana paga fora. |
-| **Assinantes pagantes ativos** | `revenueReconciliation.recurring.customers`; mensalidade cheia paga e cobertura vigente. Não usar `activeSubscribers`. | Hoje **“posição atual · sem histórico v10 preservado”**, sem Δ/tendência; marcar base parcial. | Estoque atual, não entradas nem potencial. |
-| **Cancelamento recorrente** | `recRate` do último mês fechado de `admin-monthly-churn`, com mês e perdas/base. | Δ em **p.p.** contra o mês fechado anterior; minilinha mensal. Alta = ruim. | Perdidos ÷ (base dia 1º + novos mensais); troca de plano não é perda. |
-| **Conversão da primeira mensalidade** | `converted ÷ conversionRows.length`, todos os meios; sem denominador = “—”, não 0%. | Δ em **p.p.** contra a coorte anterior; minilinha previstas × pagas, não taxa diária nova. | Vencimento original; tardio permanece; não vencidas fora. |
-| **Sessões guiadas concluídas** | Total `completed` pela data agendada, sem demo, igual à estrela-guia. | Δ absoluta/% contra o período anterior; minilinha semanal. | Semanas BRT, segunda–domingo; parcial identificada. |
+| **Receita recebida em mensalidades** | `paidRows`, `receivedCents ?? cents`, data de pagamento, todos os meios. | Δ absoluta/%; minilinha diária. | Ciclos mensais; semana paga fora. |
+| **Assinantes pagantes ativos** | `revenueReconciliation.recurring.customers`; mensalidade cheia e cobertura vigente. | **“posição atual · sem histórico v10 preservado”**; marcar base parcial. | Estoque atual, não entradas/potencial. |
+| **Cancelamento recorrente** | `recRate` do último mês fechado, com perdas/base. | Δ em **p.p.** contra o mês anterior; minilinha mensal. Alta = ruim. | Perdidos ÷ (base dia 1º + novos mensais). |
+| **Conversão da primeira mensalidade** | `converted ÷ conversionRows.length`; sem denominador = “—”. | Δ em **p.p.**; minilinha previstas × pagas. | Vencimento original; tardio permanece; não vencidas fora. |
+| **Sessões guiadas concluídas** | Total `completed` pela data agendada, sem demo. | Δ absoluta/%; minilinha semanal. | Semanas BRT; parcial identificada. |
 
 Sessões compara totais em períodos iguais; a leitura por semana será o primeiro secundário, sem média nova. Churn continua mensal, sem rateio; não usar `metrics.churnRate`, exclusivo do cartão.
 
@@ -22,12 +22,12 @@ Sessões compara totais em períodos iguais; a leitura por semana será o primei
 
 - Helper puro calcula o período anterior em datas civis BRT. Para realizados, o fim atual é limitado a hoje e o anterior tem o **mesmo número de dias realizados**; exibir ambas as datas. Previsões mantêm o período original.
 - `admin-business-dashboard` atual/anterior em paralelo, `queryKey` com datas/`refreshKey`, `staleTime` 5 min. Valores atuais não esperam o anterior. **Uma única chamada extra fria**: o Panorama anterior.
-- Base atual reutiliza `metrics`; hook compartilha `['admin-monthly-churn', 6]`. Nenhuma segunda chamada a `admin-engagement-metrics` ou provedores. Cache evita repetição; “Atualizar” revalida ambos; erro anterior preserva o atual e oferece retry.
+- Base atual reutiliza `metrics`; hook compartilha `['admin-monthly-churn', 6]`. Sem segunda chamada a `admin-engagement-metrics`/provedores. Cache evita repetição; erro anterior preserva o atual e oferece retry.
 - Dinheiro/contagem: Δ absoluta/relativa; taxas: p.p. Base zero = “sem base percentual”; ambos zero = neutro; denominador ausente = “sem base”; futuro = sem comparação. Sempre seta + texto + cor (`primary`/`destructive`/muted), com polaridade invertida no churn.
 
 ### Auditoria das fotos de pagantes
 
-- `admin_metrics_snapshots` existe desde **04/07/2026**, com `window_key` como chave primária. O lote de 5 minutos faz **UPSERT por janela**, substituindo a foto; não grava série temporal. A v10 entrou na fase 5, commit de **09/12/2026**.
+- `admin_metrics_snapshots` existe desde **04/07/2026**, com `window_key` como chave. O lote de 5 minutos faz **UPSERT**, substituindo a foto; não grava série. A v10 entrou em **09/12/2026**.
 - Hoje: **5 linhas, 5 v10, 5 com o campo exigido**, todas `recurring.customers=168`, nas janelas `today/7d/14d/30d/90d`; computadas entre **02:30:23 e 02:31:18 UTC de 10/12/2026**, `date_to=09/12/2026`. São recortes atuais, não datas históricas: **cobertura v10 = 0 dias**.
 - O frontend admin já pode ler (`GRANT SELECT` autenticado + política `has_role(...,'admin')`), sem backend/RLS/RPC novo. Não há fotos anteriores preservadas.
 - **Vale o segundo caso.** Exibir “posição atual · sem histórico v10 preservado”. Não prometer “comparação disponível a partir de” data fictícia: a sobrescrita atual não criará histórico. O marco v10 conhecido, 10/12/2026, não está preservado como ponto histórico.
@@ -84,15 +84,14 @@ DETALHES E FONTES
 
 | Atual | Depois |
 |---|---|
-| Cabeçalho/seletor BRT | Barra fixa somente na Visão geral; mesma URL; datas recolhíveis no celular. |
-| Título “Panorama”/período | “Visão geral” + período/comparação, sem título duplicado. |
-| Receita diária | Gráfico principal com granularidade responsiva e anterior da mesma query. |
-| Estrela-guia | Primeiro secundário, logo após receita; tabela recolhível. |
-| Cinco totais + previstas × recebidas | Secundário seguinte; filtros, unidades e legenda preservados. |
-| Avisos de sessão | Resumo superior; grupos/motivos/recentes no recolhível final. |
+| Cabeçalho BRT + “Panorama” | Barra fixa só na Visão geral; mesma URL; título/período sem duplicidade. |
+| Receita diária | Gráfico principal responsivo + anterior da mesma query. |
+| Estrela-guia | Primeiro secundário; tabela recolhível. |
+| Cinco totais + previstas × recebidas | Secundário seguinte; filtros/unidades preservados. |
+| Avisos de sessão | Resumo superior; detalhes no recolhível final. |
 | Pessoas + sessões diárias | Dois secundários, lado a lado no desktop. |
-| Churn + Semana paga/consolidado | Bloco seguinte; KPIs, coorte, filtros e critérios preservados; tabela recolhível. |
-| Comparativo mensal, fontes e consulta por dia | Recolhíveis finais; cálculos, clientes e timestamps mantidos. |
+| Churn + Semana paga/consolidado | Bloco seguinte; dados e critérios preservados; tabela recolhível. |
+| Comparativo mensal, fontes e consulta diária | Recolhíveis finais; cálculos/clientes/timestamps mantidos. |
 
 ## 5. Padrão visual reutilizável
 
