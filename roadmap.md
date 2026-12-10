@@ -1,6 +1,7 @@
 ## Origem das vendas novas — plano aprovado
 - [x] Lote 1: migração 0041, validador/primeira origem e guarda; testes simulados e tipos verificados, apenas os dois consumidores da guarda reimplantados. Sem origem em checkout nem foto v2; parado para conferência.
-- [ ] Lote 2: conectar origem pós-resposta e implantar somente create-checkout/criar-pix-recorrente-woovi; aguarda conferência do lote 1.
+- [x] Lote 2: origem pós-resposta conectada nas duas funções e implantação aceita; 73 testes simulados e deno check passaram. Frontend intacto; parado antes do lote 3.
+- [ ] Conferência de versões/inicialização do lote 2: a ferramenta confirmou implantação com hashes de fonte, mas não expõe listagem de versões e os logs estão vazios; aguarda diagnóstico disponível ou tráfego real, sem compra de teste.
 - [ ] Lote 3: captura frontend nas vendas novas; aguarda conferência do lote 2.
 - [ ] Lote 4: RPC/foto v2 e comparativo administrativo; aguarda conferência do lote 3.
 - Não publicar; sem backfill, reativação, reautorização, troca de plano ou mudanças em mensagens.

@@ -5,6 +5,34 @@ import { getPhoneVariations } from "../_shared/zapi-client.ts";
 import { saveMetaIdentity } from "../_shared/meta-identity.ts";
 import { isCheckoutAccessToken, saveCheckoutAccessClaim } from "../_shared/checkout-access.ts";
 
+import { validateSaleOrigin, recordFirstSaleOrigin, type SaleOriginClient } from "../_shared/sale-origin.ts";
+
+const saleOriginRuntime = (globalThis as typeof globalThis & {
+  EdgeRuntime?: { waitUntil(task: Promise<unknown>): void };
+}).EdgeRuntime;
+console.info("[create-checkout][BOOT] sale_origin waitUntil=" +
+  (typeof saleOriginRuntime?.waitUntil === "function" ? "available" : "unavailable"));
+
+// Só a tarefa pós-resposta escreve contexto; nenhum dado entra no provedor.
+function scheduleSaleOrigin(client: SaleOriginClient, id: string | null, input: unknown, source: unknown) {
+  if (!id || input == null) return;
+  if (typeof saleOriginRuntime?.waitUntil !== "function") {
+    console.warn("[create-checkout][sale-origin] runtime_unavailable");
+    return;
+  }
+  try {
+    saleOriginRuntime.waitUntil(Promise.resolve().then(async () => {
+      const origin = validateSaleOrigin(input, {
+        ...(source === "degustacao" ? { internalFlow: "app_degustacao" as const } : {}),
+      });
+      const result = await recordFirstSaleOrigin(client, id, origin);
+      if (result === "failed") console.warn("[create-checkout][sale-origin] write_failed");
+    }).catch(() => { console.warn("[create-checkout][sale-origin] task_failed"); }));
+  } catch {
+    console.warn("[create-checkout][sale-origin] schedule_failed");
+  }
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -109,7 +137,7 @@ serve(async (req) => {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
-    const { plan: requestedPlan, billing = "monthly", name, email, phone, trial, paymentMethod, fbp, fbc, gaClientId, embedded, nativeCard, fallback, warmup, prewarm, accessToken, landingVariant, ctaSource, source } = await req.json();
+    const { plan: requestedPlan, billing = "monthly", name, email, phone, trial, paymentMethod, fbp, fbc, gaClientId, embedded, nativeCard, fallback, warmup, prewarm, accessToken, landingVariant, ctaSource, source, sale_origin } = await req.json();
 
     // === WARMUP ===
     // O front chama isso no primeiro foco de campo pra matar o cold start da função
@@ -292,7 +320,7 @@ serve(async (req) => {
         // Resultado: nova assinatura criada em paralelo e a fatura atrasada
         // cobrada com o cartão novo — duas cobranças no mesmo minuto.
         // `past_due`/`unpaid` continuam sendo assinaturas vivas: bloqueiam.
-        const activeSub = subs.data.find((s) =>
+        const activeSub = subs.data.find((s: Stripe.Subscription) =>
           ["active", "trialing", "past_due", "unpaid"].includes(s.status),
         );
         if (activeSub) {
@@ -337,7 +365,7 @@ serve(async (req) => {
           address: { country: "BR" },
           metadata: { phone: phoneClean },
         })
-        .catch((e) => console.warn("⚠️ customers.update falhou (non-blocking):", e?.message || e));
+        .catch((e: any) => console.warn("⚠️ customers.update falhou (non-blocking):", e?.message || e));
     } else {
       const newCustomer = await stripe.customers.create({
         name: name,
@@ -636,6 +664,9 @@ serve(async (req) => {
       : await stripe.checkout.sessions.create(sessionConfig);
     logStep("Checkout session created", { sessionId: session.id });
 
+    let saleOriginCheckoutId: string | null = null;
+    let saleOriginClient: SaleOriginClient | null = null;
+
     // Log checkout session for funnel tracking.
     // `fallback: true` = 2ª chamada do mesmo usuário (widget embedado não montou e
     // caímos no Checkout hospedado). Não duplicamos a linha do funil nesse caso.
@@ -645,6 +676,7 @@ serve(async (req) => {
         Deno.env.get("SUPABASE_URL") ?? "",
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
       );
+      saleOriginClient = supabase;
       await (async () => {
         try {
           let checkoutRowId: string | null = null;
@@ -671,6 +703,7 @@ serve(async (req) => {
               status: "created",
             }).select("id").maybeSingle();
             checkoutRowId = checkoutRow?.id || null;
+            saleOriginCheckoutId = checkoutRowId;
             logStep("Checkout session logged to DB");
           } else {
             logStep("Fallback session — funnel log skipped");
@@ -716,10 +749,12 @@ serve(async (req) => {
       : { url: session.url, returning_customer: returningCustomerMonthly, serverMs: Date.now() - reqStart };
     logStep("Done", { serverMs: Date.now() - reqStart });
 
-    return new Response(JSON.stringify(responseBody), {
+    const response = new Response(JSON.stringify(responseBody), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
     });
+    if (saleOriginClient) scheduleSaleOrigin(saleOriginClient, saleOriginCheckoutId, sale_origin, source);
+    return response;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     logStep("ERROR", { message: errorMessage });

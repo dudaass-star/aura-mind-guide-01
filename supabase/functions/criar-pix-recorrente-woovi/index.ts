@@ -15,6 +15,7 @@ import { offerValueCents, retentionBillingCycle } from "../_shared/retention-pri
 import { PIX_PLAN_PRICES as PRICES } from "../_shared/pix-plan-prices.ts";
 import { offerIsPayable, retentionTerms, SUPPORT_OFFER_COLUMNS } from "../_shared/support-retention.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+// @ts-expect-error A declaração CommonJS omite o default disponibilizado pelo módulo ESM em execução.
 import QRCode from "https://esm.sh/qrcode@1.5.4";
 import {
   wooviFetch, brtDate, WOOVI_FREQUENCY,
@@ -25,6 +26,34 @@ import { buildFixedPixRecurringOptions } from "../_shared/woovi-subscription-pay
 import { saveMetaIdentity } from "../_shared/meta-identity.ts";
 import { saveCheckoutAccessClaim } from "../_shared/checkout-access.ts";
 import { createWithWooviReconciliation } from "../_shared/woovi-create-recovery.ts";
+
+import { validateSaleOrigin, recordFirstSaleOrigin, type SaleOriginClient } from "../_shared/sale-origin.ts";
+
+const saleOriginRuntime = (globalThis as typeof globalThis & {
+  EdgeRuntime?: { waitUntil(task: Promise<unknown>): void };
+}).EdgeRuntime;
+console.info("[criar-pix-recorrente-woovi][BOOT] sale_origin waitUntil=" +
+  (typeof saleOriginRuntime?.waitUntil === "function" ? "available" : "unavailable"));
+
+// Só a tarefa pós-resposta escreve contexto; nenhum dado entra no provedor.
+function scheduleSaleOrigin(client: SaleOriginClient, id: string | null, input: unknown, source: unknown) {
+  if (!id || input == null) return;
+  if (typeof saleOriginRuntime?.waitUntil !== "function") {
+    console.warn("[criar-pix-recorrente-woovi][sale-origin] runtime_unavailable");
+    return;
+  }
+  try {
+    saleOriginRuntime.waitUntil(Promise.resolve().then(async () => {
+      const origin = validateSaleOrigin(input, {
+        ...(source === "degustacao" ? { internalFlow: "app_degustacao" as const } : {}),
+      });
+      const result = await recordFirstSaleOrigin(client, id, origin);
+      if (result === "failed") console.warn("[criar-pix-recorrente-woovi][sale-origin] write_failed");
+    }).catch(() => { console.warn("[criar-pix-recorrente-woovi][sale-origin] task_failed"); }));
+  } catch {
+    console.warn("[criar-pix-recorrente-woovi][sale-origin] schedule_failed");
+  }
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -847,7 +876,7 @@ Deno.serve(async (req) => {
       console.log(`[criar-pix-recorrente-woovi] recuperação substituiu ${oldSubscriptionId} → ${subscriptionId}`);
     }
 
-    return json({
+    const response = json({
       authorizationId: subscriptionId,
       checkoutSessionId,
       accessToken,
@@ -873,6 +902,8 @@ Deno.serve(async (req) => {
       recoveryReplace: isRecoveryReplace,
       offerTier,
     });
+    if (mode === "checkout") scheduleSaleOrigin(supabase, checkoutSessionId, body.sale_origin, body.source);
+    return response;
   } catch (error) {
     console.error("[criar-pix-recorrente-woovi] Erro:", error);
     return json({ error: error instanceof Error ? error.message : "Erro desconhecido" }, 500);
