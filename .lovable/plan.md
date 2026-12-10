@@ -1,0 +1,140 @@
+# Fase 7 — Menu e áreas do painel admin
+
+## Objetivo e limites
+
+Atendimento humano primeiro, negócio junto, comunicação depois, conteúdo e sistema no fim. Login abre Indicadores em Visão geral.
+
+Somente frontend e blocos existentes. Sem telas ou indicadores novos, banco, funções, RPCs, cron, agentes, prompts ou alterações de templates. Nenhuma tela apagada. Implementação só após aprovação; sem publicação.
+
+## O que a leitura confirmou
+
+- O login abre `/admin/meditacoes`.
+- `RecoveryInbox` já oferece Todas, Precisa de humano, Com humano e Assumir/Devolver dentro de `/admin/mensagens?tab=recuperacao`.
+- Suporte é **por e-mail**, com rascunho sujeito a aprovação humana; E-mails administra modelos, não atendimento.
+- Indicadores tem cinco abas. Receita mistura uso; Checkout mistura conversão, PIX, disputas, retenção e recuperação.
+- Indicadores mantém a aba em estado local e o período na URL. Mensagens inicializa a aba pela URL, mas não acompanha todas as mudanças posteriores. O menu destaca por caminho, podendo marcar Suporte junto com suas subtelas.
+- Instâncias mostra monitoramento legado de WhatsApp/Z-API; reorganizar não moderniza essa integração.
+
+## Menu proposto — ordem final
+
+```text
+Atendimento
+  Recuperação de checkout
+  Suporte por e-mail
+  Conhecimento do suporte
+  Perguntas sem cobertura
+
+Negócio
+  Indicadores
+  Clientes
+  Degustação
+  Sessões
+  Movimento
+
+Comunicação
+  Conversas com a Aura
+  Templates WhatsApp
+  Modelos de e-mail
+
+Conteúdo
+  Meditações
+
+Sistema
+  Instâncias
+  Configurações
+```
+
+Sem contadores globais, notificações, SLA ou filtros novos. Contadores da fila permanecem nela.
+
+### Antes e depois de cada item
+
+| Antes: grupo / nome | Depois: grupo / nome | Rota depois | Onde fica o conteúdo existente |
+|---|---|---|---|
+| Geral / Indicadores | Negócio / Indicadores | `/admin/engajamento` | Todos os números, nas abas abaixo. |
+| Geral / Usuários | Negócio / Clientes | `/admin/usuarios` | Lista, detalhe, filtros e exclusão a pedido intactos. |
+| Geral / Degustação | Negócio / Degustação | `/admin/degustacao` | Mesma gestão de degustação. |
+| Geral / Sessões | Negócio / Sessões | `/admin/sessoes` | Mesma gestão e consulta de sessões. |
+| Geral / Movimento | Negócio / Movimento | `/admin/movimento` | Marcos, Mural e reconhecimento intactos. |
+| Mensageria / Mensagens — aba Recuperação | Atendimento / Recuperação de checkout | `/admin/mensagens?tab=recuperacao` | Fila da fase 4 intacta; Assumir/Devolver e resposta manual. |
+| Suporte / Conversas | Atendimento / Suporte por e-mail | `/admin/suporte` | Tickets, rascunho, aprovação e resposta intactos. |
+| Suporte / Conhecimento | Atendimento / Conhecimento do suporte | `/admin/suporte/conhecimento` | Mesmos artigos e edição. |
+| Suporte / Gaps | Atendimento / Perguntas sem cobertura | `/admin/suporte/gaps` | Mesmas perguntas e vínculo com os artigos. |
+| Mensageria / Mensagens — aba Aura (oficial) | Comunicação / Conversas com a Aura | `/admin/mensagens` | Mesma lista de pessoas, mensagens, filtros e detalhe de conversa. |
+| Mensageria / Templates | Comunicação / Templates WhatsApp | `/admin/templates` | Modelos intactos; só nome no menu, sem disparos. |
+| Mensageria / E-mails | Comunicação / Modelos de e-mail | `/admin/emails` | Modelos intactos; não é atendimento. |
+| Conteúdo / Meditações | Conteúdo / Meditações | `/admin/meditacoes` | Mesmo catálogo e administração. |
+| Infra / Instâncias | Sistema / Instâncias | `/admin/instancias` | Monitoramento legado intacto. |
+| Infra / Configurações | Sistema / Configurações | `/admin/configuracoes` | Controles e valores da fase 3 intactos. |
+
+Recuperação ganha acesso no menu, não tela nova.
+
+## Recuperação: item próprio, sem duplicar a operação
+
+**Sim, recomendo item próprio.** Reutilizar `/admin/mensagens?tab=recuperacao`; não criar outra tela ou `/admin/recuperacao`.
+
+Manter as abas como acesso alternativo, com nomes “Conversas com a Aura” e “Recuperação de checkout”; o título acompanha a aba. Preservar o padrão Todas, filtros, contadores e regras da fila. O menu, as abas, recarga e voltar/avançar devem concordar com a URL.
+
+Trocar “Inbox WhatsApp” em Indicadores por “Recuperação de checkout”, mantendo o destino. Os gráficos históricos continuam em Indicadores, sem duplicação na fila. Os períodos das duas telas continuam independentes.
+
+## Indicadores — antes, depois e localização dos painéis
+
+Seis abas em `/admin/engajamento`, nesta ordem:
+
+| Aba atual | Aba proposta | Conteúdo final |
+|---|---|---|
+| Visão geral | **Visão geral** | `BusinessDashboard` intacto: Panorama, gráficos de negócio, estrela-guia semanal e avisos da fase 5. |
+| Receita e cobranças | **Receita e base** | Potencial mensal, recorrência adimplente, experimentação, risco, cobertura e vínculo financeiro, ARR e ARPU. Demais blocos desta aba permanecem, exceto os realocados explicitamente abaixo. |
+| Engajamento | **Uso e custos** | Detalhes de App/WhatsApp e `AdminAiCosts`, com os preços e cálculos da fase 3 intactos; recebe os blocos de uso hoje misturados à receita. |
+| Checkout e cobrança | **Conversão e recuperação** | `BillingRetentionConversion` completo da fase 6, `PaymentDunningPanel`, `CheckoutFunnelPanel`, `LandingEngagementPanel`, Funil de Checkout, resumo WhatsApp e histórico de recuperação de checkout. |
+| Parte de Checkout e cobrança | **PIX e disputas** | `PixAutomaticoDiaPanel`, `DisputasPixPanel` e o bloco existente “PIX Automático · Asaas · período e posição atual”. Sem esconder o legado nem apresentá-lo como Woovi. |
+| Cancelamentos + parte das outras abas | **Cancelamentos e retenção** | Pausados, motivos de cancelamento, “Retenção — Fluxo de Cancelamento” e diagnóstico de churn precoce. |
+
+### Movimentos exatos
+
+1. Da antiga Receita e cobranças para Uso e custos: cartões Jornadas, Conversa no aplicativo, Início de conversa em até 3 dias, Sem conversa, Correções/usuário e Fechamento de sessões. Preservar títulos de período, coorte histórica e janela fixa.
+2. Da antiga Receita e cobranças para Conversão e recuperação: Match Meta (Purchase), sem modificar o rastreamento.
+3. Da antiga Receita e cobranças para Cancelamentos e retenção: diagnóstico de churn precoce, mantendo sua janela fixa de 60 dias e controles próprios.
+4. Da antiga Checkout e cobrança para PIX e disputas: os dois painéis operacionais PIX e disputas e o bloco Asaas. Não replicá-los na aba antiga.
+5. Da antiga Checkout e cobrança para Cancelamentos e retenção: bloco completo de retenção no fluxo de cancelamento, incluindo retidos, save rate, tiers, gateways e cancelaram no fluxo.
+6. Demais cartões ficam na aba renomeada; nenhum é eliminado.
+
+“Receita e base” trata do valor e cobertura da base; “Conversão e recuperação”, do resultado após checkout/contato. A fase 6 permanece inteira, sem separar coortes. PIX e disputas fica explícito sem nova tela.
+
+O período BRT e as exceções de PIX do dia, posição atual e históricos permanecem intactos.
+
+## Login e compatibilidade
+
+- Após login, abrir `/admin/engajamento` em Visão geral, sem alterar autenticação, cadastro ou permissões.
+- Nenhum caminho muda: não há redirecionamento necessário. Clientes continua em `/admin/usuarios`.
+- Preservar `user` e todos os parâmetros `recovery*`, inclusive os links antigos de Mensagens; não transformar conversa de cliente em checkout.
+- Testes, popup-preview, instagram e whatsapp-inbox continuam escondidos, com telas e URLs intactas. Não reaproveitar a página legada.
+- Sincronizar Indicadores por `tab`, conservando `overview`, `revenue`, `engagement`, `trial`, `cancellations`; adicionar `pix`. Sem aba válida, abrir Visão geral. Conservar parâmetros de período ao mudar aba.
+- Não alterar destinos dos botões de voltar de outras telas.
+
+## Riscos e controles
+
+- **Destaque incorreto:** Recuperação e Conversas compartilham caminho. Usar caminho + aba; Suporte e subtelas exigem correspondência específica. Só um item ativo.
+- **URL e tela divergentes:** sincronizar abas com navegação sem recarga, preservando período e filtros.
+- **Painel perder contexto:** conservar props, estado, avisos e condições; não reescrever cálculos.
+- **Efeitos de montagem executarem ações:** conferir antes de mover; interceptar escritas e ações externas nos testes.
+- **Rótulos sugerirem funções inexistentes:** manter distinção entre suporte por e-mail, conversa com Aura e PIX legado. Não mudar canais ou provedores.
+
+## Implementação e validação após aprovação
+
+1. Registrar no roadmap; ajustar menu, destaque e acesso à recuperação. Preservar ícones recolhidos e botão de expandir.
+2. Ajustar pós-login e navegação das abas de Mensagens, sem mexer na fila humana.
+3. Realocar a apresentação de Indicadores, preservando props, estados, condições e fontes.
+4. Conferir por diff: mesmas RPCs, chamadas, cálculos, denominadores e regras das fases 3, 5 e 6, incluindo `admin_billing_retention_conversion` e `admin_checkout_recovery_summary`.
+5. Validar desktop/mobile: todos os itens, login, menu recolhido, destaque único, links antigos, filtros, recarga e voltar/avançar. Conferir cada painel com o mesmo período e respostas simuladas antes/depois.
+6. Interceptar escritas, envios, sincronizações externas e IA nos testes. Conferir efeitos de montagem; não acionar Atualizar ou outros comandos reais.
+7. Conferir tipagem e testes de navegação; documentar em `docs/admin/fase-7-menu.md` e concluir o roadmap. Não publicar nesta etapa.
+
+### Arquivos previstos
+
+- `src/components/admin/AdminSidebar.tsx`: grupos, nomes, acesso direto à recuperação e destaque correto.
+- `src/pages/AdminLogin.tsx`: destino após login.
+- `src/pages/AdminMessages.tsx`: rótulos e sincronização de aba com a URL.
+- `src/pages/AdminEngagement.tsx`: nomes, ordem, URL das abas e realocação dos blocos existentes.
+- Testes de navegação, `roadmap.md`, `docs/admin/fase-7-menu.md` e AGENTS.md.
+
+`App.tsx`, fila humana, telas de suporte, templates e cálculos não mudam. **Nenhuma função ou migração.**
