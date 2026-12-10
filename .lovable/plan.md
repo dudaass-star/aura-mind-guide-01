@@ -78,9 +78,9 @@ Adaptar src/lib/admin-page-history.ts, admin-page-rates.ts e src/components/admi
 ## 5. Guarda/passado
 data_retention_schema dinâmico; sem ajuste schema/allowed. R3 apaga checkout; R2/R4 JSON por policy.ts. engine.ts/store.ts/data_retention_apply intactos.
 
-Manifesto/to_jsonb incluem linha completa: migração pode invalidar prévia antiga; preservar/recomputar, nunca forçar manifesto anterior. Testes simulados. R3 mantém 12 meses sem interação para comprovadamente nunca pagantes; agregados indefinidamente. Atualizar politica-dados.md. Sem exclusão manual/mudança do job 29255; implantação de consumidores necessários da policy no lote 1, não junto dos pagamentos.
+Manifesto/to_jsonb completo: migração pode invalidar prévia; preservar/recomputar, não forçar. R3 mantém 12 meses sem interação de nunca pagantes; agregados indefinidamente. Atualizar politica-dados.md. Sem exclusão manual/job 29255 alterado; consumidores da policy no lote 1.
 
-Sem backfill inicial. Extensão opcional: vínculo único pix_copy → checkoutSessionId → anon_session_id → primeira lp/path, backfilled_exact. Nada estimado; UTMs/flow sem prova null; fotos v1/T intactos.
+Sem backfill inicial. Opcional: vínculo único pix_copy → checkoutSessionId → anon_session_id → primeira lp/path, backfilled_exact; sem prova null. Fotos v1/T intactos.
 
 ## 6. Primeira mensalidade: somente viabilidade
 Woovi: checkout → claim único → mandato → parcela de ciclo paga; separar entrada/ciclo. Claims/accessToken/24h exigem medir cobertura; sem contato heurístico.
@@ -102,12 +102,12 @@ Horas não são reais/créditos. Ao fim de cada lote: créditos efetivamente rep
 
 **Lote 2 muda pagamentos em produção ao implantar.** Antes de encerrá-lo: deno check nas duas funções/testes; mocks provando chamadas Stripe/Woovi idênticas com/sem origem em payload/preço/ordem/quantidade; implantar **somente create-checkout e criar-pix-recorrente-woovi**. Conferir implantação sem compra real. Parar antes do lote 3.
 
-Ordem: migração → funções → frontend → painel. Backend aditivo afeta Lovable Cloud compartilhada; frontend público só com autorização futura de publicação. Nenhuma publicação agora.
+Migração → funções → frontend → painel. Backend afeta Lovable Cloud compartilhada; frontend público só após autorização futura. Não publicar.
 
 ## 8. Aceite/limites
 Validador: telefone/CPF com/sem máscara, email/URL, Meta 18 dígitos, campanha com acento/espaço/|, limite excedido, v7/v8/flow proibido/src/decodificação única/% residual. Campo inválido vira null, demais seguem.
 
-Persistência: primeira origem, concorrência/prewarm/fallback/webhook/completed, id incorreto/falha, insert crítico intacto. Guarda/RLS/v1-v2/regressão fase 8. Navegador 1280/393/320 claro/escuro com simulações. Nenhum pagamento/envio/IA/chamada real à Stripe/Woovi.
+Testar primeira origem/concorrência/prewarm/fallback/webhook/completed/id/falha, insert intacto, guarda/RLS/v1-v2/regressão fase 8. Navegador 1280/393/320 claro/escuro simulado; sem pagamento/envio/IA/provedor real.
 
 Após ativação: só observar novos checkouts reais, total/% com origem por fluxo/meio/ausentes/cobertura de fallback. Sem compra de teste. Funil opcional separado só /oracoes/degustação; reativação/WhatsApp fora.
 
