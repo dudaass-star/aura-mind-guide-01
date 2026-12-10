@@ -10,7 +10,7 @@ Há diferenças em relação ao diagnóstico inicial:
 - /reativar usa ReactivationContent: cartão → cancel-subscription; PIX → /reautorizar-pix → pix-reauth-router.
 - Reauthorize/recovery_replace Woovi e troca Stripe não criam checkout. Linhas artificiais alterariam indicadores/recuperação.
 
-Recomendo origem no checkout e registro separado para operações sem checkout. Atualizar cartão/reutilizar QR/trocar plano sem cobrança não vira venda.
+Origem no checkout e registro separado sem checkout. Atualizar cartão/reutilizar QR/trocar plano sem cobrança não é venda.
 
 ## 1. Dados e validação
 Adicionar `checkout_sessions.sale_origin jsonb NULL`: JSON fechado, opcional, lido com checkout e descartado inteiro na anonimização; não dez colunas. Não participa do preço.
@@ -36,7 +36,7 @@ Proponho `sale_origin_operations`: id/contexto/tipo/gateway/referência existent
 
 Escrita service_role; SELECT authenticated/RLS `(select public.has_role((select auth.uid()), 'admin'))`; revogar anon/PUBLIC. Registrar após sucesso. Paga só com prova exata local/cópia existente; senão “pagamento não comprovado”. Sem chamadas extras ao provedor.
 
-/pagamento reservado, sem atribuir quitação por abertura. QR conserva origem original.
+Portal não atribui quitação; QR conserva origem original.
 
 ## 2. Arquivos, funções e riscos
 Helpers: `_shared/sale-origin.ts`, `src/lib/sale-origin.ts`; checkout-funnel.ts expõe ID, landing-analytics.ts captura origem. Baixo risco. Abaixo: funções em supabase/functions, telas em src/pages.
@@ -82,7 +82,7 @@ R3: 12 meses sem interação para comprovadamente nunca pagantes, não só creat
 Sem backfill inicial. Opcional: vínculo único pix_copy → checkoutSessionId → anon_session_id → primeira lp/path. backfilled_exact; UTMs/flow sem prova null. Não alterar v1/T.
 
 ## 5. Primeira mensalidade: somente viabilidade
-Woovi: checkout → claim único → provider_reference → mandato → parcela de ciclo paga pelo subscription_id; separar entrada/ciclo. Claims dependem de accessToken e expiram em 24h; expiração não prova exclusão, mas exige conferir sobrevivência/guarda. Não são ponte universal.
+Woovi: checkout → claim único → provider_reference → mandato → parcela paga pelo subscription_id; separar entrada/ciclo. Claims dependem de accessToken/expiram em 24h: conferir sobrevivência, sem cobertura universal.
 
 Stripe: stripe_session_id → sessão local → assinatura → invoice subscription_cycle paga; helper first-month-conversion.ts separa semana/ciclo. Excluir prorações; sem vínculo, não usar contato/API.
 
@@ -104,7 +104,7 @@ Ordem: migração → funções → frontend → histórico. Migrações/funçõ
 Funil opcional: /oracoes, degustação, /reativar, helper atual. WhatsApp sem navegador não tem anon_session_id: não fabricar sessão/mudar mensagens. Lote separado.
 
 ## 7. Aceite e limites
-Simulações: null/inválido/PII, falha de escrita, prewarm/fallback, QR reutilizado/substituído, roteamento fixo, dedup, ausência de prova financeira, v1/v2, RLS anon/não-admin/admin, R3/manifesto; navegador 1280/393/320 claro/escuro. Chamadas financeiras idênticas com/sem origem: payload, preço, sequência, quantidade. Deno check nas funções/testes e regressão da fase 8.
+Testes simulados: null/inválido/PII/falha, prewarm/fallback, QR, flow fixo, dedup, prova financeira, versões, RLS anon/não-admin/admin, R3/manifesto. Navegador 1280/393/320 claro/escuro; Deno check/regressão fase 8. Chamadas financeiras idênticas em payload/preço/ordem/quantidade.
 
 Sem pagamento real/envio/IA/provedor nos testes. Após ativação, só observar novos checkouts: total/% com origem por fluxo/meio e ausentes; operações separadas.
 
