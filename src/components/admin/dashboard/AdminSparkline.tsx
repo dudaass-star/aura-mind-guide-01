@@ -6,7 +6,7 @@ const config = {
   secondary: { label: 'Comparação', color: 'hsl(var(--primary))' },
 };
 
-export function AdminSparkline({ values, secondary, label }: { values: number[]; secondary?: number[]; label: string }) {
+export function AdminSparkline({ values, secondary, label }: { values: (number | null)[]; secondary?: number[]; label: string }) {
   const data = values.map((value, index) => ({ index, current: value, secondary: secondary?.[index] ?? null }));
   return <div className="h-10 w-full" role="img" aria-label={label}>
     <ChartContainer config={config} className="h-full w-full aspect-auto">

@@ -57,7 +57,7 @@ function usageLabel(item: AiCostDetail) {
   return `${number(item.prompt_tokens ?? 0)} entrada · ${number(item.completion_tokens ?? 0)} saída · ${number(item.cached_tokens ?? 0)} cache`;
 }
 
-export default function AdminAiCosts({ metrics, periodLabel }: { metrics: AiCostMetrics; periodLabel: string }) {
+export default function AdminAiCosts({ metrics, periodLabel, showAlerts = true }: { metrics: AiCostMetrics; periodLabel: string; showAlerts?: boolean }) {
   const unpriced = metrics.unpricedAiUsage ?? [];
   return (
     <>
@@ -66,7 +66,7 @@ export default function AdminAiCosts({ metrics, periodLabel }: { metrics: AiCost
         <p className="text-xs text-muted-foreground">Câmbio configurado: {metrics.usdToBrl?.toFixed(2) ?? '—'} · As novas funções registram consumo desde {metrics.aiExpandedTrackingSince?.split('-').reverse().join('/') ?? 'hoje'}; o histórico anterior permanece parcial.</p>
       </div>
 
-      {metrics.costAlertActive && <div className="border border-destructive/50 bg-destructive/10 rounded-md px-3 py-2 text-xs text-destructive">Custo diário médio ({brl(metrics.avgDailyCostBRL)}) acima do limite de {brl(metrics.dailyCostAlertBRL)}/dia.</div>}
+      {showAlerts && metrics.costAlertActive && <div className="border border-destructive/50 bg-destructive/10 rounded-md px-3 py-2 text-xs text-destructive">Custo diário médio ({brl(metrics.avgDailyCostBRL)}) acima do limite de {brl(metrics.dailyCostAlertBRL)}/dia.</div>}
       {unpriced.length > 0 && (
         <div className="border border-border bg-muted/30 rounded-md px-3 py-2 text-xs text-muted-foreground flex gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />

@@ -1,3 +1,9 @@
+## Indicadores — Fase 8, etapa 2
+- [x] Lote 1: Receita e base + Uso e custos; 34 testes/103 asserções e Playwright das duas abas/Visão geral passaram. Build OK, sem publicação. Parado para conferência do dono.
+- [ ] Lote 2: consulta/foto + Conversão + Cancelamentos — aguarda conferência do lote 1.
+- [ ] Lote 3: PIX — aguarda conferência do lote 2.
+- Sem publicação; ações, pagamentos, agentes e crons preservados.
+
 ## Painel de gestão — Fase 8: piloto visual da Visão geral
 - [x] Reorganizar somente a Visão geral com cinco números-chave, receita atual × anterior e detalhes recolhíveis, sem alterar cálculos.
 - [x] Reutilizar cache do Panorama e churn; pagantes sem comparação porque as cinco fotos v10 atuais não preservam histórico.

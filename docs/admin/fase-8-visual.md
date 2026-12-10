@@ -51,3 +51,13 @@ Valores usados no navegador são fictícios: R$170 × R$85, 168 pagantes, churn 
 ## Limite da entrega
 
 Piloto disponível somente na prévia para aprovação visual do dono. O padrão não foi expandido para outras abas ou telas. Nada foi publicado. A migração e a rotina de histórico entram no backend no build; nenhum cron, agente, prompt, template ou cálculo existente foi alterado.
+
+## Etapa 2 — lote 1: Receita e base + Uso e custos
+
+- Apenas frontend: cinco cartões em cada aba, tendência principal, secundários e detalhes recolhíveis. Critérios, valores e fórmulas anteriores preservados.
+- Receita lê `admin_metrics_daily` por páginas ordenadas, sem chamar métricas anteriores ou provedores. Pagantes, contratos e recorrência comparam somente fechamento exato de `previous.to`, mesma versão; erro, ausência e lacunas não viram zero. Datas civis usam `formatAdminDay`.
+- Uso/custos mantém métricas atuais sem nova leitura nem comparação que provoque recálculo. O número aprovado R$/pagante é custo do período dividido pelos pagantes atuais, sem mensalizar; custo mensal por cliente ativo permanece nos detalhes. Correções mantém a janela fixa de oito semanas.
+- Avisos reunidos em `AdminAlertStrip` por grupos opcionais; detalhes sem preço continuam acessíveis. `AdminSparkline` admite lacunas nulas. Defaults e Visão geral preservados.
+- Validação simulada: histórico exato/vazio/erro/versão/lacunas, IA por pagante/zero, detalhes e estados, navegação entre abas; 1280/393/320 px e claro/escuro. Sem envio, escrita, IA ou provedores reais.
+- Parar após lote 1 para conferência do dono. Consulta/foto/Conversão/Cancelamentos aguardam lote 2; PIX aguarda lote 3. Nada publicado.
+- Resultado do lote 1: 34 testes/103 asserções passaram; Playwright das duas abas e regressão da Visão geral passaram, incluindo histórico vazio/versão/erro, cache, detalhes e telas pequenas. Tipagem automática: build OK. Abas Conversão, PIX e Cancelamentos mantidas byte a byte após o início do bloco de Conversão.

@@ -16,3 +16,6 @@
 
 - Billing retention conversion uses admin-only SQL aggregates over first-contact-in-period cohorts and positive local payments; rates count only matured 30-day cohorts, preventing immature returns from inflating conversion.
 - Historical checkout recovery totals are computed before bounding the detail list; preserving original status-set and channel attribution rules prevents pagination from changing the displayed totals.
+
+- Revenue and usage tabs use presentation-only wrappers over existing metrics; recurring stocks compare exact same-version daily closings, while AI cost per payer divides period cost by current paying customers without monthly projection.
+- Revenue history charts retain missing days and incompatible versions as gaps; this avoids visually inventing a continuous series.
