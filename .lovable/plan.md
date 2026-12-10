@@ -2,9 +2,9 @@
 
 ## Escopo e regras verificadas
 
-Só frontend: mesmos números/fórmulas/denominadores/fontes/filtros/ações. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens aprovados/claro/escuro; Visão geral sem refatoração.
+Só frontend, mesmos números/fórmulas/denominadores/fontes/filtros/ações. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens/claro/escuro aprovados; Visão geral intacta.
 
-Auditoria: trocar abas não repete a chamada atual; preservar Atualizar. Fotos prontas terminam hoje: **zero chamada anterior de `admin-engagement-metrics`**, que poderia recalcular/consultar provedores. Matcher usa datas exatas (0/7/14/29/90); alguns filtros atuais já recalculam, fora da etapa. Histórico real: só 10/12/2026, uma versão; sem fechamento anterior/backfill.
+Auditoria: trocar abas não repete a chamada atual; preservar Atualizar. Fotos prontas terminam hoje: **zero chamada anterior de `admin-engagement-metrics`**, que poderia recalcular/consultar provedores. Datas customizadas atuais ficam inalteradas. Histórico real: só 10/12/2026, uma versão; sem fechamento anterior/backfill.
 
 Comparação aprovada: realizados até hoje BRT, anterior contíguo/igual tamanho; seta/texto/cor, igualdade neutra, diferença absoluta/percentual, taxas em p.p., base zero sem percentual inventado. Erro não vira zero. Estoques: fechamento **exato de `previous.to`**, mesma versão/parcial identificado; sem base: “posição atual · histórico desde DD/MM”. Minilinha mesma medida/universo, ≥2 pontos, sem conectar lacunas/versões. “?” reutiliza definições; janelas/coortes explícitas.
 
@@ -22,9 +22,9 @@ Comparação aprovada: realizados até hoje BRT, anterior contíguo/igual tamanh
 | Potencial: `R.contracted.brl`, R$ | Vigentes mensalizados, inclui experimentação/risco; não garantia | Posição atual, sem variação/série |
 | Risco: `R.risk.brl ?? metrics.mrrAtRiskBRL`, R$ | No potencial, não na recorrência adimplente | Posição atual, sem variação/série; redução desejável |
 
-**Custo:** uma leitura admin de histórico (três campos, primeira data/intervalo), cache 5 min, sem provedores. Três primeiros: delta/minilinha com cobertura; hoje sem variação.
+**Custo:** 1 leitura admin de histórico (3 campos/primeira data/intervalo), cache 5 min, sem provedores. Topo: 3 deltas/minilinhas com cobertura; hoje nenhum.
 
-**Principal:** recorrência nos fechamentos anteriores a hoje; atual parcial separado. Sem dois pontos compatíveis, histórico insuficiente.
+**Principal:** recorrência diária fechada; hoje parcial separado. Sem dois pontos compatíveis, histórico insuficiente.
 
 ```text
 Pergunta/avisos → 5 cartões → recorrência diária
@@ -42,12 +42,12 @@ Provedor | classificação → ARR/ARPU/conciliação recolhíveis
 | Pessoas: `activeUsers` | Conversaram no período; contexto `activeUsersBase` | Não; sem série |
 | Mensagens: `userMessagesInPeriod` | Usuário; total usuário + Aura como contexto | Não; sem série; volume não prova melhora |
 | Mediana no App: `conversationResponseP50Seconds`, s | Mediana; p95/base nos detalhes | Não; sem série; menor latência desejável |
-| IA: `totalCostBRL`, com USD | Consumo precificado, câmbio configurado | Não; sem série; menor custo não prova qualidade |
-| Correções/usuário: `correctionsPerUserInPeriod` | Correções/usuários do período | Sem delta; minilinha `correctionsWeekly.per_user`, **8 semanas fixas** |
+| IA: `totalCostBRL`, com USD | Consumo precificado, câmbio configurado | Não; sem série; custo não prova qualidade |
+| Correções/usuário: `correctionsPerUserInPeriod` | Correções/usuários do período | Não; minilinha `correctionsWeekly.per_user` (**8 semanas fixas**) |
 
 **Custo:** zero adicional; delta exigiria recálculo completo. Histórico não cobre Uso; não inferir custo diário.
 
-**Principal:** correções/usuário, única série temporal retornada: qualidade, não uso geral; 8 semanas fixas, total/usuários/lacunas. Redução desejável, sem causalidade.
+**Principal:** correções/usuário (única série), qualidade e não uso geral; 8 semanas fixas/total/usuários/lacunas. Redução desejável, sem causalidade.
 
 ```text
 Pergunta/avisos → 5 cartões → correções (8 semanas)
@@ -70,7 +70,7 @@ Conversa/fechamento | custos → uso/jornadas/critérios recolhíveis
 
 **Custo:** compartilhar RPC atual `admin_billing_retention_conversion`; +1 anterior local para as 3 linhas, sem provedores, cache 5 min. Manter maduros/denominadores/observação até hoje/cobertura parcial: não é foto conhecida naquela época. Sem maduros/erro, sem delta. Não duplicar Meta/recuperação/eventos.
 
-**Principal:** acumulado /v2 pelos `created_at` já lidos, único conjunto de `anon_session_id`; último ponto = `views`. Não somar únicos diários/chamar de conversão. Limite 30.000 preservado e sinalizado.
+**Principal:** acumulado /v2 pelos `created_at`, único conjunto `anon_session_id`, último ponto = `views`. Não somar únicos diários/chamar de conversão. Limite 30.000 sinalizado.
 
 ```text
 Pergunta/avisos → 5 cartões → aberturas /v2 acumuladas
@@ -109,7 +109,7 @@ Disputas: contêiner aberto
 | Cancelaram: `retentionStats.canceled` | `applied`, tier `cancel` | Sim; ↓ favorável; eventos/dia |
 | Pausados: `metrics.pausedInPeriod` | Ações de pausa no período | Não; exigiria recálculo; sem série/sentido bom presumido |
 
-**Custo:** +1 leitura anterior paginada de `retention_events`; mesmos campos/filtros, demos atuais reutilizados. Custo por página, sem provedores, cache 5 min. Sem deduplicação/origem nova; erro mantém atuais.
+**Custo:** +1 leitura anterior paginada `retention_events`, mesmos campos/filtros/demos reutilizados; por página, sem provedores, cache 5 min. Sem deduplicação/origem nova; erro mantém atuais.
 
 **Principal:** eventos atuais por dia BRT, somas iguais aos cartões; zeros só após leitura completa. Secundários: tiers/gateways e histograma D8–D30 (60 dias fixos/eixo de idade, não calendário).
 
@@ -120,16 +120,14 @@ Tier/gateway | D8–D30 → diagnóstico/motivos recolhíveis
 
 **Mapa:** Pausados/aceites/Save Rate/cancelados → topo; tiers/gateways → secundário; diagnóstico → histograma/detalhes (veredicto/texto/3 segmentos/8 exposições/4 volumes/razões/base bruta/exclusões/Atualizar); motivos/percentuais → detalhes; cobertura/exclusões → faixa. Sem outro churn/aceite como pagamento.
 
-## Técnica, ordem e validação
+## Técnica, ordem e testes
 
-Módulos de apresentação admin/adaptadores sem recálculo. Novas leituras React Query, chaves datas/versão/atualização, sem reescrever fetching global.
+Módulos de apresentação/adaptadores sem recálculo; leituras React Query com datas/versão/atualização, sem refazer fetching global. Comuns: `AdminAlertStrip` ganha grupos opcionais; `AdminSparkline`, pontos datados/lacunas. Defaults iguais. Outros componentes intactos; `AdminPeriodBar` via props nas novas abas; Visão geral/`BusinessDashboard`/histórico iguais.
 
-Comuns: `AdminAlertStrip` ganha grupos opcionais título/texto/conteúdo; `AdminSparkline`, pontos datados/lacunas. Defaults iguais. Outros componentes intactos; `AdminPeriodBar` via props nas novas abas; chamada/`BusinessDashboard`/histórico da Visão geral iguais.
+Disputas/PaymentDunning/fila/controles de envio ou mutação intactos, só contêineres abertos. Avisos internos ficam inline; faixa reúne os disponíveis, sem editar/consultar painel para extraí-los. Preservar condições/loading/vazio/erro/URL/conteúdo; montagem não dispara ação.
 
-Disputas/PaymentDunning/fila/controles de envio ou mutação intactos, só contêineres abertos. Avisos internos continuam inline; faixa reúne os disponíveis, sem editar/consultar painel para extraí-los. Preservar condições/loading/vazio/erro/URL/conteúdo; montar/expandir não dispara ações.
+**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar antes do próximo isola regressões/risco operacional; sem publicações intermediárias.
 
-**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar antes do próximo isola regressões/risco operacional; não são três publicações.
+Ampliar testes simulados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/primeiro dia/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos/demos/somas/acumulado/repetições; requests sem anterior de métricas/duplicação, RPC/cache compartilhados.
 
-Testes simulados existentes ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/primeiro dia/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos repetidos/demos/somas; acumulado/repetições; requests sem anterior de métricas/duplicação, RPC/cache compartilhados.
-
-Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário completo/regressão Visão geral/menu. Fixtures de autenticação/leituras; bloquear escrita/mensagem/IA/provedores/defesa real, sem disparar ações. Conferir build na implementação. Entrega: prévia/documentação/testes; sem publicar/mudar produção.
+Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras; bloquear escrita/mensagem/IA/provedores/defesa real, sem disparar ações. Conferir build na implementação. Entrega: prévia/documentação/testes; sem publicar/mudar produção.
