@@ -92,7 +92,7 @@ DETALHES E FONTES
 - Criar `AdminMetricCard`, `AdminDelta`, `AdminSparkline`, `AdminSectionHeader`, `AdminChartCard`, `AdminDefinitionTooltip`, estados `loading/empty/error`, `AdminPeriodBar` e `AdminAlertStrip`.
 - Reusar `Card`, `Collapsible`, `Tooltip`, `Skeleton`, `ChartContainer` e Recharts. Números `tabular-nums`; Figtree local com token escopado. Sem gradientes ou cores literais.
 - Tokens `card/background`, `border`, `foreground/muted-foreground`, `chart-1…5`, incluindo `.dark`. Cinco colunas no desktop; duas/uma no celular.
-- “?” acessível por toque/teclado; tendências com resumo textual. Erro não vira zero; vazio explica o recorte. Formatação `pt-BR`, R$, %, p.p. e datas BRT.
+- “?” acessível; tendências com texto. Erro não vira zero; vazio explica o recorte. Formatação `pt-BR`, R$, %, p.p. e BRT.
 
 ## 6. Implementação e validação
 
