@@ -2,9 +2,9 @@
 
 ## Objetivo e limites
 
-Responder: **“o negócio está melhor ou pior que no período anterior, e onde agir?”**. Alterar somente `/admin/engajamento` → **Visão geral**, seu seletor de período e componentes visuais reutilizáveis. As demais abas mantêm o visual atual; expansão só após aprovação do dono na prévia.
+Responder: **“o negócio está melhor ou pior que no período anterior, e onde agir?”**. Alterar somente `/admin/engajamento` → **Visão geral**, seu período e componentes reutilizáveis. Demais abas intactas; expansão só após aprovação na prévia.
 
-Somente frontend. Mesmas funções/RPCs, cálculos e denominadores. Sem métrica/meta nova, backend, banco, cron, rota, agente, prompt, template ou mudança na fila/suporte. Nada removido. Sem publicação; testes simulados, sem escrita, envio ou IA.
+Somente frontend, mesmas funções/RPCs, cálculos e denominadores. Sem métrica/meta nova, backend, banco, cron, rota, agente, prompt, template ou mudança na fila/suporte. Nada removido. Sem publicação, escrita, envio ou IA.
 
 ## 1. Cinco números-chave
 
