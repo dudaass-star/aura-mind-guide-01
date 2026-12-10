@@ -6,10 +6,6 @@ Responder: **“o negócio está melhor ou pior que no período anterior, e onde
 
 Somente frontend. Mesmas funções/RPCs, cálculos e denominadores. Sem métrica/meta nova, backend, banco, cron, rota, agente, prompt, template ou mudança na fila/suporte. Nada removido. Sem publicação; testes simulados, sem escrita, envio ou IA.
 
-## Base confirmada
-
-`BusinessDashboard` já contém estrela-guia, avisos, churn/conversão, cinco totais, previstas × recebidas, comparativo mensal, pessoas, sessões diárias, fontes e consulta por dia. O período BRT está em `AdminEngagement`/URL. `admin-business-dashboard` aceita datas; `admin-monthly-churn` já traz histórico; a base pagante atual está em `revenueReconciliation.recurring.customers` de `admin-engagement-metrics`.
-
 ## 1. Cinco números-chave
 
 | Cartão | Valor e fonte existente | Comparação/tendência | Definição no “?” |
