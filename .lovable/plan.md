@@ -17,7 +17,7 @@ Chaves: flow, lp, anon_session_id, utm_source/utm_medium/utm_campaign/utm_conten
 Ausente/inválido → null; subcampo inválido null, demais seguem. Nunca URL/query/referrer/contato/CPF/IP/UA/respostas do quiz/ID do clique. IDs de campanha permitidos. Sem campos de cadastro.
 
 ### Páginas sem catálogo
-- lp: `^[a-z0-9][a-z0-9_-]{0,15}$`. Aceitar v7/v8/quiz/oracoes automaticamente. Dados conferidos dos últimos 60 dias: v2/v3/v4/v5/v6/quiz.
+- lp: `^[a-z0-9][a-z0-9_-]{0,15}$`. Aceitar v7/v8/quiz/oracoes automaticamente. Conferidos: v2/v3/v4/v5/v6/quiz.
 - flow: `^/[a-z0-9][a-z0-9/_-]{0,47}$`, inclusive /v7/checkout; nunca ?, =, &, @, . ou %.
 - Token interno somente fixo no servidor: app_degustacao. Source=degustacao atual permanece separado, pois controla retorno do cartão.
 - Flow cria a venda; lp é primeira landing. Quiz usa /quiz, orações /oracoes. Novas páginas/helper sem cadastro.
@@ -38,7 +38,7 @@ Captura temporária: primeira lp/mesmo ID do funil. anon_session_id até 64/form
 
 **Update separado `WHERE id = ? AND sale_origin IS NULL`**, só sale_origin/id exato, nunca contato/“último checkout”. Fora do insert/persistência crítica Woovi. Primeira válida ganha atomicamente; null não ocupa origem.
 
-Prewarm usa id criado, recriação intacta. Fallback não cria linha/muda dedup; vínculo exato ou null/aviso, sem heurística. Webhook intacto; origem preservada/update após completed testados.
+Prewarm usa id criado, recriação intacta. Fallback não cria linha/muda dedup; vínculo exato ou null/aviso, sem heurística. Webhook intacto; testar origem/update após completed.
 
 Sem I/O aguardado/retry síncrono/provedor extra. Validar execução pós-resposta; se indisponível, parar, nunca await. Falha só log sem dados pessoais; captura pode faltar, compra não depende dela.
 
@@ -58,14 +58,14 @@ Funções em `supabase/functions`, telas em `src/pages`; demais caminhos explíc
 | _shared/data-retention/policy.ts | R2/R4 descartam JSON; baixo |
 | docs/admin/politica-dados.md | Prazo/anonimização/agregados; baixo |
 
-Outros geradores/meios intactos: cobertura indisponível se usados, sem trocar provedor. Tracking/webhooks/retorno/troca não mudam.
+Outros geradores/retorno/troca/tracking/webhooks intactos; cobertura indisponível, sem trocar provedor.
 
 ## 4. Painel/foto v2
 admin_page_metrics: sobrecarga de quatro argumentos/versão obrigatória; três argumentos continuam v1 para o site publicado. V2 STABLE/SECURITY DEFINER/search_path fixo/admin-service_role/período limitado; sem EXECUTE público.
 
 Origem quando existir. PIX conserva pix_copy → checkout; dedup pela referência. Cartão completed/vínculo exato; aproximação embedded_mounted+return_view só antes de T. Depois, sem origem = não atribuída.
 
-T = captura pública real BRT, não implantação. Visitas/denominadores intactos; vendas sem sessão separadas, sem visitante/taxa artificial. Distinguir vendas/sessões pagantes.
+T = primeira origem real observada (BRT), não implantação; sem vendas, “aguardando primeiras vendas”. Visitas/denominadores intactos; vendas sem sessão separadas, sem visitante/taxa artificial. Distinguir vendas/sessões pagantes.
 
 Preservar v1. Nova `admin_page_metrics_daily_versions`, chave `(day,type,page,metrics_version)`, agregados sem IDs/UTMs. SELECT authenticated/RLS `(select public.has_role((select auth.uid()), 'admin'))`, escrita service_role, anon/PUBLIC revogados, índices versão/dia. A chave atual não permite versões coexistentes.
 
