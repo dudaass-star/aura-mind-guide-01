@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -7,10 +7,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis, ReferenceLine } from 'recharts';
-import { RefreshCw, CalendarDays, AlertCircle, ChevronDown } from 'lucide-react';
+import { RefreshCw, CalendarDays } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import MonthlyChurnChart from './MonthlyChurnChart';
 import { WeeklySessionIndicator, FailedSessionNotifications, type SessionNotificationSummary } from './SessionIndicators';
+import { adminBrtDay, weeklyAdminSessions } from '@/lib/admin-period';
+import { adminComparisonRanges, buildAdminRevenueSeries, compareAdminValues, formatAdminDay, revenueGranularity, type DeltaTone } from '@/lib/admin-comparison';
+import { AdminMetricCard, type AdminDelta } from './dashboard/AdminMetricCard';
+import { AdminSparkline } from './dashboard/AdminSparkline';
+import { AdminChartCard } from './dashboard/AdminChartCard';
+import { AdminDetails } from './dashboard/AdminDetails';
+import { AdminAlertStrip } from './dashboard/AdminAlertStrip';
+import { RevenueTrendChart } from './dashboard/RevenueTrendChart';
+import { useMonthlyChurn } from './dashboard/use-monthly-churn';
 
 interface BillingEntry { id: string; name?: string; email?: string; plan: string; provider: string; due: string | null; paid: string | null; cents: number; receivedCents?: number }
 interface DailyUsage { date: string; active: number; messages: number; completed: number; missed: number }
@@ -18,6 +27,8 @@ interface DashboardData { sessionNotifications?: SessionNotificationSummary | nu
 const brtNow = () => new Date(`${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}T12:00:00`);
 const shortDate = (date: string | null) => date ? date.slice(5).split('-').reverse().join('/') : 'Não comprovado';
 const currency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 const config = {
   expected: { label: 'Previstas', color: 'hsl(var(--primary))' },
   received: { label: 'Recebidas', color: 'hsl(var(--chart-2))' },
@@ -41,8 +52,6 @@ function DailyChart({ data, series, money = false, today }: { data: Record<strin
     </LineChart>
   </ChartContainer>;
 }
-
-const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 // Comparativo mês anterior (fechado) × mês atual (em andamento), no mesmo filtro de meio de pagamento.
 function MonthComparison({ rows, money, todayStr, range }: { rows: BillingEntry[]; money: boolean; todayStr: string; range: { from: string; to: string } }) {
@@ -69,29 +78,45 @@ function MonthComparison({ rows, money, todayStr, range }: { rows: BillingEntry[
   const paceDiff = pace ? (cRecV - pace) / pace * 100 : null;
   const label = (d: Date) => format(d, 'MM/yyyy');
   const Line_ = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => <div className="flex justify-between gap-4 text-sm"><span className="text-muted-foreground">{k}</span><span className={strong ? 'font-semibold' : ''}>{v}</span></div>;
-  return <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-border pt-6">
+  return <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
     <div className="space-y-2 border-l-2 border-border pl-4">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">Mês anterior · {label(subMonths(now, 1))} · fechado</p>
-      <Line_ k="Previstas" v={show(val(pExp))} />
-      <Line_ k="Recebidas" v={show(val(pRec, true))} />
-      <Line_ k="Diferença" v={show(Math.max(0, val(pExp) - val(pRec, true)))} />
-      <Line_ k="Taxa de realização" v={pct(pRate)} strong />
+      <Line_ k="Previstas" v={show(val(pExp))} /><Line_ k="Recebidas" v={show(val(pRec, true))} /><Line_ k="Diferença" v={show(Math.max(0, val(pExp) - val(pRec, true)))} /><Line_ k="Taxa de realização" v={pct(pRate)} strong />
       <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full bg-[hsl(var(--chart-2))]" style={{ width: `${Math.min(100, pRate)}%` }} /></div>
     </div>
     <div className="space-y-2 border-l-2 border-primary pl-4">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">Mês atual · {label(now)} · em andamento</p>
-      <Line_ k="Previstas no mês" v={show(cExpV)} />
-      <Line_ k={`Já recebidas (até ${shortDate(todayStr)})`} v={show(cRecV)} />
-      <Line_ k="A receber até o fim do mês" v={show(cUpV)} />
-      <Line_ k="Projeção de fechamento" v={show(cRecV + cUpV)} strong />
-      <Line_ k="Realização atual → projetada" v={`${pct(cRate)} → ${pct(cProj)}`} strong />
+      <Line_ k="Previstas no mês" v={show(cExpV)} /><Line_ k={`Já recebidas (até ${shortDate(todayStr)})`} v={show(cRecV)} /><Line_ k="A receber até o fim do mês" v={show(cUpV)} /><Line_ k="Projeção de fechamento" v={show(cRecV + cUpV)} strong /><Line_ k="Realização atual → projetada" v={`${pct(cRate)} → ${pct(cProj)}`} strong />
       <div className="h-2 rounded-full bg-muted overflow-hidden flex"><div className="h-full bg-[hsl(var(--chart-2))]" style={{ width: `${Math.min(100, cRate)}%` }} /><div className="h-full bg-primary/40" style={{ width: `${Math.max(0, Math.min(100, cProj) - Math.min(100, cRate))}%` }} /></div>
       <p className="text-xs text-muted-foreground">{paceDiff === null ? 'Sem recebimentos no mesmo período do mês anterior para comparar o ritmo.' : `Ritmo: ${paceDiff >= 0 ? '+' : ''}${pct(paceDiff)} em relação ao mês anterior no mesmo dia (${show(pace)} até ${shortDate(prevSameDay)}).`}</p>
     </div>
   </div>;
 }
 
-export default function BusinessDashboard({ onlyUsage = false, dateRange, refreshKey = 0 }: { onlyUsage?: boolean; dateRange?: { from: string; to: string }; refreshKey?: number }) {
+function makeDelta(current: number | null, previous: number | null, kind: 'money' | 'count' | 'points', higherIsBetter = true): AdminDelta {
+  const result = compareAdminValues(current, previous, higherIsBetter);
+  if (result.direction === 'unavailable') return { direction: 'unavailable', tone: 'neutral', text: 'Comparação indisponível' };
+  if (result.direction === 'flat') return { direction: 'flat', tone: 'neutral', text: 'Sem variação vs. período anterior' };
+  const toneText = result.tone === 'good' ? 'melhor' : 'pior';
+  const sign = result.absolute! > 0 ? '+' : '-';
+  const absolute = Math.abs(result.absolute!);
+  const absoluteText = kind === 'money' ? currency(absolute) : kind === 'points' ? `${number(absolute)} p.p.` : number(absolute);
+  const text = kind === 'points' ? `${sign}${absoluteText} · ${toneText}` : result.hasPercentBase ? `${sign}${number(Math.abs(result.percent!))}% · ${sign}${absoluteText} · ${toneText}` : `${sign}${absoluteText} · sem base percentual`;
+  return { direction: result.direction, tone: result.tone as DeltaTone, text };
+}
+
+const unavailableDelta = (text: string): AdminDelta => ({ direction: 'unavailable', tone: 'neutral', text });
+const monthLabel = (month: string) => new Date(`${month}-01T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+export default function BusinessDashboard({ onlyUsage = false, dateRange, refreshKey = 0, payingSubscribers, payingSubscribersLoading = false, payingSubscribersPartial = false, payingSnapshotAt }: {
+  onlyUsage?: boolean;
+  dateRange?: { from: string; to: string };
+  refreshKey?: number;
+  payingSubscribers?: number;
+  payingSubscribersLoading?: boolean;
+  payingSubscribersPartial?: boolean;
+  payingSnapshotAt?: string | null;
+}) {
   const [from, setFrom] = useState(() => format(subMonths(startOfMonth(brtNow()), 1), 'yyyy-MM-dd'));
   const [to, setTo] = useState(() => format(endOfMonth(brtNow()), 'yyyy-MM-dd'));
   const [localRange, setRange] = useState({ from, to });
@@ -102,22 +127,30 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
   const [preset, setPreset] = useState('prev+current');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [validation, setValidation] = useState('');
-  const [definitions, setDefinitions] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  async function loadDashboard(): Promise<DashboardData> {
-    const { data, error } = await supabase.functions.invoke('admin-business-dashboard', { body: { dateFrom: range.from, dateTo: range.to } });
+  const todayStr = adminBrtDay();
+  const comparison = useMemo(() => adminComparisonRanges(range, todayStr), [range.from, range.to, todayStr]);
+
+  async function loadDashboard(target = range): Promise<DashboardData> {
+    const { data, error } = await supabase.functions.invoke('admin-business-dashboard', { body: { dateFrom: target.from, dateTo: target.to } });
     if (error || data?.error) throw new Error(data?.error || 'Não foi possível carregar os gráficos.');
     return data as DashboardData;
   }
-  const query = useQuery({
-    queryKey: ['admin-business-dashboard', range.from, range.to, refreshKey],
-    queryFn: () => loadDashboard(),
+  const query = useQuery({ queryKey: ['admin-business-dashboard', range.from, range.to, refreshKey], queryFn: () => loadDashboard(range), staleTime: 300_000 });
+  const previousQuery = useQuery({
+    queryKey: ['admin-business-dashboard', comparison?.previous.from, comparison?.previous.to, refreshKey],
+    queryFn: () => loadDashboard(comparison!.previous),
+    enabled: !onlyUsage && Boolean(comparison),
     staleTime: 300_000,
   });
+  const churnQuery = useMonthlyChurn();
   const refresh = async () => {
     setRefreshing(true);
-    try { const result = await query.refetch(); if (result.error) throw result.error; setValidation(''); }
-    catch { setValidation('Não foi possível atualizar. Os dados anteriores foram mantidos.'); }
+    try {
+      const results = await Promise.all([query.refetch(), comparison ? previousQuery.refetch() : Promise.resolve(null), churnQuery.refetch()]);
+      if (results[0].error) throw results[0].error;
+      setValidation('');
+    } catch { setValidation('Não foi possível atualizar. Os dados anteriores foram mantidos.'); }
     finally { setRefreshing(false); }
   };
   function apply(nextFrom = from, nextTo = to) {
@@ -125,13 +158,14 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
     setValidation(''); setRange({ from: nextFrom, to: nextTo }); setSelectedDay(null);
   }
   useEffect(() => { setSelectedDay(null); }, [range.from, range.to]);
-  const rows = (query.data?.billing || []).filter(b => provider === 'all' || b.provider === provider);
+
+  const allRows = query.data?.billing || [];
+  const rows = allRows.filter(b => provider === 'all' || b.provider === provider);
   const money = unit === 'money';
-  const todayStr = format(brtNow(), 'yyyy-MM-dd');
-  const days = (query.data?.days || []).map(d => {
+  const rawDays = query.data?.days || [];
+  const days = rawDays.map(d => {
     const expected = rows.filter(b => b.due === d.date);
     const received = rows.filter(b => b.paid === d.date);
-    // Recebidas param em hoje: dias futuros ficam vazios, sem despencar para zero.
     const receivedValue = money ? received.reduce((s, b) => s + (b.receivedCents ?? b.cents), 0) / 100 : received.length;
     return { ...d, expected: money ? expected.reduce((s, b) => s + b.cents, 0) / 100 : expected.length, received: d.date > todayStr ? null : receivedValue };
   });
@@ -145,32 +179,63 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
   const conversionRows = (conversion?.cohorts || []).filter(c => conversionProvider === 'all' || c.provider === conversionProvider);
   const converted = conversionRows.filter(c => c.paid).length;
   const conversionDays = days.map(d => ({ date: d.date, firstExpected: conversionRows.filter(c => c.due === d.date).length, firstPaid: conversionRows.filter(c => c.due === d.date && c.paid).length }));
+  const allConversionDays = rawDays.map(d => ({ date: d.date, firstExpected: (conversion?.cohorts || []).filter(c => c.due === d.date).length, firstPaid: (conversion?.cohorts || []).filter(c => c.due === d.date && c.paid).length }));
   const totals = [
     { label: 'Mensalidades previstas', value: money ? currency(dueRows.reduce((s, b) => s + b.cents, 0) / 100) : dueRows.length, detail: 'Vencimentos no período' },
-    { label: 'Mensalidades recebidas', value: money ? currency(paidRows.reduce((s, b) => s + (b.receivedCents ?? b.cents), 0) / 100) : paidRows.length, detail: 'Entradas no dia do pagamento' },
+    { label: 'Mensalidades recebidas', value: money ? currency(sumPaid(paidRows)) : paidRows.length, detail: 'Entradas no dia do pagamento' },
     { label: 'Vencidas sem pagamento', value: money ? currency(sumDue(pending)) : pending.length, detail: 'Vencimentos anteriores a hoje' },
     { label: 'A receber', value: money ? currency(sumDue(upcoming)) : upcoming.length, detail: 'De hoje até o fim do período, só mandatos e cartões ativos' },
     { label: 'Projeção de fechamento', value: money ? currency(sumPaid(paidRows) + sumDue(upcoming)) : paidRows.length + upcoming.length, detail: 'Recebidas + a receber' },
   ];
-  const conversionBlock = (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-muted-foreground mt-1">Pagas do previsto: primeiras mensalidades quitadas até a última atualização, associadas ao vencimento original mesmo quando pagas depois. Não representa as entradas de dinheiro no dia.</p></div><Select value={conversionProvider} onValueChange={setConversionProvider}><SelectTrigger className="w-[160px]" aria-label="Meio da primeira mensalidade"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Cartão e PIX</SelectItem><SelectItem value="stripe">Cartão</SelectItem><SelectItem value="woovi">PIX · Woovi</SelectItem></SelectContent></Select></div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div className="border-l-2 border-border pl-4"><p className="text-sm text-muted-foreground">Primeiras mensalidades previstas</p><p className="text-3xl font-semibold mt-2">{conversion ? conversionRows.length : '—'}</p></div>
-            <div className="border-l-2 border-border pl-4"><p className="text-sm text-muted-foreground">Clientes convertidos</p><p className="text-3xl font-semibold mt-2">{conversion ? converted : '—'}</p></div>
-            <div className="border-l-2 border-border pl-4"><p className="text-sm text-muted-foreground">Taxa de conversão</p><p className="text-3xl font-semibold mt-2">{conversionRows.length ? `${(converted / conversionRows.length * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</p></div>
-          </div>
-          {conversion && <DailyChart data={conversionDays} series={['firstExpected', 'firstPaid']} />}
-          {conversion && !conversionRows.length && <p className="text-sm text-muted-foreground">Nenhuma semana paga com primeira mensalidade prevista neste período e meio de pagamento.</p>}
-          {!conversion && <p role="status" className="text-sm text-muted-foreground">Dados de conversão aguardando atualização.</p>}
-          {!!conversion?.warnings.length && <div role="alert" className="border-l-2 border-destructive pl-4 text-sm"><p className="font-semibold text-destructive">Conversão parcial</p>{conversion.warnings.map(w => <p key={w} className="text-muted-foreground">{w}</p>)}</div>}
-          <p className="text-xs text-muted-foreground">Cancelamentos após a semana permanecem na base. Semanas cuja primeira mensalidade ainda não venceu ficam fora. Conversão = clientes com a primeira mensalidade paga ÷ clientes previstos; pagamentos conferidos até a última atualização.</p>
-        </div>
-  );
-  return <div className="space-y-8 py-4">
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-      <div><h2 className="text-xl font-semibold">{onlyUsage ? 'Uso e continuidade' : 'Panorama do negócio'}</h2><p className="text-sm text-muted-foreground mt-1">{shortDate(range.from)} a {shortDate(range.to)} · horário de Brasília</p></div>
-      {!dateRange && <div className="flex flex-wrap items-end gap-2">
+
+  const currentRevenueRows = comparison ? allRows.filter(row => row.paid && row.paid >= comparison.current.from && row.paid <= comparison.current.to) : [];
+  const previousRows = previousQuery.data?.billing || [];
+  const previousRevenueRows = comparison ? previousRows.filter(row => row.paid && row.paid >= comparison.previous.from && row.paid <= comparison.previous.to) : [];
+  const currentRevenue = comparison ? sumPaid(currentRevenueRows) : null;
+  const previousRevenue = previousQuery.data && comparison ? sumPaid(previousRevenueRows) : null;
+  const granularity = revenueGranularity(comparison?.current || range);
+  const revenueSeries = comparison ? buildAdminRevenueSeries(allRows, comparison.current, granularity, previousQuery.data ? previousRows : undefined, previousQuery.data ? comparison.previous : undefined) : [];
+  const revenueDaily = comparison ? buildAdminRevenueSeries(allRows, comparison.current, 'daily').map(point => point.current || 0) : [];
+
+  const allConversionRows = conversion?.cohorts || [];
+  const currentConverted = allConversionRows.filter(c => c.paid).length;
+  const currentConversionRate = allConversionRows.length ? currentConverted / allConversionRows.length * 100 : null;
+  const previousConversionRows = previousQuery.data?.conversion?.cohorts || [];
+  const previousConverted = previousConversionRows.filter(c => c.paid).length;
+  const previousConversionRate = previousQuery.data ? (previousConversionRows.length ? previousConverted / previousConversionRows.length * 100 : null) : null;
+  const currentSessions = rawDays.reduce((sum, day) => sum + day.completed, 0);
+  const previousSessions = previousQuery.data?.days.reduce((sum, day) => sum + day.completed, 0) ?? null;
+  const weekly = weeklyAdminSessions(rawDays, range, todayStr);
+  const previousDelta = !comparison ? unavailableDelta('Sem comparação realizada para período futuro') : previousQuery.isPending ? unavailableDelta('Carregando comparação…') : previousQuery.isError ? unavailableDelta('Comparação indisponível · tentar novamente') : null;
+
+  const closedMonths = (churnQuery.data?.months || []).filter(month => month.status === 'closed' && month.recRate !== null);
+  const latestClosed = closedMonths[closedMonths.length - 1], priorClosed = closedMonths[closedMonths.length - 2];
+  const churnDelta = latestClosed && priorClosed ? makeDelta(latestClosed.recRate, priorClosed.recRate, 'points', false) : unavailableDelta('Sem mês anterior comparável');
+  const snapshotDetail = payingSnapshotAt ? `Foto atual: ${new Date(payingSnapshotAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · sem histórico v10 preservado` : 'Posição atual · sem histórico v10 preservado';
+
+  const conversionBlock = <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Pagas do previsto pelo vencimento original, mesmo quando pagas depois. Não representa entradas de dinheiro no dia.</p><Select value={conversionProvider} onValueChange={setConversionProvider}><SelectTrigger className="w-[160px]" aria-label="Meio da primeira mensalidade"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Cartão e PIX</SelectItem><SelectItem value="stripe">Cartão</SelectItem><SelectItem value="woovi">PIX · Woovi</SelectItem></SelectContent></Select></div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {[['Primeiras mensalidades previstas', conversion ? conversionRows.length : '—'], ['Clientes convertidos', conversion ? converted : '—'], ['Taxa de conversão', conversionRows.length ? pct(converted / conversionRows.length * 100) : '—']].map(([label, value]) => <div key={String(label)} className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>)}
+    </div>
+    {conversion && <DailyChart data={conversionDays} series={['firstExpected', 'firstPaid']} />}
+    {conversion && !conversionRows.length && <p className="text-sm text-muted-foreground">Nenhuma semana paga com primeira mensalidade prevista neste período e meio de pagamento.</p>}
+    {!conversion && <p role="status" className="text-sm text-muted-foreground">Dados de conversão aguardando atualização.</p>}
+    {!!conversion?.warnings.length && <div role="alert" className="border-l-2 border-destructive pl-4 text-sm"><p className="font-semibold text-destructive">Conversão parcial</p>{conversion.warnings.map(w => <p key={w} className="text-muted-foreground">{w}</p>)}</div>}
+    <p className="text-xs text-muted-foreground">Cancelamentos após a semana permanecem na base. Semanas cuja primeira mensalidade ainda não venceu ficam fora. Conversão = clientes com a primeira mensalidade paga ÷ clientes previstos; pagamentos conferidos até a última atualização.</p>
+  </div>;
+
+  const dailyGrid = <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <AdminChartCard title="Pessoas que conversaram no App" description="Pessoas únicas por dia · não conta apenas abrir o aplicativo" loading={query.isPending} error={query.isError ? 'Não foi possível carregar as conversas.' : undefined} onRetry={() => query.refetch()}><DailyChart data={days} series={['active']} /></AdminChartCard>
+    <AdminChartCard title="Sessões · realizadas e faltas" description="Agrupadas pela data agendada · sem contas de demonstração" loading={query.isPending} error={query.isError ? 'Não foi possível carregar as sessões diárias.' : undefined} onRetry={() => query.refetch()}><DailyChart data={days} series={['completed', 'missed']} /></AdminChartCard>
+  </div>;
+
+  if (onlyUsage) return <div className="space-y-5 py-4 font-admin"><h2 className="text-xl font-semibold">Uso e continuidade</h2>{dailyGrid}</div>;
+
+  return <div className="space-y-6 py-4 font-admin">
+    {!dateRange && <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+      <div><h2 className="text-xl font-semibold">Visão geral</h2><p className="mt-1 text-sm text-muted-foreground">{shortDate(range.from)} a {shortDate(range.to)} · horário de Brasília</p></div>
+      <div className="flex flex-wrap items-end gap-2">
         <Select value={preset} onValueChange={v => { setPreset(v); const now = brtNow(); const f = (d: Date) => format(d, 'yyyy-MM-dd'); let start: string, end: string;
           if (v === 'current') { start = f(startOfMonth(now)); end = f(endOfMonth(now)); }
           else if (v === 'prev+current') { start = f(subMonths(startOfMonth(now), 1)); end = f(endOfMonth(now)); }
@@ -180,30 +245,48 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
         <label className="text-xs text-muted-foreground">De<Input aria-label="Data inicial do gráfico" type="date" value={from} onChange={e => { setPreset(''); setFrom(e.target.value); }} className="w-[145px] text-foreground" /></label>
         <label className="text-xs text-muted-foreground">Até<Input aria-label="Data final do gráfico" type="date" value={to} onChange={e => { setPreset(''); setTo(e.target.value); }} className="w-[145px] text-foreground" /></label>
         <Button variant="outline" onClick={() => apply()}>Aplicar</Button><Button variant="ghost" size="icon" aria-label="Atualizar gráficos" title="Atualizar gráficos" onClick={refresh} disabled={query.isFetching || refreshing}><RefreshCw className={`h-4 w-4 ${query.isFetching || refreshing ? 'animate-spin' : ''}`} /></Button>
-      </div>}
-    </div>
-    {query.data?.providerUpdatedAt && <p className="text-xs text-muted-foreground">Dados dos provedores conferidos em {new Date(query.data.providerUpdatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · atualização automática</p>}
-    {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
-    {!onlyUsage && (query.isPending ? <p role="status">Carregando sessões e avisos…</p> : query.isError ? <p role="alert" className="text-destructive">Sessões e avisos indisponíveis.</p> : <><WeeklySessionIndicator days={query.data?.days || []} range={range}/><FailedSessionNotifications data={query.data?.sessionNotifications} error={query.data?.sessionNotificationsError}/></>)}
-    {!onlyUsage && <MonthlyChurnChart dateRange={dateRange} conversion={query.isPending ? undefined : query.isError ? <p className="text-sm text-destructive">Não foi possível carregar a conversão.</p> : conversionBlock} />}
-    {query.isPending ? <div className="h-[420px] bg-muted/40 animate-pulse flex items-center justify-center text-muted-foreground" role="status">Carregando gráficos…</div> : query.isError ? <div role="alert" className="py-12 text-center space-y-3"><AlertCircle className="mx-auto h-6 w-6 text-destructive" /><p>Não foi possível carregar o panorama.</p><Button variant="outline" onClick={() => query.refetch()}>Tentar novamente</Button></div> : <>
-      {!onlyUsage && <>
-        {!!query.data?.issues?.length && <div role="alert" className="border-l-2 border-destructive pl-4 text-sm space-y-1"><p className="font-semibold text-destructive">Conciliação incompleta — não usar como fechamento financeiro</p>{query.data.issues.map((issue, index) => <p key={index} className="text-muted-foreground">{issue.reason}: {issue.count}{issue.cents > 0 ? ` · ${currency(issue.cents / 100)}` : ''}</p>)}</div>}
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">{totals.map(t => <div key={t.label} className="border-l-2 border-border pl-4"><p className="text-sm text-muted-foreground">{t.label}</p><p className="text-3xl font-semibold mt-2">{t.value}</p><p className="text-xs text-muted-foreground mt-1">{t.detail}</p></div>)}</div>
-        <section className="space-y-4 border-b border-border pb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-lg">Mensalidades · previstas × recebidas</h3><p className="text-xs text-muted-foreground mt-1">Recebidas no dia real do pagamento até hoje; depois de hoje, apenas o previsto de mandatos e cartões ativos.</p></div><div className="flex flex-wrap gap-2"><Select value={provider} onValueChange={v => { setProvider(v); setSelectedDay(null); }}><SelectTrigger className="w-[160px]" aria-label="Meio de pagamento"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Cartão e PIX</SelectItem><SelectItem value="stripe">Cartão · Stripe</SelectItem><SelectItem value="woovi">PIX · Woovi</SelectItem><SelectItem value="asaas">PIX · Asaas</SelectItem><SelectItem value="inter">PIX · Inter</SelectItem></SelectContent></Select><Tabs value={unit} onValueChange={setUnit}><TabsList><TabsTrigger value="count">Quantidade</TabsTrigger><TabsTrigger value="money">R$</TabsTrigger></TabsList></Tabs></div></div>
-          <DailyChart data={days} series={['expected', 'received']} money={money} today={todayStr} />
-          <MonthComparison rows={rows} money={money} todayStr={todayStr} range={range} />
-          {!rows.length && <p className="text-sm text-muted-foreground">Nenhuma mensalidade registrada neste período e meio de pagamento.</p>}
-          <div className="flex flex-wrap justify-between items-center gap-3"><Button variant="ghost" size="sm" onClick={() => setDefinitions(!definitions)} aria-expanded={definitions}><ChevronDown className="mr-2 h-4 w-4" />Fontes e critérios</Button><Select value={selectedDay || ''} onValueChange={setSelectedDay}><SelectTrigger className="w-[180px]" aria-label="Consultar dia"><SelectValue placeholder="Consultar um dia" /></SelectTrigger><SelectContent>{days.map(d => <SelectItem key={d.date} value={d.date}>{shortDate(d.date)}</SelectItem>)}</SelectContent></Select></div>
-          {definitions && <div className="text-xs text-muted-foreground space-y-2 border-t pt-4"><p>Cartão: faturas mensais do Stripe. PIX: cobranças e pagamentos conciliados; entradas semanais e tentativas repetidas não contam como mensalidades.</p>{query.data?.warnings.map(w => <p key={w}>{w}</p>)}<p>Previstas e recebidas são séries independentes. O total recebido não é uma taxa de pagamento dos vencimentos do período.</p><p>Atualizado em {new Date(query.data?.updatedAt || '').toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p></div>}
-          {selectedDay && <div className="overflow-x-auto border-t pt-4"><h4 className="font-semibold mb-3">Mensalidades de {shortDate(selectedDay)}</h4><table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th className="py-2">Cliente</th><th>Meio</th><th>Vencimento</th><th>Pagamento</th><th className="text-right">Valor</th></tr></thead><tbody>{rows.filter(r => r.due === selectedDay || r.paid === selectedDay).map(r => <tr key={r.id} className="border-t border-border"><td className="py-3 pr-4">{r.name || r.email || 'Cliente sem nome'}</td><td className="pr-4">{r.provider === 'stripe' ? 'Cartão' : 'PIX'}</td><td className="pr-4">{shortDate(r.due)}</td><td className="pr-4">{r.paid ? shortDate(r.paid) : 'Não registrado'}</td><td className="text-right whitespace-nowrap">{currency(r.cents / 100)}</td></tr>)}</tbody></table>{!rows.some(r => r.due === selectedDay || r.paid === selectedDay) && <p className="text-muted-foreground py-4">Nenhuma mensalidade neste dia.</p>}</div>}
-        </section>
-      </>}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <section className="min-w-0"><h3 className="text-lg font-semibold">Pessoas que conversaram no App</h3><p className="text-xs text-muted-foreground mt-1 mb-3">Pessoas únicas por dia · não conta apenas abrir o aplicativo</p><DailyChart data={days} series={['active']} /></section>
-        <section className="min-w-0"><h3 className="text-lg font-semibold">Sessões · realizadas e faltas</h3><p className="text-xs text-muted-foreground mt-1 mb-3">Agrupadas pela data agendada · sem contas de demonstração</p><DailyChart data={days} series={['completed', 'missed']} /></section>
       </div>
-    </>}
+    </div>}
+    <div>
+      <h2 className="text-lg font-semibold">Visão geral</h2>
+      <p className="mt-1 text-sm text-muted-foreground">O negócio está melhor ou pior que no período anterior, e onde agir?</p>
+      {comparison && <p className="mt-2 text-xs text-muted-foreground">Realizados: {formatAdminDay(comparison.current.from)} a {formatAdminDay(comparison.current.to)} · comparação: {formatAdminDay(comparison.previous.from)} a {formatAdminDay(comparison.previous.to)}</p>}
+    </div>
+    {validation && <p role="alert" className="text-sm text-destructive">{validation}</p>}
+    <AdminAlertStrip issues={query.data?.issues} conversionWarnings={query.data?.conversion?.warnings} sessionNotifications={query.data?.sessionNotifications} sessionError={query.data?.sessionNotificationsError} />
+
+    <section aria-label="Números-chave" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <AdminMetricCard title="Receita recebida em mensalidades" value={currentRevenue === null ? '—' : currency(currentRevenue)} definition="Ciclos mensais integrais recebidos na data real do pagamento. Entradas da semana paga não são mensalidades. Cartão e PIX, sem o filtro do gráfico secundário." loading={query.isPending} error={query.isError ? 'Receita indisponível.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentRevenue, previousRevenue, 'money')} trend={<AdminSparkline values={revenueDaily} label="Receita diária do período atual" />} />
+      <AdminMetricCard title="Assinantes pagantes ativos" value={payingSubscribers ?? '—'} definition="Pessoas com mensalidade cheia paga e cobertura vigente na conciliação atual. É estoque atual, não entradas no período nem potencial contratado." loading={payingSubscribersLoading} detail={`${snapshotDetail}${payingSubscribersPartial ? ' · base parcial' : ''}`} />
+      <AdminMetricCard title="Cancelamento recorrente" value={latestClosed ? pct(latestClosed.recRate!) : '—'} definition="Assinantes perdidos ÷ (assinantes no dia 1º + quem pagou a primeira mensalidade no mês). Semana paga fora; troca de plano não é perda. Comparação entre meses fechados." loading={churnQuery.isPending} error={churnQuery.isError ? 'Churn indisponível.' : undefined} onRetry={() => churnQuery.refetch()} delta={churnDelta} detail={latestClosed ? `${monthLabel(latestClosed.month)} · ${latestClosed.recLost} perdidos de base ${latestClosed.recExposed}` : 'Sem mês fechado disponível'} trend={<AdminSparkline values={closedMonths.map(month => month.recRate!)} label="Churn recorrente dos meses fechados" />} />
+      <AdminMetricCard title="Conversão da primeira mensalidade" value={currentConversionRate === null ? '—' : pct(currentConversionRate)} definition="Clientes com a primeira mensalidade paga ÷ clientes previstos. Pagamento tardio permanece no vencimento original; semanas ainda não vencidas ficam fora." loading={query.isPending} error={query.isError ? 'Conversão indisponível.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentConversionRate, previousConversionRate, 'points')} detail={`${currentConverted} pagas de ${allConversionRows.length} previstas`} trend={<AdminSparkline values={allConversionDays.map(day => day.firstExpected)} secondary={allConversionDays.map(day => day.firstPaid)} label="Primeiras mensalidades previstas e pagas do previsto" />} />
+      <AdminMetricCard title="Sessões guiadas concluídas" value={currentSessions} definition="Sessões completed pela data agendada, sem contas demo. O detalhamento usa semanas BRT de segunda a domingo; semanas atuais e parciais são identificadas." loading={query.isPending} error={query.isError ? 'Sessões indisponíveis.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentSessions, previousSessions, 'count')} trend={<AdminSparkline values={weekly.map(week => week.completed)} label="Sessões concluídas por semana" />} />
+    </section>
+
+    <AdminChartCard title="Receita recebida ao longo do tempo" description={`${granularity === 'daily' ? 'Diária' : granularity === 'weekly' ? 'Semanal BRT' : 'Mensal BRT'} · mesmas mensalidades do primeiro cartão · linha tracejada = período anterior`} definition="Soma das mensalidades por data real de pagamento, usando o valor efetivamente recebido. A mudança de granularidade apenas agrupa os mesmos valores." loading={query.isPending} error={query.isError ? 'Não foi possível carregar a receita.' : undefined} onRetry={() => query.refetch()} empty={!query.isPending && !query.isError && !currentRevenueRows.length && !previousRevenueRows.length ? 'Nenhuma mensalidade recebida nos períodos comparados.' : undefined}>
+      <RevenueTrendChart data={revenueSeries} hasPrevious={Boolean(previousQuery.data && comparison)} />
+    </AdminChartCard>
+
+    <section aria-label="Acompanhamento do negócio" className="space-y-5">
+      <div><h3 className="text-base font-semibold">Acompanhamento do negócio</h3><p className="mt-1 text-xs text-muted-foreground">Uso, cobrança e continuidade em segundo plano.</p></div>
+      <WeeklySessionIndicator days={rawDays} range={range} loading={query.isPending} error={query.isError ? 'Não foi possível carregar a estrela-guia.' : undefined} onRetry={() => query.refetch()} />
+      <AdminChartCard title="Mensalidades · previstas × recebidas" description="Recebidas no dia real do pagamento até hoje; depois de hoje, apenas o previsto de mandatos e cartões ativos." definition="Previstas seguem vencimentos oficiais; recebidas seguem a data do pagamento. São séries independentes, não uma taxa de pagamento dos vencimentos." loading={query.isPending} error={query.isError ? 'Não foi possível carregar as mensalidades.' : undefined} onRetry={() => query.refetch()} actions={<><Select value={provider} onValueChange={v => { setProvider(v); setSelectedDay(null); }}><SelectTrigger className="w-[160px]" aria-label="Meio de pagamento"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Cartão e PIX</SelectItem><SelectItem value="stripe">Cartão · Stripe</SelectItem><SelectItem value="woovi">PIX · Woovi</SelectItem><SelectItem value="asaas">PIX · Asaas</SelectItem><SelectItem value="inter">PIX · Inter</SelectItem></SelectContent></Select><Tabs value={unit} onValueChange={setUnit}><TabsList><TabsTrigger value="count">Quantidade</TabsTrigger><TabsTrigger value="money">R$</TabsTrigger></TabsList></Tabs></>}>
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{totals.map(total => <div key={total.label} className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">{total.label}</p><p className="mt-1 text-xl font-semibold tabular-nums">{total.value}</p><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{total.detail}</p></div>)}</div>
+          <DailyChart data={days} series={['expected', 'received']} money={money} today={todayStr} />
+          {!rows.length && <p className="text-sm text-muted-foreground">Nenhuma mensalidade registrada neste período e meio de pagamento.</p>}
+        </div>
+      </AdminChartCard>
+      {dailyGrid}
+      <MonthlyChurnChart dateRange={dateRange} conversion={query.isPending ? undefined : query.isError ? <p className="text-sm text-destructive">Não foi possível carregar a conversão.</p> : conversionBlock} />
+    </section>
+
+    <section aria-label="Detalhes e fontes" className="space-y-3">
+      <div><h3 className="text-base font-semibold">Detalhes e fontes</h3><p className="mt-1 text-xs text-muted-foreground">Critérios e consultas permanecem disponíveis sem competir com os números principais.</p></div>
+      <AdminDetails title="Comparativo do mês anterior × atual">{query.data ? <MonthComparison rows={rows} money={money} todayStr={todayStr} range={range} /> : <p className="text-sm text-muted-foreground">Aguardando dados do Panorama.</p>}</AdminDetails>
+      <AdminDetails title="Fontes, critérios e atualizações dos provedores"><div className="space-y-2 text-xs text-muted-foreground"><p>Cartão: faturas mensais do Stripe. PIX: cobranças e pagamentos conciliados; entradas semanais e tentativas repetidas não contam como mensalidades.</p>{query.data?.warnings.map(w => <p key={w}>{w}</p>)}<p>Previstas e recebidas são séries independentes. O total recebido não é uma taxa de pagamento dos vencimentos do período.</p>{query.data?.updatedAt && <p>Panorama atualizado em {new Date(query.data.updatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p>}{query.data?.providerUpdatedAt && <p>Dados dos provedores conferidos em {new Date(query.data.providerUpdatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · atualização automática.</p>}</div></AdminDetails>
+      <AdminDetails title="Consultar mensalidades por dia"><div className="space-y-4"><Select value={selectedDay || ''} onValueChange={setSelectedDay}><SelectTrigger className="w-[180px]" aria-label="Consultar dia"><SelectValue placeholder="Consultar um dia" /></SelectTrigger><SelectContent>{days.map(d => <SelectItem key={d.date} value={d.date}>{shortDate(d.date)}</SelectItem>)}</SelectContent></Select>{selectedDay && <div className="overflow-x-auto"><h4 className="mb-3 font-semibold">Mensalidades de {shortDate(selectedDay)}</h4><table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th className="py-2">Cliente</th><th>Meio</th><th>Vencimento</th><th>Pagamento</th><th className="text-right">Valor</th></tr></thead><tbody>{rows.filter(r => r.due === selectedDay || r.paid === selectedDay).map(r => <tr key={r.id} className="border-t border-border"><td className="py-3 pr-4">{r.name || r.email || 'Cliente sem nome'}</td><td className="pr-4">{r.provider === 'stripe' ? 'Cartão' : 'PIX'}</td><td className="pr-4">{shortDate(r.due)}</td><td className="pr-4">{r.paid ? shortDate(r.paid) : 'Não registrado'}</td><td className="text-right whitespace-nowrap">{currency(r.cents / 100)}</td></tr>)}</tbody></table>{!rows.some(r => r.due === selectedDay || r.paid === selectedDay) && <p className="py-4 text-muted-foreground">Nenhuma mensalidade neste dia.</p>}</div>}</div></AdminDetails>
+      <AdminDetails title="Avisos de sessão: grupos, motivos e registros recentes"><FailedSessionNotifications data={query.data?.sessionNotifications} error={query.data?.sessionNotificationsError} /></AdminDetails>
+    </section>
   </div>;
 }

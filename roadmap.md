@@ -1,3 +1,8 @@
+## Painel de gestão — Fase 8: piloto visual da Visão geral
+- [x] Reorganizar somente a Visão geral com cinco números-chave, receita atual × anterior e detalhes recolhíveis, sem alterar cálculos.
+- [x] Reutilizar cache do Panorama e churn; pagantes sem comparação porque as cinco fotos v10 atuais não preservam histórico.
+- [x] 97 testes/306 asserções, dois Playwright simulados, claro/escuro e 320/393/1280px; tipagem e build OK. Documentado em docs/admin/fase-8-visual.md; aguardando aprovação visual, sem publicar.
+
 ## Painel de gestão — Fase 7: menu e áreas
 - [x] Reorganizar menu por tarefa, dar acesso próprio à recuperação e abrir Indicadores após login.
 - [x] Realocar blocos existentes e sincronizar abas com URL, preservando fontes, cálculos e links.

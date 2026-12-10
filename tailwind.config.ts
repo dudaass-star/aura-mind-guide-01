@@ -14,6 +14,12 @@ export default {
   	},
   	extend: {
   		fontFamily: {
+			admin: [
+				'Figtree',
+				'ui-sans-serif',
+				'system-ui',
+				'sans-serif'
+			],
 			display: [
 				'Outfit',
 				'sans-serif'

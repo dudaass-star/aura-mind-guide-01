@@ -11,6 +11,7 @@ import PixAutomaticoDiaPanel from '@/components/admin/PixAutomaticoDiaPanel';
 import DisputasPixPanel from '@/components/admin/DisputasPixPanel';
 import PaymentDunningPanel from '@/components/admin/PaymentDunningPanel';
 import BusinessDashboard from '@/components/admin/BusinessDashboard';
+import { AdminPeriodBar } from '@/components/admin/dashboard/AdminPeriodBar';
 import BillingRetentionConversion from '@/components/admin/BillingRetentionConversion';
 import AdminAiCosts, { type AiCostMetrics } from '@/components/admin/AdminAiCosts';
 
@@ -609,6 +610,7 @@ export default function AdminEngagement() {
   return (
     <div className="min-h-screen bg-background p-4">
       <div className={cn("max-w-6xl mx-auto space-y-4 transition-opacity", loading && metrics && "opacity-70")}>
+        <AdminPeriodBar sticky={activeTab === 'overview'}>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate('/admin/configuracoes')}>
@@ -622,9 +624,9 @@ export default function AdminEngagement() {
               <SelectTrigger className="w-[190px]" aria-label="Período dos indicadores"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="7">7 dias</SelectItem><SelectItem value="30">30 dias</SelectItem><SelectItem value="90">90 dias</SelectItem><SelectItem value="month">Mês atual</SelectItem><SelectItem value="previous-current">Mês anterior + atual</SelectItem><SelectItem value="custom">Período personalizado</SelectItem></SelectContent>
             </Select>
-            <label className="text-xs">De · BRT<Input aria-label="Data inicial dos indicadores" type="date" value={draftFrom} onChange={e => setDraftFrom(e.target.value)} className="w-[150px]" /></label>
-            <label className="text-xs">Até · BRT<Input aria-label="Data final dos indicadores" type="date" value={draftTo} onChange={e => setDraftTo(e.target.value)} className="w-[150px]" /></label>
-            <Button variant="outline" size="sm" onClick={() => applyPeriod('custom')}>Aplicar período</Button>
+            <label className={cn('text-xs', activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:block')}>De · BRT<Input aria-label="Data inicial dos indicadores" type="date" value={draftFrom} onChange={e => setDraftFrom(e.target.value)} className="w-[150px]" /></label>
+            <label className={cn('text-xs', activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:block')}>Até · BRT<Input aria-label="Data final dos indicadores" type="date" value={draftTo} onChange={e => setDraftTo(e.target.value)} className="w-[150px]" /></label>
+            <Button variant="outline" size="sm" className={cn(activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:inline-flex')} onClick={() => applyPeriod('custom')}>Aplicar período</Button>
             <Button variant="outline" size="sm" onClick={() => { fetchMetrics(dateFrom, dateTo, true); setRefreshKey(key => key + 1); }} disabled={loading}>
               <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} />{loading ? `Atualizando${elapsedSec > 2 ? ` ${elapsedSec}s` : '...'}` : 'Atualizar'}
             </Button>
@@ -647,6 +649,7 @@ export default function AdminEngagement() {
         </div>
 
         <p className="text-xs text-muted-foreground">{periodLabel} · meses completos incluem previsão; realizados são contabilizados até hoje. Blocos atuais, históricos ou fixos indicam a exceção no título.</p>
+        </AdminPeriodBar>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex h-auto w-full justify-start flex-wrap gap-1">
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
@@ -657,7 +660,7 @@ export default function AdminEngagement() {
             <TabsTrigger value="cancellations">Cancelamentos e retenção</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} />}</TabsContent>
+          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} payingSubscribers={metrics?.revenueReconciliation?.recurring.customers} payingSubscribersLoading={loading && !metrics} payingSubscribersPartial={metrics?.revenueReconciliation ? !metrics.revenueReconciliation.complete : false} payingSnapshotAt={metrics?._snapshot_computed_at} />}</TabsContent>
 
           <TabsContent value="revenue" className="mt-3 space-y-4">
             {loading && !metrics ? <SkeletonCards /> : metrics && (
