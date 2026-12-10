@@ -1,9 +1,9 @@
 # Origem de cada venda
 
 ## Auditoria e decisões
-Captura opcional, sem alterar cobrança, acesso, recuperação ou Meta CAPI. Lotes com pausa; não publicar.
+Captura opcional; cobrança/acesso/recuperação/CAPI intactos. Lotes com pausa; não publicar.
 
-Confirmado: checkout_sessions não tem origem; 288 fotos por página são v1. Cartão embedded/hospedado usa create-checkout.
+Confirmado: checkout_sessions sem origem; 288 fotos v1; cartão embedded/hospedado usa create-checkout.
 
 Há diferenças em relação ao diagnóstico inicial:
 - /pagamento é Pagamento.tsx → customer-portal: atualiza/quita cobrança, não cria checkout. /checkout redireciona; Checkout.tsx não é /pagamento.
@@ -36,10 +36,10 @@ Proponho `sale_origin_operations`: id/contexto/tipo/gateway/referência existent
 
 Escrita service_role; SELECT authenticated/RLS `(select public.has_role((select auth.uid()), 'admin'))`; revogar anon/PUBLIC. Registrar após sucesso. Paga só com prova exata local/cópia existente; senão “pagamento não comprovado”. Sem chamadas extras ao provedor.
 
-/pagamento reservado, sem atribuir quitação por abertura. QR reutilizado conserva origem original.
+/pagamento reservado, sem atribuir quitação por abertura. QR conserva origem original.
 
 ## 2. Arquivos, funções e riscos
-Helpers novos: `_shared/sale-origin.ts` e `src/lib/sale-origin.ts`. checkout-funnel.ts expõe ID; landing-analytics.ts captura entrada/UTMs. Risco baixo. Na tabela, funções sob supabase/functions; telas sob src/pages.
+Helpers: `_shared/sale-origin.ts`, `src/lib/sale-origin.ts`; checkout-funnel.ts expõe ID, landing-analytics.ts captura origem. Baixo risco. Abaixo: funções em supabase/functions, telas em src/pages.
 
 | Arquivo/ponto | Mudança aditiva; risco |
 |---|---|
@@ -58,7 +58,7 @@ Checkout.tsx/Pagamento.tsx/customer-portal intactos. Inter/Asaas do roteador fic
 Sem I/O extra aguardado/retry síncrono. Validar execução pós-resposta gerenciada; se indisponível, parar, nunca usar await. Falha só log sem dados pessoais. Origem pode faltar; pagamento não depende dela. Simular coluna ausente/falha.
 
 ## 3. Painel e versão
-Sobrecarga de admin_page_metrics com quatro argumentos, versão obrigatória; assinatura atual de três permanece v1 para o site publicado. V2: STABLE, SECURITY DEFINER, search_path fixo, admin/service_role, período limitado e grants sem EXECUTE público.
+admin_page_metrics: sobrecarga de quatro argumentos/versão obrigatória; três argumentos continuam v1. V2 STABLE/SECURITY DEFINER/search_path fixo/admin-service_role/período limitado; sem EXECUTE público.
 
 PIX mantém pix_copy → checkout, complementado pela origem; dedup por referência. Cartão usa completed/vínculo exato; aproximação embedded_mounted+return_view só antes de T. Depois, sem origem = não atribuída.
 
@@ -101,11 +101,11 @@ Estimativas de esforço, não reais/créditos. Custos Cloud/créditos não confi
 
 Ordem: migração → funções → frontend → histórico. Migrações/funções afetam Lovable Cloud compartilhada sem publicar. Frontend público só com autorização futura; pausa entre lotes.
 
-Funil opcional nas telas /oracoes, degustação, /reativar com helper existente. WhatsApp sem navegador não tem anon_session_id: não fabricar sessão nem modificar mensagens. Não iniciar opcionais junto.
+Funil opcional: /oracoes, degustação, /reativar, helper atual. WhatsApp sem navegador não tem anon_session_id: não fabricar sessão/mudar mensagens. Lote separado.
 
 ## 7. Aceite e limites
 Simulações: null/inválido/PII, falha de escrita, prewarm/fallback, QR reutilizado/substituído, roteamento fixo, dedup, ausência de prova financeira, v1/v2, RLS anon/não-admin/admin, R3/manifesto; navegador 1280/393/320 claro/escuro. Chamadas financeiras idênticas com/sem origem: payload, preço, sequência, quantidade. Deno check nas funções/testes e regressão da fase 8.
 
 Sem pagamento real/envio/IA/provedor nos testes. Após ativação, só observar novos checkouts: total/% com origem por fluxo/meio e ausentes; operações separadas.
 
-Intactos: aura-agent, aura-tts, micro-agentes, prompts, templates, textos, system_config, recovery_agent_config, webhooks, woovi-dispute-defense, DisputasPixPanel e agendas. Não publicar. Nada construído; somente o plano foi escrito.
+Intactos: aura-agent/aura-tts/micro-agentes/prompts/templates/textos/system_config/recovery_agent_config/webhooks/woovi-dispute-defense/DisputasPixPanel. Sem cron novo/agendamento. Não publicar; só plano.
