@@ -23,6 +23,13 @@ import {
   tableKeys,
   userTables,
 } from "./store.ts";
+import {
+  hmacHex,
+  identifierValues,
+  REDACTION_PREFIX,
+  redactionKey,
+  stripTree,
+} from "./redaction.ts";
 export type Operation = {
   table: string;
   key: string;
@@ -41,7 +48,21 @@ export type Plan = {
   counts: Row;
   blocked: string[];
   fingerprint: string;
+  // Identificadores normalizados, só no manifesto privado; gravados como HMAC antes da mutação.
+  identifiers: string[];
+  // Disputas guardadas como defesa jurídica na exclusão a pedido, até os 5 anos do marco R2.
+  deferred: Row[];
+  notes: string[];
 };
+export const DISPUTE_PREFIX = "dispute:";
+const BRT = 10800000;
+const fiveYearsAfter = (marker: string) => {
+  const d = new Date(Date.parse(marker) - BRT);
+  return `${String(d.getUTCDate()).padStart(2, "0")}/${
+    String(d.getUTCMonth() + 1).padStart(2, "0")
+  }/${d.getUTCFullYear() + 5}`;
+};
+const evidenceName = (d: Row) => `dispute-${d.dispute_id}.pdf`;
 const dedup = (rows: Row[]) =>
   Array.from(new Map(rows.map((r) => [JSON.stringify(r), r])).values());
 export async function buildPlan(
@@ -62,6 +83,9 @@ export async function buildPlan(
     counts: {},
     blocked: [],
     fingerprint: "",
+    identifiers: [],
+    deferred: [],
+    notes: [],
   };
   if (!uniqueContact(p, profiles)) {
     plan.blocked.push("Identidade ausente ou ambígua; preservar");
@@ -167,8 +191,30 @@ export async function buildPlan(
   if (owned.some(openDispute)) {
     plan.blocked.push("Disputa aberta ou encerramento não comprovado");
   }
-  // Sem prazo oficial estruturado, evidências de disputas são preservadas integralmente.
-  plan.counts.disputes_preserved = owned.length;
+  // Disputas seguem os 5 anos do marco R2: em R2 são anonimizadas e as evidências apagadas;
+  // na exclusão a pedido ficam guardadas como defesa jurídica até esse prazo.
+  const paidDates = finance.flatMap((r) => [r.paid_at, r.entry_paid_at]);
+  if (kind === "identity_5y" && owned.length) {
+    add("woovi_disputes", owned);
+    const files = await store.storage("dispute-evidence", "");
+    for (const d of owned) {
+      if (files.some((f) => f.name === evidenceName(d))) {
+        plan.files.push({ bucket: "dispute-evidence", name: evidenceName(d) });
+      }
+    }
+  } else if (kind === "requested" && owned.length) {
+    const marker = latest([
+      p.canceled_at || new Date().toISOString(),
+      ...paidDates,
+    ])!;
+    plan.deferred = owned.map((d) => ({ id: d.id, marker }));
+    plan.counts["woovi_disputes:preserved"] = owned.length;
+    plan.notes.push(
+      `${owned.length} disputa(s) encerrada(s) e evidências guardadas como defesa jurídica até ${
+        fiveYearsAfter(marker)
+      }; depois seguem a anonimização de 5 anos.`,
+    );
+  }
   const snapshots = await store.read("admin_billing_provider_snapshots");
   const references = new Set(
     finance.flatMap(
@@ -195,14 +241,6 @@ export async function buildPlan(
       ) || Object.values(r).some(matches);
   }
   const stripeRelated = snapshots.some((r) => matches(r.installments));
-  if (
-    ["requested", "identity_5y"].includes(kind) &&
-    (finance.length || stripeRelated)
-  ) {
-    plan.blocked.push(
-      "Proteção contra reimportação financeira pendente; preservar dados até autorização do filtro de gravação",
-    );
-  }
   if (
     kind === "unpaid_12m" &&
     (finance.length || stripeRelated ||
@@ -297,6 +335,7 @@ export async function buildPlan(
       ),
     );
   }
+  const snapshotIdentifiers: string[] = [];
   if (kind !== "content_12m") {
     for (
       const table of [
@@ -308,42 +347,41 @@ export async function buildPlan(
     for (const s of snapshots) {
       if (!matches(s.installments)) continue;
       // Retira apenas objetos relativos ao titular; fatos não pessoais continuam no snapshot.
-      const direct = (r: Row) =>
-        contactsMatch(r, p) ||
-        (profile && [r.user_id, r.profile_user_id, r.profile_id].some((v) =>
-          v && [profile.user_id, profile.id].includes(v)
-        ));
-      const scrub = (v: unknown): unknown =>
-        Array.isArray(v)
-          ? v.map(scrub)
-          : v && typeof v === "object"
-          ? Object.fromEntries(
-            Object.entries(v as Row).filter(([k]) =>
-              !direct(v as Row) ||
-              ![
-                "name",
-                "customer_name",
-                "email",
-                "customer_email",
-                "phone",
-                "customer_phone",
-                "cpf",
-                "customer_cpf",
-                "metadata",
-                "user_id",
-                "profile_user_id",
-                "profile_id",
-              ].includes(k)
-            ).map(([k, x]) => [k, scrub(x)]),
-          )
-          : v;
+      const direct = (r: Row) => {
+        const hit = contactsMatch(r, p) ||
+          Boolean(
+            profile && [r.user_id, r.profile_user_id, r.profile_id].some((v) =>
+              v && [profile.user_id, profile.id].includes(v)
+            ),
+          ) ||
+          Boolean(
+            profile && r.metadata && typeof r.metadata === "object" &&
+              [r.metadata.user_id, r.metadata.profile_id].some((v) =>
+                v && [profile.user_id, profile.id].includes(v)
+              ),
+          );
+        if (hit) {
+          snapshotIdentifiers.push(...identifierValues(r));
+          if (String(r.id || "").startsWith("cus_")) {
+            snapshotIdentifiers.push(`r:${r.id}`);
+          }
+        }
+        return hit;
+      };
+      if (references.has(s.id)) snapshotIdentifiers.push(`r:${s.id}`);
       plan.operations.push({
         table: "admin_billing_provider_snapshots",
         key: "id",
         value: s.id,
         action: "update",
         before: s,
-        patch: { installments: scrub(s.installments) },
+        patch: {
+          installments: await stripTree(
+            s.installments,
+            direct,
+            references.has(s.id),
+          ),
+        },
       });
     }
   }
@@ -448,6 +486,31 @@ export async function buildPlan(
       }),
     ) || [];
   }
+  if (["identity_5y", "requested"].includes(kind)) {
+    plan.identifiers = Array.from(
+      new Set([
+        ...identifierValues({
+          email: p.email,
+          phone: p.phone,
+          cpf: p.cpf,
+          stripe_customer_id: p.stripe_customer_id,
+          asaas_customer_id: p.asaas_customer_id,
+        }),
+        ...(profile ? [`r:${profile.id}`] : []),
+        ...(profile?.user_id ? [`r:${profile.user_id}`] : []),
+        ...[
+          ...financialTables,
+          "checkout_sessions",
+          "taster_offers",
+          "dunning_attempts",
+          "retention_offers",
+          "woovi_disputes",
+        ].flatMap((t) => (gathered[t] || []).flatMap(identifierValues)),
+        ...owned.flatMap(identifierValues),
+        ...snapshotIdentifiers,
+      ]),
+    ).sort();
+  }
   for (const op of plan.operations) {
     const k = `${op.table}:${op.action}`;
     plan.counts[k] = (plan.counts[k] || 0) + 1;
@@ -482,6 +545,8 @@ export async function buildPlan(
       files: plan.files,
       queues: plan.queues,
       blocked: plan.blocked,
+      identifiers: plan.identifiers,
+      deferred: plan.deferred.map((d) => d.id),
     }),
   );
   return plan;
@@ -512,6 +577,7 @@ export async function executePlan(
       manifest: { ...plan, adminId },
     }, { onConflict: "subject_key" }),
   );
+  await rememberRedaction(store, plan);
   // Cada operação de banco compara a imagem anterior e o perfil sob bloqueio na mesma transação.
   checked(
     await store.db.rpc("data_retention_apply", {
@@ -521,6 +587,40 @@ export async function executePlan(
     }),
   );
   await finishManifest(store, key, { ...plan, adminId, database_done: true });
+}
+/** Registra os HMACs e as disputas guardadas antes da mutação; sem chave, nada é alterado. */
+export async function rememberRedaction(store: Store, plan: Plan) {
+  const now = new Date().toISOString();
+  if (plan.identifiers.length) {
+    const secret = redactionKey();
+    if (!secret) throw Error("Chave de proteção ausente; preservar");
+    const rows = [];
+    for (const v of plan.identifiers) {
+      rows.push({
+        subject_key: REDACTION_PREFIX + await hmacHex(secret, v),
+        profile_id: null,
+        first_observed_at: now,
+        manifest: {},
+      });
+    }
+    checked(
+      await store.db.from("data_retention_states").upsert(rows, {
+        onConflict: "subject_key",
+      }),
+    );
+  }
+  if (plan.deferred.length) {
+    checked(
+      await store.db.from("data_retention_states").upsert(
+        plan.deferred.map((d) => ({
+          subject_key: DISPUTE_PREFIX + d.id,
+          profile_id: null,
+          manifest: { marker: d.marker },
+        })),
+        { onConflict: "subject_key" },
+      ),
+    );
+  }
 }
 export async function finishManifest(
   store: Store,
@@ -605,7 +705,9 @@ export async function runRetention(
       ghost_trials: 0,
       expired_trials: 0,
       old_canceled: 0,
+      disputes_5y: 0,
     },
+    deferred_disputes: 0,
     records: {},
     canceled_without_date:
       profiles.filter((p) => p.status === "canceled" && !p.canceled_at).length,
@@ -745,6 +847,64 @@ export async function runRetention(
   const pending = await store.read("data_retention_states");
   result.unresolved_social =
     (await store.older("instagram_interactions", cutoff.toISOString())).length;
+  for (
+    const state of pending.filter((s) =>
+      String(s.subject_key).startsWith(DISPUTE_PREFIX)
+    )
+  ) {
+    result.deferred_disputes++;
+    try {
+      if (!beforeMonths(state.manifest?.marker, now, 60)) continue;
+      const id = String(state.subject_key).slice(DISPUTE_PREFIX.length);
+      const row = (await store.read("woovi_disputes", "id", id))[0];
+      if (row && openDispute(row)) {
+        result.preserved++;
+        continue;
+      }
+      result.breakdown.disputes_5y++;
+      result.candidates++;
+      if (dryRun) continue;
+      schema ||= await store.schema();
+      if (row) {
+        const patch = patchFor(
+          "woovi_disputes",
+          row,
+          schema.woovi_disputes || {},
+          "identity_5y",
+        );
+        if (Object.keys(patch).length) {
+          checked(
+            await store.db.rpc("data_retention_apply", {
+              _profile_id: null,
+              _expected_profile: null,
+              _operations: [{
+                table: "woovi_disputes",
+                key: "id",
+                value: id,
+                action: "update",
+                before: row,
+                patch,
+              }],
+            }),
+          );
+        }
+        checked(
+          await store.db.storage.from("dispute-evidence").remove([
+            evidenceName(row),
+          ]),
+        );
+      }
+      checked(
+        await store.db.from("data_retention_states").delete().eq(
+          "subject_key",
+          state.subject_key,
+        ),
+      );
+    } catch {
+      result.success = false;
+      result.errors.push("Disputa guardada não concluída; preservada");
+    }
+  }
   for (const state of pending.filter((s) => s.manifest?.fingerprint)) {
     result.pending_manifests++;
     if (!state.manifest.database_done) {

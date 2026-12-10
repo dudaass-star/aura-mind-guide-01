@@ -2,7 +2,12 @@ import {
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildPlan, finishManifest, runRetention } from "./engine.ts";
+import {
+  buildPlan,
+  finishManifest,
+  rememberRedaction,
+  runRetention,
+} from "./engine.ts";
 import { makeStore, type Store } from "./store.ts";
 const old = {
   id: "p",
@@ -143,29 +148,125 @@ Deno.test("não toca descadastro nem TTS cleanup/RPCs de indicadores", async () 
     false,
   );
 });
-Deno.test("anonimização financeira preserva enquanto proteção de reimportação está pendente", async () => {
-  const p = { ...old, status: "canceled", canceled_at: "2020-01-02" };
-  const f = fixture(p, {
-    read: async (table: string) =>
-      table === "asaas_payments"
-        ? [{
-          id: "pay",
-          user_id: "u",
-          paid_at: "2020-01-02",
-          amount_cents: 100,
-        }]
-        : [],
-  });
-  const plan = await buildPlan(f.store, p, "identity_5y", [p], {
-    profiles: {},
-  });
-  assertEquals(
-    plan.blocked.includes(
-      "Proteção contra reimportação financeira pendente; preservar dados até autorização do filtro de gravação",
-    ),
-    true,
-  );
+const canceled = {
+  ...old,
+  status: "canceled",
+  canceled_at: "2021-03-01T12:00:00Z",
+  phone: "11988887777",
+  name: "Fulana",
+};
+const disputeSchema = {
+  profiles: {},
+  woovi_disputes: {
+    customer_name: { type: "text", nullable: true },
+    raw_payload: { type: "jsonb", nullable: true },
+    user_id: { type: "uuid", nullable: true },
+    profile_id: { type: "uuid", nullable: true },
+  },
+};
+function financial(dispute: Record<string, unknown>) {
+  return async (table: string) =>
+    table === "woovi_charges"
+      ? [{ id: "c1", user_id: "p", paid_at: "2021-01-02", value_cents: 100 }]
+      : table === "woovi_disputes"
+      ? [{
+        id: "d1",
+        dispute_id: "X",
+        charge_id: "c1",
+        profile_id: "p",
+        user_id: "u",
+        customer_name: "Fulana",
+        raw_payload: { payer: "Fulana" },
+        ...dispute,
+      }]
+      : [];
+}
+const closed = { status: "REJECTED", resolved_at: "2021-02-01" };
+Deno.test("R4 com vínculo financeiro é liberada e guarda disputa até os 5 anos", async () => {
+  const f = fixture(canceled, { read: financial(closed) });
+  const plan = await buildPlan(f.store, canceled, "requested", [canceled], disputeSchema);
+  assertEquals(plan.blocked, []);
+  assertEquals(plan.operations.some((op) => op.table === "woovi_disputes"), false);
+  assertEquals(plan.files.some((x) => x.bucket === "dispute-evidence"), false);
+  assertEquals(plan.deferred, [{ id: "d1", marker: "2021-03-01T12:00:00.000Z" }]);
+  assertEquals(plan.counts["woovi_disputes:preserved"], 1);
+  assertEquals(plan.notes[0].includes("até 01/03/2026"), true);
   assertEquals(f.writes(), 0);
+});
+Deno.test("R2 anonimiza disputa encerrada e apaga sua evidência", async () => {
+  const f = fixture(canceled, {
+    read: financial(closed),
+    storage: async (bucket: string) =>
+      bucket === "dispute-evidence" ? [{ id: "o", name: "dispute-X.pdf" }] : [],
+  });
+  const plan = await buildPlan(f.store, canceled, "identity_5y", [canceled], disputeSchema);
+  assertEquals(plan.blocked, []);
+  const op = plan.operations.find((o) => o.table === "woovi_disputes");
+  assertEquals(op?.patch, {
+    customer_name: null,
+    raw_payload: null,
+    user_id: null,
+    profile_id: null,
+  });
+  assertEquals(plan.files, [{ bucket: "dispute-evidence", name: "dispute-X.pdf" }]);
+  assertEquals(f.writes(), 0);
+});
+Deno.test("disputa aberta continua bloqueando R2 e R4", async () => {
+  for (const kind of ["identity_5y", "requested"] as const) {
+    const f = fixture(canceled, { read: financial({ status: "OPEN", resolved_at: null }) });
+    const plan = await buildPlan(f.store, canceled, kind, [canceled], disputeSchema);
+    assertEquals(plan.blocked.includes("Disputa aberta ou encerramento não comprovado"), true);
+  }
+});
+Deno.test("registro de proteção guarda apenas HMAC, antes de qualquer mutação", async () => {
+  Deno.env.set("DATA_RETENTION_HMAC_KEY", "chave-simulada-de-teste");
+  const f = fixture(canceled, { read: financial(closed) });
+  const plan = await buildPlan(f.store, canceled, "requested", [canceled], disputeSchema);
+  const written: unknown[] = [];
+  const db = {
+    from: () => ({
+      upsert: async (rows: unknown) => {
+        written.push(rows);
+        return { data: null, error: null };
+      },
+    }),
+  };
+  await rememberRedaction({ db } as unknown as Store, plan);
+  const text = JSON.stringify(written);
+  for (const raw of ["lead@example.invalid", "11988887777", "Fulana", '"p"', '"u"']) {
+    assertEquals(text.includes(raw), false);
+  }
+  const keys = (written[0] as { subject_key: string }[]).map((r) => r.subject_key);
+  assertEquals(keys.length >= 4, true);
+  assertEquals(keys.every((k) => /^redacted:[0-9a-f]{64}$/.test(k)), true);
+  assertEquals(JSON.stringify(written[1]).includes("dispute:d1"), true);
+});
+Deno.test("sem chave de proteção a exclusão não começa", async () => {
+  Deno.env.delete("DATA_RETENTION_HMAC_KEY");
+  const f = fixture(canceled, { read: financial(closed) });
+  const plan = await buildPlan(f.store, canceled, "requested", [canceled], disputeSchema);
+  await assertRejects(() => rememberRedaction(f.store, plan), Error, "Chave");
+  assertEquals(f.writes(), 0);
+});
+Deno.test("disputa guardada só entra na simulação após 5 anos e se continuar encerrada", async () => {
+  const run = async (marker: string, dispute: Record<string, unknown>) => {
+    const f = fixture(old, {
+      profiles: async () => [],
+      read: async (table: string) =>
+        table === "data_retention_states"
+          ? [{ subject_key: "dispute:d1", manifest: { marker } }]
+          : table === "woovi_disputes"
+          ? [{ id: "d1", dispute_id: "X", ...dispute }]
+          : [],
+    });
+    const r = await runRetention(f.store, true, new Date("2026-12-10T06:00Z"));
+    assertEquals(f.writes(), 0);
+    return r;
+  };
+  assertEquals((await run("2021-03-01T12:00:00Z", closed)).breakdown.disputes_5y, 1);
+  assertEquals((await run("2023-03-01T12:00:00Z", closed)).breakdown.disputes_5y, 0);
+  const open = await run("2021-03-01T12:00:00Z", { status: "OPEN" });
+  assertEquals([open.breakdown.disputes_5y, open.preserved], [0, 1]);
 });
 Deno.test("retorno entre arquivos interrompe antes da próxima remoção", async () => {
   let reads = 0, removals = 0;

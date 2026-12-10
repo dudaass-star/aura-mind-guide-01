@@ -1,0 +1,3 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.data_retention_apply(uuid,jsonb,jsonb)'::regprocedure) INTO definition; IF position('''woovi_disputes''' in definition)=0 THEN definition:=replace(definition,'''instagram_interactions''];','''instagram_interactions'',''woovi_disputes''];'); IF position('''woovi_disputes''' in definition)=0 THEN RAISE EXCEPTION 'Lista de tabelas não encontrada'; END IF; EXECUTE definition; END IF; END $$;
+REVOKE ALL ON FUNCTION public.data_retention_apply(uuid,jsonb,jsonb) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.data_retention_apply(uuid,jsonb,jsonb) TO service_role;

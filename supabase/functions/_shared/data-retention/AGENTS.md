@@ -10,4 +10,5 @@
 - Persist a private recovery manifest before mutation and remove it only after
   storage/auth reconciliation; audit stores only date, admin and counts.
 
-- Block financial R2/R4 while financial snapshot reimport protection is unresolved; a completed erasure must not silently recreate personal data.
+- R2/R4 record HMAC-only identifiers (`redacted:` in data_retention_states, key DATA_RETENTION_HMAC_KEY) before mutating; admin-billing-refresh filters every provider copy through redaction.ts and skips the write if the registry or key is unavailable, so provider refreshes never recreate erased personal data.
+- Disputes follow the R2 five-year marker: open ones block; R2 anonymizes closed ones and deletes `dispute-<id>.pdf`; R4 defers them as `dispute:` states until that marker, because they are legal defense.

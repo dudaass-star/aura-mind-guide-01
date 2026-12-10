@@ -1,20 +1,27 @@
 # Política de dados — implementação e validação em 09/12/2026
 
-## Resultado e pendência explícita
-A política compartilhada, a prévia administrativa e o suporte transacional foram adicionados. Só `cleanup-inactive-users` e `admin-data-erasure` são implantadas. Nenhuma exclusão ou anonimização real, envio, IA ou publicação do site foi executada na validação.
+## Resultado
+A política compartilhada, a prévia administrativa e o suporte transacional foram adicionados. Implantadas: `cleanup-inactive-users`, `admin-data-erasure` e `admin-billing-refresh` (somente o filtro de gravação). Nenhuma exclusão ou anonimização real, envio, IA, chamada manual a provedores ou publicação do site foi executada na validação.
 
-**Não declarar a política integralmente concluída:** a atualização `admin-billing-refresh` faz upsert de cópias financeiras a partir do provedor e pode repor dados pessoais retirados pela anonimização. O código desse escritor não foi alterado. R2 e R4 com vínculo financeiro estão bloqueadas até a decisão do dono sobre uma proteção de gravação. A pergunta correspondente foi enviada; o job 29255 permanece em **dry_run:true**, às 06:00 UTC, até essa conclusão. R1/R3 e as prévias já estão implementadas e testadas.
+**10/12/2026 — proteção contra reimportação autorizada e concluída.** R2 e R4 com vínculo financeiro estão liberadas. O job 29255 voltou para `{"dry_run":false}` às 06:00 UTC, sem disparo manual; a primeira execução efetiva é a agendada.
+
+### Proteção contra reimportação financeira
+- Antes de qualquer mutação de R2/R4, a política grava em `data_retention_states` apenas `redacted:<HMAC-SHA256>` dos identificadores normalizados (email, telefone, CPF, ids de perfil/login e referências de provedor: assinatura, mandato, pagamento, cliente Stripe). Chave própria: segredo `DATA_RETENTION_HMAC_KEY`. Nenhum dado legível é guardado; sem a chave, a exclusão/anonimização não começa.
+- `admin-billing-refresh` passa toda cópia de provedor por `_shared/data-retention/redaction.ts` antes do upsert. No objeto ligado à pessoa (e em tudo que está dentro dele) saem nome, email, telefone, CPF/documento, endereço, ids de usuário e metadata pessoal; ficam valores, datas, status e a classificação do plano (`metadata.plan`/ciclo/trial). Cópia Woovi/Asaas de mandato ou pagamento anonimizado perde todos os dados pessoais.
+- Objeto de provedor criado depois do registro não é filtrado: se a pessoa voltar como cliente nova, a nova relação aparece normalmente. Objeto sem data é filtrado (conservador).
+- Falha ao ler o registro ou chave ausente com registros existentes: nada é gravado e a cópia anterior permanece. Sem registros, a cópia é gravada como antes.
+- Limite assumido: webhooks, auditorias PIX e `woovi-dispute-defense` não foram alterados, por decisão do dono. R2 exige mandato encerrado e R4 exige nenhuma relação ativa, então esses caminhos não devem receber novos eventos dessa relação; se receberem, podem gravar dados novos do provedor.
 
 ## Regras aprovadas
 1. Conteúdo de quem está atualmente canceled: prazo máximo de 12 meses do cancelamento atual. Quem voltou não entra. Perfil, plano, pagamentos e fatos numéricos de sessões permanecem.
 2. Identidade de relação encerrada: cinco anos do pagamento positivo local ou do cancelamento, o que for mais recente. Valores, datas, status e plano permanecem. O login é removido para eliminar também metadata e identidades OAuth; o perfil conserva seu identificador técnico, sem chave nova de métricas.
 3. Trial/degustação e contatos externos comprovadamente nunca pagantes: 12 meses sem interação. Qualquer vínculo financeiro, identidade ambígua ou falha de leitura preserva.
-4. Pedido da pessoa: prévia e confirmação exclusiva de admin; conteúdo/arquivos/perfil/login removidos, pagamentos anonimizados. Bloqueio por relação ativa, mandato incerto, disputa aberta ou proteção financeira pendente. Não confundir essa ação com cancelar assinatura.
+4. Pedido da pessoa: prévia e confirmação exclusiva de admin; conteúdo/arquivos/perfil/login removidos, pagamentos anonimizados. Bloqueio por relação ativa, mandato incerto ou disputa aberta. Não confundir essa ação com cancelar assinatura.
 
 ### Exceções intactas
 - `cleanup-tts-audios` e seu cron não mudam: voz de quem não tem acesso segue descartável após 60 dias; texto até 12 meses permite regeneração. A rotina central cobre somente sobras. `shared` continua com sete dias.
 - `suppressed_emails` e `email_unsubscribe_tokens` não são lidas nem alteradas pela política; permanecem como estão para respeitar o descadastro. Sem HMAC/migração de emails ou mudança nos emissores.
-- Disputas/evidências permanecem enquanto abertas ou no prazo de contestação. Não há prazo oficial estruturado confirmado neste projeto; preservar, sem inventar prazo de sete dias a partir da URL assinada.
+- Disputas (`woovi_disputes`) e evidências (`dispute-evidence`, arquivo `dispute-<id>.pdf`) seguem os 5 anos de R2, junto com os pagamentos. Disputa aberta (ou sem encerramento comprovado: status final e `resolved_at`) bloqueia e preserva tudo. Em R2, disputa encerrada é anonimizada e a evidência apagada. Em R4, disputas encerradas e evidências ficam guardadas como defesa jurídica até completar 5 anos do marco R2 (cancelamento ou último pagamento; sem data de cancelamento, a data do pedido); a prévia mostra a quantidade e a data. Depois disso, a rotina diária as anonimiza e apaga a evidência, desde que continuem encerradas. Cópia já enviada à Woovi fica no provedor.
 - Demos e catálogo/editorial/configurações permanecem.
 
 ## Datas conservadoras
@@ -52,7 +59,7 @@ Resultado: **0, 0, 0, 10**. Financeiro e interação persistida só reduzem esse
 | `checkout_sessions`, `checkout_access_claims`, `checkout_recovery_attempts`, `checkout_funnel_events`, `recovery_conversations`, `recovery_messages`, `taster_offers` | **R3** para nunca clientes após 12 meses; **R2/R4** para clientes. Resolver por `profile_id`/checkout/provedor e somente então telefone/email únicos. Tentativas podem cair em cascata do checkout; mensagens por telefone exigem vínculo validado. |
 | `dunning_attempts`, `retention_offers`, `retention_events`, `retention_offer_events`, `retention_tokens`, `cancellation_feedback` | **R2/R4**: preservar fatos e contagens sem identidade/payloads pessoais. Não apagar como lead quando indicam relação financeira. |
 | `support_tickets`, `support_ticket_messages`, `support_ticket_drafts`, `support_ticket_actions`, `support_kb_gaps`, `support-attachments` | **R3** para contato nunca cliente; **R2/R4** para cliente. Ticket liga mensagens/drafts/ações em cascata, mas objetos `${ticket_id}/...` exigem exclusão explícita. Assuntos, corpos, headers e snapshots entram. |
-| `woovi_disputes`, `dispute-evidence` | **Exceção/R2/R4**: preservar integralmente enquanto aberta ou no prazo de contestação. Sem prazo oficial confirmado, preservar; URL assinada de sete dias não é prazo jurídico. |
+| `woovi_disputes`, `dispute-evidence` | **R2** aos 5 anos (anonimizar disputa encerrada, apagar evidência); **R4** guarda até os 5 anos como defesa jurídica e depois segue R2; aberta bloqueia sempre. |
 | `email_send_log`, `failed_message_log`, `meta_identity_cache`, `short_links`, `zapi_message_dedup`, filas `auth_emails`/`transactional_emails` e DLQs | **R2/R3/R4**, por usuário ou contato único; incluir conteúdo, metadata, erros, URLs e mensagens ainda enfileiradas. |
 | `suppressed_emails`, `email_unsubscribe_tokens` | **Manter como estão — exceção documentada:** guardar o email de quem pediu para sair respeita o descadastro. R2, R3 e R4 não tocam nessas tabelas; sem HMAC, migração de emails ou mudança na leitura do envio de emails. |
 | `movement_members`, `movement_recognitions`, `movement_referrals`, `movement_usage_events` | **R2/R4**: remover nome público, consentimentos/vínculos e hashes quando houver identidade; **R1** não apaga participação comunitária automaticamente. |
@@ -77,7 +84,7 @@ Resultado: **0, 0, 0, 10**. Financeiro e interação persistida só reduzem esse
 | chat-audios | 4.895 | Pasta UUID de login; R1/R3/R4 e manifesto explícito |
 | aura-tts-audios | 966 | Sobras da política TTS existente; pasta UUID e R1/R3/R4 |
 | support-attachments | 25 | Pasta ticket UUID; R2/R3/R4, preservando exceções |
-| dispute-evidence | 17 | Preservar por prazo de contestação não confirmado |
+| dispute-evidence | 17 | R2 aos 5 anos; R4 guarda até os 5 anos; aberta preserva |
 | meditations | catálogo | Manter biblioteca pública |
 | blog-covers | catálogo | Manter biblioteca privada/editorial |
 
@@ -118,11 +125,19 @@ Auditoria de leitura: ConversarTab apresenta estado inicial com messages=[]; app
 - `supabase/functions/admin-data-erasure/{index,auth,handler_test}.ts`.
 - `supabase/functions/_shared/data-retention/{policy,store,engine,confirmation}.ts`, testes e AGENTS.md.
 - `src/pages/AdminUsers.tsx`: ação no diálogo existente, sem rota nova.
-- Migrações aditivas0030 (estado/auditoria/RPC privada),0031 (conferência atômica/filas),0032 (ponte de sessão),0033 (perguntas semanais),0034 (reconciliação de fila/arquivo). Foram separadas para corrigir contratos sem reescrever migração aplicada; nenhuma excluiu dados existentes.
+- `supabase/functions/_shared/data-retention/redaction.ts` (+ teste) e `supabase/functions/admin-billing-refresh/index.ts` (somente filtro antes da gravação).
+- Migrações aditivas0030 (estado/auditoria/RPC privada),0031 (conferência atômica/filas),0032 (ponte de sessão),0033 (perguntas semanais),0034 (reconciliação de fila/arquivo), 0035 (anonimização de disputas na rotina privada). Foram separadas para corrigir contratos sem reescrever migração aplicada; nenhuma excluiu dados existentes.
 - RPCs novas internas: data_retention_schema, data_retention_apply, data_retention_queue_items, data_retention_delete_queue_item. Todas são service-role-only; não são novos indicadores.
 - Tipos e metadados gerados pelas ferramentas, não escritos manualmente.
 - `docs/admin/politica-dados.md` e `roadmap.md`.
 
-## Pendências que dependem de decisão/evidência
-1. Autorização da proteção de gravação para evitar reimportação financeira; até lá, casos financeiros R2/R4 são preservados e o job29255 fica em simulação.
-2. Prazo oficial de contestação: sem confirmação, preservar disputas/evidências; nenhuma regra de prazo fictícia foi aplicada.
+## Validação de 10/12/2026 (proteção e disputas)
+- **58 testes Deno passaram**, todos simulados: cópia sem registros inalterada; nome/email/telefone/metadata retirados e valor/data/status/plano mantidos; CPF e cliente aninhado reconhecidos pelo hash; retorno posterior preservado; cópia Woovi de mandato anonimizado limpa; chave ausente e falha de leitura não gravam; R4 financeira liberada com disputa guardada e data na prévia; R2 anonimiza disputa encerrada e planeja apagar a evidência; disputa aberta bloqueia R2 e R4; registro grava só HMAC; sem chave a exclusão não começa; disputa guardada só entra após 5 anos e se continuar encerrada.
+- Nenhum provedor foi chamado e a atualização financeira não foi disparada manualmente; o agendamento existente dela continua rodando com o filtro, que sem registros grava a cópia como antes.
+- Simulação real autenticada pelo cron em **10/12/2026 00:51:22 UTC**: HTTP200, success true, candidates0, deleted0, todas as regras 0, disputes_5y0, deferred_disputes0, canceled_without_date10, errors[], pending_manifests0.
+- SQL independente na mesma janela: content_12m0, identity_5y0, unpaid_12m0, canceled_without_date10 de 114 cancelados; 21 disputas, todas abertas ou sem encerramento comprovado, nenhuma resolvida há mais de 5 anos; 17 evidências; zero HMACs, zero disputas guardadas, zero estados e zero auditorias.
+- Migração aditiva 0035: a rotina privada passa a aceitar a anonimização de `woovi_disputes`; continua só para service_role.
+- Job 29255 restaurado para `{"dry_run":false}`, `0 6 * * *`, sem disparo manual.
+
+## Pendências
+Nenhuma pendência de decisão. A primeira execução efetiva é a agendada; conferir o resultado dela no próximo relatório.

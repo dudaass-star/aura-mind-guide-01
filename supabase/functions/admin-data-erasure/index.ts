@@ -70,6 +70,7 @@ export async function handler(req: Request): Promise<Response> {
         dry_run: true,
         counts: plan.counts,
         blocked: plan.blocked,
+        notes: plan.notes,
         confirmation: plan.blocked.length
           ? null
           : await confirmToken(key, uid, profile.id, plan.fingerprint),

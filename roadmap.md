@@ -1,8 +1,8 @@
 ## Política de guarda de dados
 - [x] Suporte aditivo, política compartilhada R1–R4, prévia/confirmacão admin e documentação; somente limpeza e admin-data-erasure implantadas, sem exclusão real/publicação.
 - [x] Testes simulados, SQL × dry-run todos zero, acessos, navegador interceptado e tipagem/build; 114 cancelados, 10 sem data, zero estados/auditorias reais.
-- [ ] Autorização do dono para impedir reimportação das cópias financeiras; R2/R4 financeiras bloqueadas, job29255 permanece dry_run:true até concluir. Sem resposta, não liberar execução real.
-- [ ] Prazo oficial de contestação para liberar evidências: preservar enquanto não confirmado.
+- [x] Proteção contra reimportação (HMAC + filtro em admin-billing-refresh); R2/R4 financeiras liberadas; 58 testes simulados.
+- [x] Disputas e evidências na regra dos 5 anos (R4 guarda até o prazo, aberta bloqueia); dry_run e SQL zero; job 29255 em dry_run:false às 06:00 UTC, sem disparo manual.
 
 ## Preservação de perfis e limpeza protegida
 - [x] Corrigida somente cleanup-inactive-users: cancelados preservados, trials nunca pagantes após 12 meses.

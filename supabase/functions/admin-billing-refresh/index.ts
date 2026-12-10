@@ -3,6 +3,7 @@ import Stripe from 'https://esm.sh/stripe@18.5.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { listInstallments } from '../_shared/woovi.ts';
 import { asaasGetJson } from '../_shared/asaas-reconcile.ts';
+import { loadTombstones, redactProviderCopy, redactionKey } from '../_shared/data-retention/redaction.ts';
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 Deno.serve(async req => {
  if (req.method === 'OPTIONS') return reply({});
@@ -28,7 +29,13 @@ Deno.serve(async req => {
     rows.push(...(data || [])); if (!data || data.length < 1000) return rows;
    }
   }
-  async function store(id: string, provider: string, installments: unknown[]) {
+  // Pessoas anonimizadas (R2) ou excluídas a pedido (R4) não voltam pela cópia do provedor.
+  // Sem conseguir ler o registro de proteção, nada é gravado e a cópia anterior permanece.
+  let tombstones: Map<string, number> | null = null, protectedObjects = 0;
+  async function store(id: string, provider: string, raw: unknown[]) {
+   tombstones ??= await loadTombstones(db);
+   const { payload: installments, redacted } = await redactProviderCopy(id, raw, tombstones, redactionKey());
+   protectedObjects += redacted;
    const { error } = await db.from('admin_billing_provider_snapshots').upsert({ id, provider, installments, fetched_at: new Date().toISOString() });
    if (error) throw error;
   }
@@ -78,6 +85,6 @@ Deno.serve(async req => {
   for (const p of payments.filter(p => p.billing_period === 'monthly' && p.paid_at && !p.raw_payload?.dueDate && !p.raw_payload?.payment?.dueDate && !known.has(p.asaas_payment_id)).slice(0,8)) {
    try { const payment = await asaasGetJson(`/payments/${encodeURIComponent(p.asaas_payment_id)}`); if (!payment?.dueDate) throw new Error('Vencimento indisponível'); await store(p.asaas_payment_id, 'asaas', [payment]); } catch { errors.push('Asaas: vencimento indisponível'); }
   }
-  return reply({ refreshed, remaining, errors: [...new Set(errors)] });
+  return reply({ refreshed, remaining, protected_objects: protectedObjects, errors: [...new Set(errors)] });
  } catch { return reply({ error: 'Atualização não concluída; dados anteriores preservados.' }, 500); }
 });

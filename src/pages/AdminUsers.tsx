@@ -125,7 +125,7 @@ export default function AdminUsers() {
   const [saving, setSaving] = useState(false);
   const [portalLinkLoading, setPortalLinkLoading] = useState(false);
   const [portalLinkCopied, setPortalLinkCopied] = useState(false);
-  const [erasurePreview, setErasurePreview] = useState<{ counts: Record<string, number>; blocked: string[]; confirmation: string | null } | null>(null);
+  const [erasurePreview, setErasurePreview] = useState<{ counts: Record<string, number>; blocked: string[]; notes?: string[]; confirmation: string | null } | null>(null);
   const [erasureBusy, setErasureBusy] = useState(false);
   const [erasureConfirmed, setErasureConfirmed] = useState(false);
 
@@ -950,8 +950,9 @@ export default function AdminUsers() {
                   <div className="max-h-48 overflow-y-auto">
                     {Object.entries(erasurePreview.counts).map(([type, count]) => <p key={type}>{type}: {count}</p>)}
                   </div>
-                  <p>Conteúdo, áudios, perfil e login serão apagados. Pagamentos ficam sem nome, CPF, email e telefone. Descadastros e evidências protegidas permanecem.</p>
+                  <p>Conteúdo, áudios, perfil e login serão apagados. Pagamentos ficam sem nome, CPF, email e telefone. Descadastros permanecem; a atualização financeira não recoloca esses dados.</p>
                   <p>A pessoa sai dos números históricos. Impacto estimado: uma pessoa por pedido.</p>
+                  {erasurePreview.notes?.map(note => <p key={note} className="font-medium">{note}</p>)}
                   {erasurePreview.blocked.length > 0 ? <div role="alert">{erasurePreview.blocked.map(reason => <p key={reason}>{reason}</p>)}</div> : <>
                     <label className="flex items-start gap-2"><input type="checkbox" checked={erasureConfirmed} onChange={e => setErasureConfirmed(e.target.checked)} />Confirmo o pedido da pessoa e a exclusão definitiva destes dados.</label>
                     <Button variant="destructive" size="sm" disabled={!erasureConfirmed || erasureBusy} onClick={executeErasure}>Confirmar exclusão definitiva</Button>
