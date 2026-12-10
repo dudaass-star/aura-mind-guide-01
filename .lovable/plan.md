@@ -47,7 +47,7 @@ Provedor | classificação → ARR/ARPU/conciliação recolhíveis
 
 **Custo:** zero; delta exigiria recálculo completo. Sem histórico de Uso/custo diário.
 
-**Principal:** correções/usuário (única série), qualidade e não uso geral; 8 semanas fixas/total/usuários/lacunas. Redução desejável, sem causalidade.
+**Principal:** correções (única série), qualidade e não uso geral; 8 semanas fixas/total/usuários/lacunas.
 
 ```text
 Pergunta/avisos → 5 cartões → correções (8 semanas)
@@ -130,4 +130,4 @@ Disputas/PaymentDunning/fila/controles de mutação intactos, contêineres abert
 
 Testes simulados ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos/demos/somas/acumulado/repetições; requests/cache sem duplicação ou anterior de métricas. Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras: bloquear escrita/mensagem/IA/provedores/defesa real; não disparar ações. Conferir build na implementação.
 
-Entrega: prévia/documentação/testes; sem publicar/mudar produção.
+Entrega: prévia e testes; sem publicação.
