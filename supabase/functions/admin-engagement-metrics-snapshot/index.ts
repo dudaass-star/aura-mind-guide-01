@@ -9,6 +9,7 @@
 // Idempotente: se rodar em paralelo, o UPSERT por window_key resolve.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { adminMetricsBrtDay, tryRecordAdminMetricsDaily } from '../_shared/admin-metrics-daily.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,11 +24,13 @@ const WINDOWS: { key: string; days: number }[] = [
   { key: '90d', days: 90 },
 ];
 
+// Interruptor operacional: desligar não afeta as cinco fotos nem o cron existente.
+const DAILY_HISTORY_ENABLED = true;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
-
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -53,10 +56,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    const brtNow = new Date(Date.now() - 3 * 60 * 60 * 1000);
-    const today = brtNow.toISOString().slice(0, 10);
+    const now = new Date();
+    const brtNow = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+    const today = adminMetricsBrtDay(now);
     const startedAt = Date.now();
     const results: { window: string; ok: boolean; ms?: number; error?: string }[] = [];
+    let todayPayload: unknown = null;
 
     // Paralelo: cada janela ~30-60s. Sequencial estouraria o limite de execução da edge fn.
     // A função alvo já paraleliza chamadas Stripe internamente e é idempotente por window_key.
@@ -83,7 +88,16 @@ Deno.serve(async (req) => {
           console.error(`❌ snapshot ${w.key} failed: ${resp.status}`);
           return;
         }
-        await resp.body?.cancel();
+        if (w.key === 'today' && DAILY_HISTORY_ENABLED) {
+          // Somente os agregados desta resposta alimentam o histórico; falha aqui não muda o lote.
+          try {
+            todayPayload = await resp.json();
+          } catch (error) {
+            console.warn('⚠️ Resposta today inválida para o histórico diário:', error instanceof Error ? error.message : String(error));
+          }
+        } else {
+          await resp.body?.cancel();
+        }
         results.push({ window: w.key, ok: true, ms });
         console.log(`✅ snapshot ${w.key} refreshed in ${ms}ms`);
       } catch (e) {
@@ -92,6 +106,12 @@ Deno.serve(async (req) => {
         console.error(`❌ snapshot ${w.key} error:`, msg);
       }
     }));
+
+    if (todayPayload !== null) {
+      const history = await tryRecordAdminMetricsDaily(admin, todayPayload, today, new Date().toISOString(), DAILY_HISTORY_ENABLED);
+      if (!history.ok) console.warn('⚠️ Histórico diário não gravado; fotos atuais preservadas:', history.error);
+      else if (!history.skipped) console.log(`🗓️ Histórico diário atualizado: ${today}`);
+    }
 
     const totalMs = Date.now() - startedAt;
     console.log(`🏁 snapshot batch done in ${totalMs}ms`);

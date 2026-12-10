@@ -54,6 +54,7 @@ interface Metrics extends AiCostMetrics {
   wooviMrrBRL?: number;
   _snapshot_computed_at?: string;
   _snapshot_window?: string;
+  _metricsVersion?: number;
   activeUsers: number;
   activeUsersBase: number;
   userMessagesInPeriod: number;
@@ -660,7 +661,7 @@ export default function AdminEngagement() {
             <TabsTrigger value="cancellations">Cancelamentos e retenção</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} payingSubscribers={metrics?.revenueReconciliation?.recurring.customers} payingSubscribersLoading={loading && !metrics} payingSubscribersPartial={metrics?.revenueReconciliation ? !metrics.revenueReconciliation.complete : false} payingSnapshotAt={metrics?._snapshot_computed_at} />}</TabsContent>
+          <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} payingSubscribers={metrics?.revenueReconciliation?.recurring.customers} payingSubscribersLoading={loading && !metrics} payingSubscribersPartial={metrics?.revenueReconciliation ? !metrics.revenueReconciliation.complete : false} payingSnapshotAt={metrics?._snapshot_computed_at} payingMetricsVersion={metrics?._metricsVersion} />}</TabsContent>
 
           <TabsContent value="revenue" className="mt-3 space-y-4">
             {loading && !metrics ? <SkeletonCards /> : metrics && (

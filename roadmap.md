@@ -588,3 +588,9 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Gerar seis capas cinematográficas próprias e revisar identidade por título.
 - [x] Alinhar biblioteca e player ao padrão contemplativo, preservando áudio, volume, acesso e acompanhamento.
 - [x] Seis capas/fundos conferidos em 320/393/455/1280px; temas, busca, duração, seis áudios reais, volume padrão, pausa, avanço/retorno, imersão e teclado conferidos. 13 testes passaram e build OK, sem publicar. Texto sincronizado não incluído sem alinhamento real das gravações.
+
+## Histórico diário dos pagantes ativos
+- [x] Criar `admin_metrics_daily` com agregados por dia BRT, RLS somente admin e escrita service role; registrar guarda indefinida sem dados pessoais na política.
+- [x] Gravar a janela `today` na rotina de fotos existente, com upsert isolado, sem backfill, cron novo ou mudança de cálculo; implantar somente `admin-engagement-metrics-snapshot`.
+- [x] Comparar o cartão somente com o fechamento exato do período anterior e mesma versão, mostrar minilinha de fechamentos e preservar a posição atual sem histórico ou em erro; testes simulados e navegador sem escritas.
+- [x] Confirmar execuções agendadas às 03:16:16 e 03:21:08 UTC: uma única linha no dia, `computed_at` avançado, cinco fotos atuais preservadas, leitura admin, zero linhas para não-admin e 401 anônimo.

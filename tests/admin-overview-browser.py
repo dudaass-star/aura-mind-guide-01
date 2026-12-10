@@ -11,6 +11,8 @@ metrics=json.loads((Path(__file__).parent/'fixtures/admin-menu-metrics.json').re
 provider={'contracts':0,'brl':0}
 metrics['revenueReconciliation']={'contracted':{'customers':168,'contracts':168,'unlinkedContracts':0,'brl':5000,'providers':{'stripe':provider,'asaas':provider,'woovi':provider,'inter':provider}},'recurring':{'contracts':168,'customers':168,'brl':5000},'complete':True,'providerUpdatedAt':'2026-12-10T02:00:00Z','activeProfiles':168,'activeBreakdown':{'recurring':168,'trial':0,'risk':0,'unverified':0,'unlinked':0},'trial':{'contracts':0,'brl':0},'risk':{'contracts':0,'brl':0},'unverified':{'contracts':0,'brl':0}}
 metrics['_snapshot_computed_at']='2026-12-10T02:30:34Z'
+metrics['_metricsVersion']=10
+paying_history=[{'day':PREVIOUS_TO,'paying_subscribers':160,'reconciliation_complete':True,'metrics_version':10},{'day':'2026-12-01','paying_subscribers':162,'reconciliation_complete':True,'metrics_version':10},{'day':'2026-12-09','paying_subscribers':166,'reconciliation_complete':True,'metrics_version':10},{'day':'2026-12-10','paying_subscribers':168,'reconciliation_complete':True,'metrics_version':10}]
 
 def business(previous=False,empty=False):
  if empty:return {'billing':[],'days':[],'warnings':[],'updatedAt':'2026-12-10T03:00:00Z','conversion':{'cohorts':[],'expected':0,'converted':0,'rate':None,'warnings':[]}}
@@ -45,7 +47,8 @@ async def main():
    elif '/rest/v1/' in u.path:
     table=u.path.split('/rest/v1/')[1]
     if req.method not in ['GET','HEAD','OPTIONS']:actions.append('write:'+table)
-    data=[]
+    if table=='admin_metrics_daily' and state['mode']=='history_error':return await route.fulfill(status=500,content_type='application/json',body=json.dumps({'error':'Histórico simulado indisponível'}))
+    data=paying_history if table=='admin_metrics_daily' and state['mode'] not in ['no_history','first_history'] else ([paying_history[-1]] if table=='admin_metrics_daily' and state['mode']=='first_history' else [])
    else:return await route.continue_()
    await route.fulfill(status=200,content_type='application/json',body=json.dumps(data),headers=headers)
   await context.route('**/rest/v1/**',intercept);await context.route('**/functions/v1/**',intercept)
@@ -56,7 +59,7 @@ async def main():
    await page.goto(f'http://localhost:8080/admin/engajamento?from={CURRENT_FROM}&to={CURRENT_TO}&period=custom',wait_until='domcontentloaded')
    await expect(page.get_by_role('heading',name='Indicadores do negócio',exact=True)).to_be_visible()
    revenue=page.locator('[aria-label="Receita recebida em mensalidades"]');await expect(revenue.get_by_text('R$ 170,00',exact=True)).to_be_visible();await expect(revenue.get_by_text('+100% · +R$ 85,00 · melhor',exact=True)).to_be_visible()
-   active=page.locator('[aria-label="Assinantes pagantes ativos"]');await expect(active.get_by_text('168',exact=True)).to_be_visible();await expect(active.get_by_text(re.compile('sem histórico v10 preservado'))).to_be_visible()
+   active=page.locator('[aria-label="Assinantes pagantes ativos"]');await expect(active.get_by_text('168',exact=True)).to_be_visible();await expect(active.get_by_text('+5% · +8 · melhor',exact=True)).to_be_visible();await expect(active.get_by_text(re.compile('fechamento de 10/11/2026'))).to_be_visible();await expect(active.get_by_role('img',name='Fechamentos diários de assinantes pagantes no período atual',exact=True)).to_be_visible()
    churn_card=page.locator('[aria-label="Cancelamento recorrente"]');await expect(churn_card.get_by_text('4,8%',exact=True)).to_be_visible();await expect(churn_card.get_by_text('-1,2 p.p. · melhor',exact=True)).to_be_visible()
    conversion=page.locator('[aria-label="Conversão da primeira mensalidade"]');await expect(conversion.get_by_text('75%',exact=True)).to_be_visible();await expect(conversion.get_by_text('+25 p.p. · melhor',exact=True)).to_be_visible()
    sessions=page.locator('[aria-label="Sessões guiadas concluídas"]');await expect(sessions.get_by_text('12',exact=True)).to_be_visible();await expect(sessions.get_by_text('+100% · +6 · melhor',exact=True)).to_be_visible()
@@ -76,6 +79,10 @@ async def main():
    state['mode']='current_error';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(revenue.get_by_text('Receita indisponível.',exact=True)).to_be_visible();print('check 5: estados vazio e erro sem transformar falha em zero')
    state['mode']='normal';await revenue.get_by_role('button',name='Tentar novamente',exact=True).click();await expect(revenue.get_by_text('R$ 170,00',exact=True)).to_be_visible()
    state['mode']='slow';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(page.get_by_label('Carregando Receita recebida em mensalidades',exact=True)).to_be_visible();await expect(revenue.get_by_text('R$ 170,00',exact=True)).to_be_visible();print('check 6: retry e carregamento preservam a geometria')
+   state['mode']='no_history';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(active.get_by_text('168',exact=True)).to_be_visible();await expect(active.get_by_text(re.compile('histórico ainda não iniciado'))).to_be_visible();await expect(active.get_by_text('+5% · +8 · melhor',exact=True)).to_have_count(0)
+   state['mode']='first_history';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(active.get_by_text(re.compile('histórico desde 10/12/2026'))).to_be_visible();await expect(active.get_by_text('168',exact=True)).to_be_visible()
+   state['mode']='history_error';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(active.get_by_text(re.compile('histórico indisponível'))).to_be_visible();await expect(active.get_by_text('168',exact=True)).to_be_visible()
+   state['mode']='normal';await page.get_by_role('button',name='Atualizar',exact=True).click();await expect(active.get_by_text('+5% · +8 · melhor',exact=True)).to_be_visible();print('check 6b: pagantes com histórico, primeiro dia, vazio e erro preservam a posição atual')
    await page.set_viewport_size({'width':393,'height':852});await page.screenshot(path=str(ROOT/'mobile.png'),animations='disabled');print('OVERFLOW',await page.evaluate("[...document.querySelectorAll('*')].map(e=>({tag:e.tagName,cls:String(e.className).slice(0,100),html:e.parentElement?.outerHTML.slice(0,250),text:e.parentElement?.textContent?.slice(0,120),r:Math.round(e.getBoundingClientRect().right),l:Math.round(e.getBoundingClientRect().left),w:Math.round(e.getBoundingClientRect().width)})).filter(e=>e.r>innerWidth+1||e.l< -1).slice(0,25)"));assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1')
    await page.evaluate("document.documentElement.classList.add('dark')");await page.screenshot(path=str(ROOT/'dark-mobile.png'),animations='disabled');await page.evaluate("document.documentElement.classList.remove('dark')")
    await page.set_viewport_size({'width':320,'height':800});assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1');await page.screenshot(path=str(ROOT/'mobile-320.png'),animations='disabled');print('check 7: 320/393px, escuro e sem overflow')

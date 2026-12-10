@@ -11,7 +11,7 @@
 
 - Admin engagement supplies a URL-owned BRT date range to embedded charts; fixed windows and monthly cohorts must label their exceptions so period changes never imply false historical values.
 - Weekly session indicators aggregate the Panorama daily scheduled-date cohort; sharing this source prevents competing completed-session totals.
-- Overview comparisons reuse the Panorama for the previous realized range and share one churn query; current paying snapshots are not a time series, so the card must not invent historical deltas.
+- Overview comparisons reuse the Panorama for the previous realized range and share one churn query; paying subscribers compare only with the exact previous-period closing in `admin_metrics_daily`, with the same metrics version, and never with a nearest-day substitute.
 - Session delivery failures are read only by the admin-validated Panorama endpoint, with paginated totals and bounded recent rows; client self-read policies must never be widened for the admin report.
 
 - Billing retention conversion uses admin-only SQL aggregates over first-contact-in-period cohorts and positive local payments; rates count only matured 30-day cohorts, preventing immature returns from inflating conversion.

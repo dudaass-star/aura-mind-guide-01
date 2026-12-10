@@ -253,6 +253,20 @@
       "when": 1796863589303,
       "tag": "0035_data_retention_disputes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796872190483,
+      "tag": "0036_create_admin_metrics_daily",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796872418143,
+      "tag": "0037_restrict_admin_metrics_daily_grants",
+      "breakpoints": true
     }
   ]
 }

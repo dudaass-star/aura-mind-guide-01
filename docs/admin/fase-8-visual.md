@@ -38,6 +38,16 @@ Valores usados no navegador são fictícios: R$170 × R$85, 168 pagantes, churn 
 - Avisos e títulos recolhíveis receberam quebra de linha; o seletor de churn quebra em 320 px. Não foi usado `overflow-x-hidden` para esconder problemas.
 - A minilinha do cartão de conversão usa sempre cartão + PIX; o filtro de meio afeta apenas o detalhe da coorte.
 
+## Histórico diário de pagantes — 10/12/2026
+
+- Migrações aditivas 0036–0037 criaram `admin_metrics_daily`: uma linha por dia BRT com pagantes, contratos, receita recorrente mensalizada, conciliação, versão do cálculo e `computed_at`. A conferência do ACL real detectou grants padrão amplos; foram revogados, deixando `authenticated` somente com SELECT condicionado à política admin, anon sem acesso e service role com escrita. Não contém dados pessoais nem payload completo; guarda indefinida.
+- Somente `admin-engagement-metrics-snapshot` foi alterada e implantada. A resposta da janela `today` alimenta um upsert isolado por dia; as cinco fotos atuais, `admin-engagement-metrics`, provedores e cron 93 continuam inalterados. O flag `DAILY_HISTORY_ENABLED=false` desliga apenas o histórico na próxima implantação dessa função.
+- Não houve backfill: as fotos antigas disponíveis não reproduzem a conciliação completa. A primeira posição real começou na execução agendada posterior ao build. O fechamento é a última posição efetivamente gravada no dia.
+- O cartão compara somente o fechamento exato de `comparison.previous.to` e a mesma versão do cálculo. A minilinha usa fechamentos anteriores a hoje no período atual; sem base suficiente, mostra posição atual e a primeira data do histórico. Falha do histórico não altera o valor atual nem os outros cartões.
+- **79 testes relacionados passaram (277 asserções)**: 69 administrativos e 10 de conciliação, cobrindo upsert no mesmo dia, virada 03:00 UTC, falha isolada, flag desligado, ausência de dados pessoais, data exata, versão, conciliação parcial e minilinha. `deno check`, typecheck e build passaram. Navegador validou histórico, primeiro dia, vazio e erro em 320/393/1280 px, claro/escuro, sem escritas, envios, IA ou provedores. A suíte ampla teve 371 acertos e uma falha preexistente fora do escopo, no limite do dia 7 de `percurso-story`.
+- Primeira execução agendada real em **10/12/2026 03:16:16 UTC**: uma linha para 10/12, 163 pagantes/contratos, R$ 5.593,70 recorrentes, conciliação completa e versão 10. O painel real exibiu 163 e “histórico desde 10/12/2026”, sem erros. Leitura admin retornou uma linha; com a linha existente, não-admin retornou zero e anônimo 401/42501. Nenhum disparo manual ou dado de teste foi inserido.
+- Segunda execução agendada em **03:21:08 UTC**: o log confirmou novo upsert e o SQL independente manteve **uma única linha total**, com `computed_at` avançado e os mesmos agregados. `admin_metrics_snapshots` permaneceu com cinco linhas e atualização própria às 03:20:39 UTC.
+
 ## Limite da entrega
 
-Piloto disponível somente na prévia para aprovação visual do dono. O padrão não foi expandido para outras abas ou telas. Nenhuma publicação, backend, banco, cron, agente, prompt ou template foi alterado.
+Piloto disponível somente na prévia para aprovação visual do dono. O padrão não foi expandido para outras abas ou telas. Nada foi publicado. A migração e a rotina de histórico entram no backend no build; nenhum cron, agente, prompt, template ou cálculo existente foi alterado.

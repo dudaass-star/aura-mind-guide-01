@@ -13,6 +13,7 @@ import MonthlyChurnChart from './MonthlyChurnChart';
 import { WeeklySessionIndicator, FailedSessionNotifications, type SessionNotificationSummary } from './SessionIndicators';
 import { adminBrtDay, weeklyAdminSessions } from '@/lib/admin-period';
 import { adminComparisonRanges, buildAdminRevenueSeries, compareAdminValues, formatAdminDay, revenueGranularity, type DeltaTone } from '@/lib/admin-comparison';
+import { buildAdminPayingHistory } from '@/lib/admin-paying-history';
 import { AdminMetricCard, type AdminDelta } from './dashboard/AdminMetricCard';
 import { AdminSparkline } from './dashboard/AdminSparkline';
 import { AdminChartCard } from './dashboard/AdminChartCard';
@@ -108,7 +109,7 @@ function makeDelta(current: number | null, previous: number | null, kind: 'money
 const unavailableDelta = (text: string): AdminDelta => ({ direction: 'unavailable', tone: 'neutral', text });
 const monthLabel = (month: string) => new Date(`${month}-01T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-export default function BusinessDashboard({ onlyUsage = false, dateRange, refreshKey = 0, payingSubscribers, payingSubscribersLoading = false, payingSubscribersPartial = false, payingSnapshotAt }: {
+export default function BusinessDashboard({ onlyUsage = false, dateRange, refreshKey = 0, payingSubscribers, payingSubscribersLoading = false, payingSubscribersPartial = false, payingSnapshotAt, payingMetricsVersion }: {
   onlyUsage?: boolean;
   dateRange?: { from: string; to: string };
   refreshKey?: number;
@@ -116,6 +117,7 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
   payingSubscribersLoading?: boolean;
   payingSubscribersPartial?: boolean;
   payingSnapshotAt?: string | null;
+  payingMetricsVersion?: number;
 }) {
   const [from, setFrom] = useState(() => format(subMonths(startOfMonth(brtNow()), 1), 'yyyy-MM-dd'));
   const [to, setTo] = useState(() => format(endOfMonth(brtNow()), 'yyyy-MM-dd'));
@@ -143,11 +145,26 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
     enabled: !onlyUsage && Boolean(comparison),
     staleTime: 300_000,
   });
+  const payingHistoryQuery = useQuery({
+    queryKey: ['admin-metrics-daily', comparison?.previous.from, todayStr, refreshKey],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('admin_metrics_daily')
+        .select('day,paying_subscribers,reconciliation_complete,metrics_version')
+        .gte('day', comparison!.previous.from)
+        .lte('day', todayStr)
+        .order('day', { ascending: true });
+      if (error) throw new Error('Não foi possível carregar o histórico de pagantes.');
+      return data;
+    },
+    enabled: !onlyUsage && Boolean(comparison),
+    staleTime: 300_000,
+  });
   const churnQuery = useMonthlyChurn();
   const refresh = async () => {
     setRefreshing(true);
     try {
-      const results = await Promise.all([query.refetch(), comparison ? previousQuery.refetch() : Promise.resolve(null), churnQuery.refetch()]);
+      const results = await Promise.all([query.refetch(), comparison ? previousQuery.refetch() : Promise.resolve(null), comparison ? payingHistoryQuery.refetch() : Promise.resolve(null), churnQuery.refetch()]);
       if (results[0].error) throw results[0].error;
       setValidation('');
     } catch { setValidation('Não foi possível atualizar. Os dados anteriores foram mantidos.'); }
@@ -211,7 +228,15 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
   const closedMonths = (churnQuery.data?.months || []).filter(month => month.status === 'closed' && month.recRate !== null);
   const latestClosed = closedMonths[closedMonths.length - 1], priorClosed = closedMonths[closedMonths.length - 2];
   const churnDelta = latestClosed && priorClosed ? makeDelta(latestClosed.recRate, priorClosed.recRate, 'points', false) : unavailableDelta('Sem mês anterior comparável');
-  const snapshotDetail = payingSnapshotAt ? `Foto atual: ${new Date(payingSnapshotAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · sem histórico v10 preservado` : 'Posição atual · sem histórico v10 preservado';
+  const payingHistory = buildAdminPayingHistory(payingHistoryQuery.data || [], comparison, payingMetricsVersion, todayStr);
+  const currentPhoto = payingSnapshotAt ? ` · foto: ${new Date(payingSnapshotAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : '';
+  const payingHistoryDetail = payingHistoryQuery.isPending ? 'carregando histórico…'
+    : payingHistoryQuery.isError && !payingHistoryQuery.data ? 'histórico indisponível'
+      : payingHistory.previousValue !== null && payingHistory.baselineDay ? `fechamento de ${formatAdminDay(payingHistory.baselineDay)}`
+        : payingHistory.historySince ? `histórico desde ${formatAdminDay(payingHistory.historySince)}` : 'histórico ainda não iniciado';
+  const snapshotDetail = `Posição atual${currentPhoto} · ${payingHistoryDetail}${payingSubscribersPartial || payingHistory.baselinePartial ? ' · base parcial' : ''}`;
+  const payingDelta = payingHistory.previousValue !== null ? makeDelta(payingSubscribers ?? null, payingHistory.previousValue, 'count')
+    : payingHistoryQuery.isError ? unavailableDelta('Comparação indisponível') : undefined;
 
   const conversionBlock = <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Pagas do previsto pelo vencimento original, mesmo quando pagas depois. Não representa entradas de dinheiro no dia.</p><Select value={conversionProvider} onValueChange={setConversionProvider}><SelectTrigger className="w-[160px]" aria-label="Meio da primeira mensalidade"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Cartão e PIX</SelectItem><SelectItem value="stripe">Cartão</SelectItem><SelectItem value="woovi">PIX · Woovi</SelectItem></SelectContent></Select></div>
@@ -257,7 +282,7 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
 
     <section aria-label="Números-chave" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       <AdminMetricCard title="Receita recebida em mensalidades" value={currentRevenue === null ? '—' : currency(currentRevenue)} definition="Ciclos mensais integrais recebidos na data real do pagamento. Entradas da semana paga não são mensalidades. Cartão e PIX, sem o filtro do gráfico secundário." loading={query.isPending} error={query.isError ? 'Receita indisponível.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentRevenue, previousRevenue, 'money')} trend={<AdminSparkline values={revenueDaily} label="Receita diária do período atual" />} />
-      <AdminMetricCard title="Assinantes pagantes ativos" value={payingSubscribers ?? '—'} definition="Pessoas com mensalidade cheia paga e cobertura vigente na conciliação atual. É estoque atual, não entradas no período nem potencial contratado." loading={payingSubscribersLoading} detail={`${snapshotDetail}${payingSubscribersPartial ? ' · base parcial' : ''}`} />
+      <AdminMetricCard title="Assinantes pagantes ativos" value={payingSubscribers ?? '—'} definition="Pessoas com mensalidade cheia paga e cobertura vigente na conciliação atual. É estoque atual, não entradas no período nem potencial contratado. A comparação usa o fechamento exato do período anterior equivalente." loading={payingSubscribersLoading} delta={payingDelta} detail={snapshotDetail} trend={payingHistory.closedValues.length >= 2 ? <AdminSparkline values={payingHistory.closedValues} label="Fechamentos diários de assinantes pagantes no período atual" /> : undefined} />
       <AdminMetricCard title="Cancelamento recorrente" value={latestClosed ? pct(latestClosed.recRate!) : '—'} definition="Assinantes perdidos ÷ (assinantes no dia 1º + quem pagou a primeira mensalidade no mês). Semana paga fora; troca de plano não é perda. Comparação entre meses fechados." loading={churnQuery.isPending} error={churnQuery.isError ? 'Churn indisponível.' : undefined} onRetry={() => churnQuery.refetch()} delta={churnDelta} detail={latestClosed ? `${monthLabel(latestClosed.month)} · ${latestClosed.recLost} perdidos de base ${latestClosed.recExposed}` : 'Sem mês fechado disponível'} trend={<AdminSparkline values={closedMonths.map(month => month.recRate!)} label="Churn recorrente dos meses fechados" />} />
       <AdminMetricCard title="Conversão da primeira mensalidade" value={currentConversionRate === null ? '—' : pct(currentConversionRate)} definition="Clientes com a primeira mensalidade paga ÷ clientes previstos. Pagamento tardio permanece no vencimento original; semanas ainda não vencidas ficam fora." loading={query.isPending} error={query.isError ? 'Conversão indisponível.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentConversionRate, previousConversionRate, 'points')} detail={`${currentConverted} pagas de ${allConversionRows.length} previstas`} trend={<AdminSparkline values={allConversionDays.map(day => day.firstExpected)} secondary={allConversionDays.map(day => day.firstPaid)} label="Primeiras mensalidades previstas e pagas do previsto" />} />
       <AdminMetricCard title="Sessões guiadas concluídas" value={currentSessions} definition="Sessões completed pela data agendada, sem contas demo. O detalhamento usa semanas BRT de segunda a domingo; semanas atuais e parciais são identificadas." loading={query.isPending} error={query.isError ? 'Sessões indisponíveis.' : undefined} onRetry={() => query.refetch()} delta={previousDelta || makeDelta(currentSessions, previousSessions, 'count')} trend={<AdminSparkline values={weekly.map(week => week.completed)} label="Sessões concluídas por semana" />} />

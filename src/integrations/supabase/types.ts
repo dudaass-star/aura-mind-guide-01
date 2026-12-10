@@ -36,6 +36,37 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_metrics_daily: {
+        Row: {
+          computed_at: string
+          day: string
+          metrics_version: number
+          paying_subscribers: number
+          reconciliation_complete: boolean
+          recurring_brl: number
+          recurring_contracts: number
+        }
+        ComputedFields: never
+        Insert: {
+          computed_at: string
+          day: string
+          metrics_version: number
+          paying_subscribers: number
+          reconciliation_complete: boolean
+          recurring_brl: number
+          recurring_contracts: number
+        }
+        Update: {
+          computed_at?: string
+          day?: string
+          metrics_version?: number
+          paying_subscribers?: number
+          reconciliation_complete?: boolean
+          recurring_brl?: number
+          recurring_contracts?: number
+        }
+        Relationships: []
+      }
       admin_metrics_snapshots: {
         Row: {
           compute_ms: number | null
