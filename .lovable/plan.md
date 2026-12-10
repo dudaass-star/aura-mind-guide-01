@@ -3,7 +3,7 @@
 ## Auditoria e decisões
 Captura opcional; cobrança/acesso/recuperação/CAPI intactos. Lotes com pausa; não publicar.
 
-Confirmado: checkout_sessions sem origem; 288 fotos v1; cartão embedded/hospedado usa create-checkout.
+Confirmado: checkout_sessions sem origem, fotos v1; cartão usa create-checkout.
 
 Diferenças confirmadas:
 - /pagamento é Pagamento.tsx → customer-portal: atualiza/quita cobrança, não cria checkout. /checkout redireciona; Checkout.tsx não é /pagamento.
@@ -53,7 +53,7 @@ Helpers: `_shared/sale-origin.ts`, `src/lib/sale-origin.ts`; checkout-funnel.ts 
 | Quiz.tsx, Oracoes.tsx; src/components/portal/DegustacaoPlansDialog.tsx | Origem nos dois meios, sem respostas do quiz ou mudança de tracking. Baixo/médio |
 | ReautorizarPix.tsx; src/components/portal/RetentionOfferDialog.tsx | Contexto só na criação, não polling; distinguir retorno/entrada direta. Médio |
 
-Checkout.tsx/Pagamento.tsx/customer-portal intactos. Inter/Asaas do roteador ficam sem cobertura, não mudar geradores. UTMs do link WhatsApp não provam flow fixo; alterar links em mensagens fica fora, como extensão. Recovery-agent/index.ts intacto.
+Checkout.tsx/Pagamento.tsx/customer-portal intactos. Inter/Asaas ficam sem cobertura; geradores intactos. UTMs do link WhatsApp não provam flow fixo; alterar links em mensagens fica fora, como extensão. Recovery-agent/index.ts intacto.
 
 Sem I/O extra aguardado/retry síncrono. Validar execução pós-resposta gerenciada; se indisponível, parar, nunca usar await. Falha só log sem dados pessoais. Origem pode faltar; pagamento não depende dela. Simular coluna ausente/falha.
 
@@ -84,7 +84,7 @@ Sem backfill inicial. Opcional: vínculo único pix_copy → checkoutSessionId �
 ## 5. Primeira mensalidade: somente viabilidade
 Woovi: checkout → claim único → provider_reference → mandato → parcela paga pelo subscription_id; separar entrada/ciclo. Claims dependem de accessToken/expiram em 24h: conferir sobrevivência, sem cobertura universal.
 
-Stripe: stripe_session_id → sessão local → assinatura → invoice subscription_cycle paga; helper first-month-conversion.ts separa semana/ciclo. Excluir prorações; sem vínculo, não usar contato/API.
+Stripe: stripe_session_id → sessão → assinatura → invoice subscription_cycle paga, sem prorações. A cópia atual tem invoices/subscriptions, não sessões de checkout: ponte exata ainda não demonstrada. Não usar contato/API.
 
 Amostra após ciclo pago: semana pode gerar D+7; outros contratos têm calendário próprio. Separar imaturos; medir cobertura, não construir.
 
