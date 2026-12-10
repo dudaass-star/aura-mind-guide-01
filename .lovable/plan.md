@@ -2,9 +2,9 @@
 
 ## Objetivo e limites
 
-Organizar o painel por tarefa: atendimento humano primeiro, negócio junto, comunicação em seguida, conteúdo e sistema no fim. Depois do login, abrir Indicadores em Visão geral.
+Atendimento humano primeiro, negócio junto, comunicação depois, conteúdo e sistema no fim. Login abre Indicadores em Visão geral.
 
-Somente frontend: nomes, ordem, navegação e realocação de blocos existentes. Sem telas de produto novas, indicadores novos, banco, funções, RPCs, cron, agentes, prompts ou alterações de templates. Nenhuma tela será apagada. A implementação e os testes aguardam aprovação deste plano; nada será publicado automaticamente.
+Somente frontend e blocos existentes. Sem telas ou indicadores novos, banco, funções, RPCs, cron, agentes, prompts ou alterações de templates. Nenhuma tela apagada. Implementação só após aprovação; sem publicação.
 
 ## O que a leitura confirmou
 
@@ -44,7 +44,7 @@ Sistema
   Configurações
 ```
 
-Não adicionar contadores globais, central de notificações, atribuição, SLA ou novos filtros. Os contadores que a fila já possui continuam dentro dela.
+Sem contadores globais, notificações, SLA ou filtros novos. Contadores da fila permanecem nela.
 
 ### Antes e depois de cada item
 
@@ -66,7 +66,7 @@ Não adicionar contadores globais, central de notificações, atribuição, SLA 
 | Infra / Instâncias | Sistema / Instâncias | `/admin/instancias` | Monitoramento legado intacto. |
 | Infra / Configurações | Sistema / Configurações | `/admin/configuracoes` | Controles e valores da fase 3 intactos. |
 
-Todas as rotas-base permanecem iguais. A novidade de Recuperação é um acesso no menu ao endereço que já existe, não uma tela nova.
+Recuperação ganha acesso no menu, não tela nova.
 
 ## Recuperação: item próprio, sem duplicar a operação
 
@@ -78,7 +78,7 @@ Trocar “Inbox WhatsApp” em Indicadores por “Recuperação de checkout”, 
 
 ## Indicadores — antes, depois e localização dos painéis
 
-Manter `/admin/engajamento`, mas organizar seis abas, nesta ordem:
+Seis abas em `/admin/engajamento`, nesta ordem:
 
 | Aba atual | Aba proposta | Conteúdo final |
 |---|---|---|
@@ -96,7 +96,7 @@ Manter `/admin/engajamento`, mas organizar seis abas, nesta ordem:
 3. Da antiga Receita e cobranças para Cancelamentos e retenção: diagnóstico de churn precoce, mantendo sua janela fixa de 60 dias e controles próprios.
 4. Da antiga Checkout e cobrança para PIX e disputas: os dois painéis operacionais PIX e disputas e o bloco Asaas. Não replicá-los na aba antiga.
 5. Da antiga Checkout e cobrança para Cancelamentos e retenção: bloco completo de retenção no fluxo de cancelamento, incluindo retidos, save rate, tiers, gateways e cancelaram no fluxo.
-6. O restante fica na aba de origem renomeada. Nenhum cartão é eliminado por parecer duplicado; limpeza de indicadores não faz parte desta fase.
+6. Demais cartões ficam na aba renomeada; nenhum é eliminado.
 
 “Receita e base” trata do valor e cobertura da base; “Conversão e recuperação”, do resultado após checkout/contato. A fase 6 permanece inteira, sem separar coortes. PIX e disputas fica explícito sem nova tela.
 
