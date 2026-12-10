@@ -112,4 +112,4 @@ DETALHES E FONTES
 
 `BusinessDashboard.tsx`, `SessionIndicators.tsx`, `MonthlyChurnChart.tsx`, `AdminEngagement.tsx`; novos `src/components/admin/dashboard/` e helpers/hook em `src/lib/`; fonte em `tailwind.config.ts`; `tests/admin-comparison.test.ts`, teste Playwright/fixtures; documentação, roadmap e, se necessário, `src/components/admin/AGENTS.md`.
 
-**Nenhuma função ou URL muda.**
+**Funções, migrações e URLs intactas.**
