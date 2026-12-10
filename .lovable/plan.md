@@ -12,7 +12,7 @@ Há diferenças em relação ao diagnóstico inicial:
 
 Origem no checkout e registro separado sem checkout. Atualizar cartão/reutilizar QR/trocar plano sem cobrança não é venda.
 
-## 1. Dados e validação
+## 1. Dados
 Adicionar `checkout_sessions.sale_origin jsonb NULL`: JSON fechado, opcional, lido com checkout e descartado inteiro na anonimização; não dez colunas. Não participa do preço.
 
 | Campo | Regra no servidor |
@@ -25,11 +25,11 @@ Adicionar `checkout_sessions.sale_origin jsonb NULL`: JSON fechado, opcional, li
 | ad_click | Booleano/null: presença de clique de anúncio, nunca seu ID. UTM sozinho não prova clique |
 | técnicos | version=1, recorded_at do servidor, provenance=recorded/backfilled_exact |
 
-Até 1,5 KB, profundidade fixa/chaves fechadas. Nunca URL/query/referrer, contato/CPF/IP/UA, IDs de anúncio ou respostas do quiz. UTMs só do catálogo confirmado; novos rótulos aguardam lista do dono, senão null. Não aceitar texto arbitrário como dado não pessoal.
+Até 1,5 KB; formato fechado. Nunca URL/query/referrer, contato/CPF/IP/UA, IDs de anúncio ou respostas do quiz. UTMs só do catálogo confirmado; novos rótulos aguardam lista do dono, senão null. Não aceitar texto arbitrário como dado não pessoal.
 
 Ausente/inválido → null e segue; subcampo inválido → null. Source existente permanece: degustacao controla retorno do cartão.
 
-Flow é quem cria; lp é a primeira landing válida. Captura temporária com mesmo ID do funil; sem armazenamento, null. Origem do navegador é declarada, não prova financeira. Flow fixo do servidor prevalece.
+Flow é quem cria; lp é a primeira landing válida. Captura temporária com mesmo ID do funil; sem armazenamento, null. Origem declarada não prova pagamento; flow fixo prevalece.
 
 ### Caminhos sem checkout
 Proponho `sale_origin_operations`: id/contexto/tipo/gateway/referência existente de sessão-mandato-fatura/vínculo ao registro/data. Sem contatos/valores. Única por operação/referência, índices vínculos/data. Preserva várias trocas sem contaminar checkout.
@@ -86,7 +86,7 @@ Woovi: checkout → claim único → provider_reference → mandato → parcela 
 
 Stripe: stripe_session_id → sessão local → assinatura → invoice subscription_cycle paga; helper first-month-conversion.ts separa semana/ciclo. Excluir prorações; sem vínculo, não usar contato/API.
 
-Amostra após vencimento/pagamento do ciclo: semana pode gerar D+7; demais contratos têm calendário próprio. Separar safras imaturas. Cobertura atual não demonstrada; medir antes, não construir.
+Amostra após ciclo pago: semana pode gerar D+7; outros contratos têm calendário próprio. Separar imaturos; medir cobertura, não construir.
 
 ## 6. Lotes, custo, reversão
 Estimativas de esforço, não reais/créditos. Custos Cloud/créditos não confirmados. Incremento: gravação/armazenamento/agregação, a medir; zero IA/provedor/jobs novos.
