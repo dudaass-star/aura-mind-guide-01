@@ -1,111 +1,114 @@
-# Origem de cada venda
+# Origem das vendas novas
 
-## Auditoria e decisões
-Captura opcional; cobrança/acesso/recuperação/CAPI intactos. Lotes com pausa; não publicar.
+## Escopo
+Só vendas novas no checkout normal de create-checkout/criar-pix-recorrente-woovi. Origem opcional; cobrança/acesso/recuperação/CAPI intactos. Não publicar.
 
-Confirmado: checkout_sessions sem origem, fotos v1; cartão usa create-checkout.
+Entra sale_origin/validação/guarda, quatro telas, helpers/painel/foto v2. Sem sale_origin_operations.
 
-Diferenças confirmadas:
-- /pagamento é Pagamento.tsx → customer-portal: atualiza/quita cobrança, não cria checkout. /checkout redireciona; Checkout.tsx não é /pagamento.
-- /reativar usa ReactivationContent: cartão → cancel-subscription; PIX → /reautorizar-pix → pix-reauth-router.
-- Reauthorize/recovery_replace Woovi e troca Stripe não criam checkout. Linhas artificiais alterariam indicadores/recuperação.
+Extensões futuras: recovery-agent/pix-buttons, pix-reauth-router, change-subscription-plan, cancel-subscription, ReautorizarPix.tsx, RetentionOfferDialog.tsx, reauthorize/recovery_replace e links nas mensagens. /pagamento/customer-portal intactos, sem checkout.
 
-Origem no checkout e registro separado sem checkout. Atualizar cartão/reutilizar QR/trocar plano sem cobrança não é venda.
+**Retirar fluxos reservados.** Sem tokens WhatsApp/retorno/troca. Caminhos por formato; helpers não chamados nos excluídos. Token interno único: app_degustacao, fixo no servidor.
 
-## 1. Dados
-Adicionar `checkout_sessions.sale_origin jsonb NULL`: JSON fechado, opcional, lido com checkout e descartado inteiro na anonimização; não dez colunas. Não participa do preço.
+## 1. Dados e validação
+Adicionar `checkout_sessions.sale_origin jsonb NULL`: contexto opcional lido com checkout/apagado inteiro, não dez colunas. Fora do preço. Sem default/CHECK/trigger que derrube insert.
 
-| Campo | Regra no servidor |
+Chaves: flow, lp, anon_session_id, utm_source/utm_medium/utm_campaign/utm_content/utm_term, src, ad_click; técnicos version=1, recorded_at do servidor, provenance=recorded/backfilled_exact. Teto de 1,5 KB, profundidade/chaves fixas.
+
+Ausente/inválido → null; subcampo inválido null, demais seguem. Nunca URL/query/referrer/contato/CPF/IP/UA/respostas do quiz/ID do clique. IDs de campanha permitidos. Sem campos de cadastro.
+
+### Páginas sem catálogo
+- lp: `^[a-z0-9][a-z0-9_-]{0,15}$`. Aceitar v7/v8/quiz/oracoes automaticamente. Conferidos: v2/v3/v4/v5/v6/quiz.
+- flow: `^/[a-z0-9][a-z0-9/_-]{0,47}$`, inclusive /v7/checkout; nunca ?, =, &, @, . ou %.
+- Token interno somente fixo no servidor: app_degustacao. Source=degustacao atual permanece separado, pois controla retorno do cartão.
+- Flow cria a venda; lp é primeira landing. Quiz usa /quiz, orações /oracoes. Novas páginas/helper sem cadastro.
+
+### UTMs/src sem catálogo
+Decodificar **uma vez**, aparar, contar caracteres, sem truncar. Evitar segunda decodificação após URLSearchParams; entrada malformada → null. Mesma normalização no servidor/testes.
+
+UTMs até 80 caracteres; src até 32. Aceitar letras Unicode/acentos, números, espaço e `._-|+:/()`. Rejeitar @, ://, www. (case-insensitive), =, &, ?, qualquer % residual.
+
+Telefone/CPF: sequências **máximas** de 9–14 dígitos, ignorando espaço/ponto/hífen/parênteses; não substrings de IDs maiores. IDs puros de 15+ aceitos dentro do teto. Confirmadas 146 visitas/IDs de 18 dígitos em utm_campaign/content/term nos últimos 60 dias.
+
+Src mesmo formato, sem catálogo: hero/sticky/header/pricing/final/demo válidos. Formato bloqueia os casos pedidos, não todo significado pessoal; não capturar formulário.
+
+ad_click booleano/null registra presença do parâmetro de clique, sem copiar seu valor; UTM sozinho não prova clique. Origem declarada não prova pagamento.
+
+## 2. Captura e primeira origem
+Captura temporária: primeira lp/mesmo ID do funil. anon_session_id até 64/formato atual; rejeitar s_unavailable. Sem armazenamento null, não ID compartilhado; persistir no checkout.
+
+**Update separado `WHERE id = ? AND sale_origin IS NULL`**, só sale_origin/id exato, nunca contato/“último checkout”. Fora do insert/persistência crítica Woovi. Primeira válida ganha atomicamente; null não ocupa origem.
+
+Prewarm usa id criado, recriação intacta. Fallback não cria linha/muda dedup; vínculo exato ou null/aviso, sem heurística. Webhook intacto; testar origem/update após completed.
+
+Sem I/O aguardado/retry síncrono/provedor extra. Validar execução pós-resposta; se indisponível, parar, nunca await. Falha só log sem dados pessoais; captura pode faltar, compra não depende dela.
+
+## 3. Arquivos e riscos
+Funções em `supabase/functions`, telas em `src/pages`; demais caminhos explícitos.
+| Arquivo | Mudança / risco |
 |---|---|
-| flow | Enum /v6/checkout, /v2/checkout, /quiz, /oracoes, app_degustacao, /pagamento, /reativar, /reautorizar-pix, whatsapp_recovery, troca_de_plano |
-| lp | Enum v2/v3/v4/v5/v6/quiz/oracoes; null sem entrada comprovada |
-| anon_session_id | Até 64 caracteres, formato do helper aura_funnel_sid; rejeitar s_unavailable, tokens/IDs de conta |
-| utm_source/medium/campaign/content/term | Até 80 caracteres cada, rótulos aprovados em catálogo de código |
-| src | Até 32; catálogo hero/pricing/sticky/header/final/demo e rótulos internos aprovados |
-| ad_click | Booleano/null: presença de clique de anúncio, nunca seu ID. UTM sozinho não prova clique |
-| técnicos | version=1, recorded_at do servidor, provenance=recorded/backfilled_exact |
+| _shared/sale-origin.ts (novo) | Validar/update isolado id/null; baixo |
+| src/lib/sale-origin.ts (novo) | Captura seletiva; baixo |
+| src/lib/checkout-funnel.ts | Expor mesmo anon_session_id; baixo |
+| src/lib/landing-analytics.ts | Primeira entrada/UTMs permitidos; baixo |
+| create-checkout/index.ts | Campo opcional nos normais prewarm/embedded/hospedado/fallback; parâmetros Stripe/source intactos; médio |
+| criar-pix-recorrente-woovi/index.ts | Somente normal, após id; reauthorize/recovery_replace/compensação/valores intactos; alto |
+| CheckoutV2.tsx | Contexto em cada criação real, não warmup/polling; médio |
+| Quiz.tsx e Oracoes.tsx | Contexto nos métodos existentes, sem respostas do quiz; baixo/médio |
+| src/components/portal/DegustacaoPlansDialog.tsx | Contexto nos dois meios; médio |
+| _shared/data-retention/policy.ts | R2/R4 descartam JSON; baixo |
+| docs/admin/politica-dados.md | Prazo/anonimização/agregados; baixo |
 
-Até 1,5 KB; formato fechado. Nunca URL/query/referrer, contato/CPF/IP/UA, IDs de anúncio ou respostas do quiz. UTMs só do catálogo confirmado; novos rótulos aguardam lista do dono, senão null. Não aceitar texto arbitrário como dado não pessoal.
+Outros geradores/retorno/troca/tracking/webhooks intactos; cobertura indisponível, sem trocar provedor.
 
-Ausente/inválido → null e segue; subcampo inválido → null. Source existente permanece: degustacao controla retorno do cartão.
+## 4. Painel/foto v2
+admin_page_metrics: sobrecarga de quatro argumentos/versão obrigatória; três argumentos continuam v1 para o site publicado. V2 STABLE/SECURITY DEFINER/search_path fixo/admin-service_role/período limitado; sem EXECUTE público.
 
-Flow é quem cria; lp é a primeira landing válida. Captura temporária com mesmo ID do funil; sem armazenamento, null. Origem declarada não prova pagamento; flow fixo prevalece.
+Origem quando existir. PIX conserva pix_copy → checkout; dedup pela referência. Cartão completed/vínculo exato; aproximação embedded_mounted+return_view só antes de T. Depois, sem origem = não atribuída.
 
-### Caminhos sem checkout
-Proponho `sale_origin_operations`: id/contexto/tipo/gateway/referência existente de sessão-mandato-fatura/vínculo ao registro/data. Sem contatos/valores. Única por operação/referência, índices vínculos/data. Preserva várias trocas sem contaminar checkout.
+T = primeira origem real observada (BRT), não implantação; sem vendas, “aguardando primeiras vendas”. Visitas/denominadores intactos; vendas sem sessão separadas, sem visitante/taxa artificial. Distinguir vendas/sessões pagantes.
 
-Escrita service_role; SELECT authenticated/RLS `(select public.has_role((select auth.uid()), 'admin'))`; revogar anon/PUBLIC. Registrar após sucesso. Paga só com prova exata local/cópia existente; senão “pagamento não comprovado”. Sem chamadas extras ao provedor.
+Preservar v1. Nova `admin_page_metrics_daily_versions`, chave `(day,type,page,metrics_version)`, agregados sem IDs/UTMs. SELECT authenticated/RLS `(select public.has_role((select auth.uid()), 'admin'))`, escrita service_role, anon/PUBLIC revogados, índices versão/dia. A chave atual não permite versões coexistentes.
 
-Portal não atribui quitação; QR conserva origem original.
+Alterar _shared/admin-page-metrics.ts e admin-engagement-metrics-snapshot/index.ts: bloco v2 isolado, hoje/ontem, revisão diária após 03:05 UTC/rotação antiga, cron 93 intacto. Não exigir v2 antes de T nem gravar definição nova em v1. Falha só loga, resto continua.
 
-## 2. Arquivos, funções e riscos
-Helpers: `_shared/sale-origin.ts`, `src/lib/sale-origin.ts`; checkout-funnel.ts expõe ID, landing-analytics.ts captura origem. Baixo risco. Abaixo: funções em supabase/functions, telas em src/pages.
+Adaptar src/lib/admin-page-history.ts, admin-page-rates.ts e src/components/admin/dashboard/ConversionTab.tsx. Mês da transição separado em v1/v2, primeiro dia parcial, “origem gravada desde DD/MM”. Variação/minilinha só entre versões/cobertura compatíveis; nenhum mês antigo reescrito.
 
-| Arquivo/ponto | Mudança aditiva; risco |
-|---|---|
-| create-checkout/index.ts | Contexto no registro existente; embedded/hospedado/prewarm, mantendo warmup/fallback/dedup. Médio |
-| criar-pix-recorrente-woovi/index.ts | Checkout normal recebe origem; reauth/recovery_replace registram operação pelo mandato retornado. Nunca atribuição na persistência crítica que cancela mandato se falhar. Alto |
-| recovery-agent/pix-buttons.ts / handlePixButton | Só argumento fixo whatsapp_recovery ao gerar novo QR; nenhum texto/prompt/decisão. Médio |
-| pix-reauth-router/index.ts | Fixo /reautorizar-pix; /reativar quando há encadeamento validado da oferta. Não mudar provedor. Médio |
-| change-subscription-plan/index.ts | Fixo troca_de_plano; encaminhar no Woovi, registrar operação/fatura já retornada no Stripe. Sem mudar proration/contrato. Alto |
-| cancel-subscription/index.ts / action reactivate | Registrar sessão Stripe existente com /reativar; demais ações/ofertas/eventos intactos. Alto |
-| CheckoutV2.tsx | Contexto em cada criação real; distinguir quiz embutido. Médio |
-| Quiz.tsx, Oracoes.tsx; src/components/portal/DegustacaoPlansDialog.tsx | Origem nos dois meios, sem respostas do quiz ou mudança de tracking. Baixo/médio |
-| ReautorizarPix.tsx; src/components/portal/RetentionOfferDialog.tsx | Contexto só na criação, não polling; distinguir retorno/entrada direta. Médio |
+**Outros caminhos de compra:** só fluxos reais de venda nova e novas vendas não atribuídas; nada fictício ou taxa sem base. Não incluir retornos/trocas como não atribuídas. Aviso: **“Reativação, reautorização e troca de plano ainda não entram neste comparativo.”** Demais abas intactas.
 
-Checkout.tsx/Pagamento.tsx/customer-portal intactos. Inter/Asaas ficam sem cobertura; geradores intactos. UTMs do link WhatsApp não provam flow fixo; alterar links em mensagens fica fora, como extensão. Recovery-agent/index.ts intacto.
+## 5. Guarda/passado
+data_retention_schema dinâmico; sem ajuste schema/allowed. R3 apaga checkout; R2/R4 JSON por policy.ts. engine.ts/store.ts/data_retention_apply intactos.
 
-Sem I/O extra aguardado/retry síncrono. Validar execução pós-resposta gerenciada; se indisponível, parar, nunca usar await. Falha só log sem dados pessoais. Origem pode faltar; pagamento não depende dela. Simular coluna ausente/falha.
+Manifesto/to_jsonb completo: migração pode invalidar prévia; preservar/recomputar, não forçar. R3 mantém 12 meses sem interação de nunca pagantes; agregados indefinidamente. Atualizar politica-dados.md. Sem exclusão manual/job 29255 alterado; consumidores da policy no lote 1.
 
-## 3. Painel e versão
-admin_page_metrics: sobrecarga de quatro argumentos/versão obrigatória; três argumentos continuam v1. V2 STABLE/SECURITY DEFINER/search_path fixo/admin-service_role/período limitado; sem EXECUTE público.
+Sem backfill inicial. Opcional: vínculo único pix_copy → checkoutSessionId → anon_session_id → primeira lp/path, backfilled_exact; sem prova null. Fotos v1/T intactos.
 
-PIX mantém pix_copy → checkout, complementado pela origem; dedup por referência. Cartão usa completed/vínculo exato; aproximação embedded_mounted+return_view só antes de T. Depois, sem origem = não atribuída.
+## 6. Primeira mensalidade: somente viabilidade
+Woovi: checkout → claim único → mandato → parcela de ciclo paga; separar entrada/ciclo. Claims/accessToken/24h exigem medir cobertura; sem contato heurístico.
 
-T = ativação real BRT. Separar adesão/retorno/troca; manter visitas, não criar visitantes para vendas sem sessão. Distinguir vendas de sessões pagantes.
+Stripe: sessão → assinatura → invoice subscription_cycle paga, sem prorações. Cópia tem invoices/subscriptions, não sessões: ponte não demonstrada; sem API nova.
 
-Preservar v1. Nova `admin_page_metrics_daily_versions`, chave `(day,type,page,metrics_version)`, agregados/RLS/grants admin, sem IDs/UTMs. A chave atual não comporta versões coexistentes.
+Amostra após ciclo pago: semana pode gerar D+7, demais calendários próprios. Separar imaturos/medir cobertura. Não construir.
 
-Alterar `_shared/admin-page-metrics.ts` e `admin-engagement-metrics-snapshot/index.ts`: bloco v2 isolado, hoje/ontem, revisão diária após 03:05 UTC e rotação antiga, mesmo cron 93. Não escrever v2 em v1 nem exigir cobertura v2 antes de T.
-
-Adaptar src/lib/admin-page-history.ts, admin-page-rates.ts e src/components/admin/dashboard/ConversionTab.tsx. Mês da transição tem partes v1/v2 identificadas; “origem gravada desde DD/MM”, com primeiro dia parcial. Variação/minilinha só entre definições/cobertura compatíveis. Nenhum mês antigo reescrito.
-
-“Outros caminhos de compra”: fluxos reais, criadas/pagas/não atribuídas; sem taxa de visita sem funil. Portal não é venda; retorno não é primeira compra. Demais abas intactas.
-
-## 4. Guarda e passado
-data_retention_schema é dinâmico; coluna nova não requer whitelist. R3 apaga checkout inteiro. Manifesto/to_jsonb incluem linha completa: migração pode invalidar prévia antiga; preservar/recomputar, não forçar.
-
-Classificar sale_origin para limpeza integral R2/R4 em `_shared/data-retention/policy.ts`. Operações exigem vínculos em engine.ts/store.ts e inclusão no allowed de data_retention_apply por migração: essa lista existe e bloquearia tabela não classificada. Não ativar antes disso. Filhos antes dos pais; testar ambiguidade/reconciliação de manifesto.
-
-R3: 12 meses sem interação para comprovadamente nunca pagantes, não só created_at. Operações seguem o registro de negócio; agregados ficam indefinidamente. Atualizar docs/admin/politica-dados.md. Implantar só consumidores necessários da política; nenhuma exclusão manual/mudança do job 29255.
-
-Sem backfill inicial. Opcional: vínculo único pix_copy → checkoutSessionId → anon_session_id → primeira lp/path. backfilled_exact; UTMs/flow sem prova null. Não alterar v1/T.
-
-## 5. Primeira mensalidade: somente viabilidade
-Woovi: checkout → claim único → provider_reference → mandato → parcela paga pelo subscription_id; separar entrada/ciclo. Claims dependem de accessToken/expiram em 24h: conferir sobrevivência, sem cobertura universal.
-
-Stripe: stripe_session_id → sessão → assinatura → invoice subscription_cycle paga, sem prorações. A cópia atual tem invoices/subscriptions, não sessões de checkout: ponte exata ainda não demonstrada. Não usar contato/API.
-
-Amostra após ciclo pago: semana pode gerar D+7; outros contratos têm calendário próprio. Separar imaturos; medir cobertura, não construir.
-
-## 6. Lotes, custo, reversão
-Esforço estimado, não reais/créditos. Custos Cloud/créditos não confirmados. Incremento: gravação/armazenamento/agregação, a medir; zero IA/provedor/jobs novos.
-
-| Lote, com pausa | Esforço | Reversão |
+## 7. Lotes, custo e reversão
+| Lote, com pausa | Esforço estimado | Reversão |
 |---|---|---|
-| 1. Migração anulável, tabelas, validador, guarda/testes | 4–7 h | Desligar leitores/escritores; deixar estruturas, sem DROP |
-| 2. Funções aceitam/capturam; implantação seletiva | 6–10 h | Versões anteriores/flag de código, nunca system_config; dados permanecem |
-| 3. Frontend envia; somente prévia/simulações | 3–5 h | Reverter envio; funções toleram ausência |
-| 4. RPC v2/foto/painel, v1 intacta | 5–8 h | Leitor v1, desligar apenas escritor v2 |
-| Opcional: funil adicional / backfill exato | 2–4 h / 2–3 h | Desligar captura; manter agregados anteriores |
+| 1. Migração anulável/tabela v2, validador, guarda/docs | 3–5 h | Desligar escritores/leitores; estruturas ficam, sem DROP |
+| 2. Duas funções de pagamento | 3–6 h | Versões anteriores/flag de código; dados ficam |
+| 3. Quatro telas; somente prévia | 2–4 h | Reverter envio; funções toleram ausência |
+| 4. RPC/foto/painel/histórico v2 | 4–7 h | Leitor v1, desligar só escritor v2 |
+| Opcional separado: funil/backfill | 2–4 h / 2–3 h | Desligar captura; fotos antigas ficam |
 
-Ordem: migração → funções → frontend → histórico. Migrações/funções afetam Lovable Cloud compartilhada sem publicar. Frontend público só com autorização futura; pausa entre lotes.
+Horas não são reais/créditos. Ao fim de cada lote: créditos efetivamente reportados/tempos medidos, senão “não aferido”. Não antecipar custo real futuro. Incremento: até um update/checkout e consulta/foto v2; sem job/IA/provedor novo. Medir volume/duração.
 
-Funil opcional: /oracoes, degustação, /reativar, helper atual. WhatsApp sem navegador não tem anon_session_id: não fabricar sessão/mudar mensagens. Lote separado.
+**Lote 2 muda pagamentos em produção ao implantar.** Antes de encerrá-lo: deno check nas duas funções/testes; mocks provando chamadas Stripe/Woovi idênticas com/sem origem em payload/preço/ordem/quantidade; implantar **somente create-checkout e criar-pix-recorrente-woovi**. Conferir implantação sem compra real. Parar antes do lote 3.
 
-## 7. Aceite e limites
-Testes simulados: null/inválido/PII/falha, prewarm/fallback, QR, flow fixo, dedup, prova financeira, versões, RLS anon/não-admin/admin, R3/manifesto. Navegador 1280/393/320 claro/escuro; Deno check/regressão fase 8. Chamadas financeiras idênticas em payload/preço/ordem/quantidade.
+Migração → funções → frontend → painel. Backend afeta Lovable Cloud compartilhada; frontend público só após autorização futura. Não publicar.
 
-Sem pagamento real/envio/IA/provedor nos testes. Após ativação, só observar novos checkouts: total/% com origem por fluxo/meio e ausentes; operações separadas.
+## 8. Aceite/limites
+Validador: telefone/CPF com/sem máscara, email/URL, Meta 18 dígitos, campanha com acento/espaço/|, limite excedido, v7/v8/flow proibido/src/decodificação única/% residual. Campo inválido vira null, demais seguem.
 
-Intactos: aura-agent/aura-tts/micro-agentes/prompts/templates/textos/system_config/recovery_agent_config/webhooks/woovi-dispute-defense/DisputasPixPanel. Sem cron novo/agendamento. Não publicar; só plano.
+Testar primeira origem/concorrência/prewarm/fallback/webhook/completed/id/falha, insert intacto, guarda/RLS/v1-v2/regressão fase 8. Navegador 1280/393/320 claro/escuro simulado; sem pagamento/envio/IA/provedor real.
+
+Após ativação: só observar novos checkouts reais, total/% com origem por fluxo/meio/ausentes/cobertura de fallback. Sem compra de teste. Funil opcional separado só /oracoes/degustação; reativação/WhatsApp fora.
+
+Agentes/prompts/templates/textos/system_config/recovery_agent_config/webhooks/woovi-dispute-defense/DisputasPixPanel e todos os excluídos intactos. Nenhum cron novo/agendamento. Pausa entre lotes. Não publicar; só plano.
