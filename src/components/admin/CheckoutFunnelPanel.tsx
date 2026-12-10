@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { readAdminFunnelEvents, readAdminCheckoutSessions, completedCheckoutCount } from '@/lib/admin-funnel-data';
 import { adminPeriodBounds, type AdminDateRange } from '@/lib/admin-period';
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +44,8 @@ function startOfMonthBRT(offsetMonths = 0) {
 }
 
 export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDateRange }) {
+  const queryClient = useQueryClient();
+  const [loadError,setLoadError]=useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
@@ -92,19 +96,10 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
       const from = bounds?.start || startOfMonthBRT(monthOffset).toISOString();
       const to = bounds?.end || startOfMonthBRT(monthOffset + 1).toISOString();
 
-      const [{ data: events }, { data: sessions }] = await Promise.all([
-        supabase
-          .from("checkout_funnel_events")
-          .select("anon_session_id, step, payment_method, plan, detail")
-          .gte("created_at", from)
-          .lt("created_at", to)
-          .limit(20000),
-        supabase
-          .from("checkout_sessions")
-          .select("id, email, payment_method, status")
-          .gte("created_at", from)
-          .lt("created_at", to)
-          .limit(5000),
+      setLoadError(false);
+      const [events, sessions] = await Promise.all([
+        queryClient.fetchQuery({queryKey:['admin-funnel-events',from,to],queryFn:()=>readAdminFunnelEvents(from,to),staleTime:300_000}),
+        queryClient.fetchQuery({queryKey:['admin-checkout-sessions',from,to],queryFn:()=>readAdminCheckoutSessions(from,to),staleTime:300_000}),
       ]);
 
       const ev = events ?? [];
@@ -128,14 +123,8 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
       const realSessions = (sessions ?? []).filter(
         (s) => !(s.email ?? "").toLowerCase().includes(TEST_DOMAIN),
       );
-      const paid = (m: string) =>
-        realSessions.filter((s) => (s.payment_method ?? "card") === m && s.status === "paid").length;
-      const pixPaid =
-        realSessions.filter(
-          (s) => (s.payment_method ?? "").startsWith("pix") && s.status === "paid",
-        ).length;
-
-      const cardPaid = paid("card");
+      const cardPaid = completedCheckoutCount(realSessions, 'card');
+      const pixPaid = completedCheckoutCount(realSessions, 'pix');
       const started = uniq("form_submit");
       const mounted = uniq("embedded_mounted");
       const qrGenerated = uniq("pix_qr_generated", "pix");
@@ -206,13 +195,11 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
       // Qualidade de sinal do CAPI (7 dias): cobertura de fbc/fbp/PII por evento.
       // fbc baixo = atribuição fraca; é o que o Meta reclama no Purchase.
       const since = new Date(Date.now() - 7 * 864e5).toISOString();
-      const { data: capi } = await supabase
-        .from("meta_capi_log")
-        .select(
-          "event_name, fbc_present, fbp_present, email_present, phone_present, external_id_present, meta_status",
-        )
-        .gte("created_at", since)
-        .limit(10000);
+      const capi: {event_name:string;fbc_present:boolean;fbp_present:boolean;email_present:boolean;phone_present:boolean;external_id_present:boolean;meta_status:number}[]=[];
+      for(let offset=0;;offset+=1000){
+        const {data,error}=await supabase.from('meta_capi_log').select('event_name,fbc_present,fbp_present,email_present,phone_present,external_id_present,meta_status').gte('created_at',since).order('id').range(offset,offset+999);
+        if(error)throw error;capi.push(...data);if(data.length<1000)break;
+      }
       const sig = new Map<string, SignalRow>();
       (capi ?? []).forEach((r) => {
         const cur =
@@ -230,7 +217,7 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
 
       setLoading(false);
     };
-    void load();
+    void load().catch(()=>{setLoadError(true);setLoading(false);});
   }, [monthOffset, dateRange?.from, dateRange?.to]);
 
   const monthLabel = startOfMonthBRT(monthOffset).toLocaleDateString("pt-BR", {
@@ -245,7 +232,7 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
         <CardTitle className="text-sm font-medium">
           🧭 Funil de checkout · {dateRange ? `${dateRange.from} a ${dateRange.to} · BRT` : monthLabel}
           <span className="ml-2 text-xs font-normal text-muted-foreground">
-            eventos por pessoa e sessões · conferência do funil na fase 6
+            Diagnóstico legado · bases distintas; taxa pagou/formulário não é o funil principal
           </span>
         </CardTitle>
         {!dateRange && <div className="flex gap-1">
@@ -263,7 +250,7 @@ export default function CheckoutFunnelPanel({ dateRange }: { dateRange?: AdminDa
         </div>}
       </CardHeader>
       <CardContent>
-        {loading ? (
+        {loadError ? <p role="alert">Não foi possível conferir o diagnóstico; dados incompletos não são apresentados como zero.</p> : loading ? (
           <div className="h-40 animate-pulse rounded bg-muted" />
         ) : (
           <>

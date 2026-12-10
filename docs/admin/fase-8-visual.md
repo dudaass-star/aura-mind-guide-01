@@ -61,3 +61,6 @@ Piloto disponível somente na prévia para aprovação visual do dono. O padrão
 - Validação simulada: histórico exato/vazio/erro/versão/lacunas, IA por pagante/zero, detalhes e estados, navegação entre abas; 1280/393/320 px e claro/escuro. Sem envio, escrita, IA ou provedores reais.
 - Parar após lote 1 para conferência do dono. Consulta/foto/Conversão/Cancelamentos aguardam lote 2; PIX aguarda lote 3. Nada publicado.
 - Resultado do lote 1: 34 testes/103 asserções passaram; Playwright das duas abas e regressão da Visão geral passaram, incluindo histórico vazio/versão/erro, cache, detalhes e telas pequenas. Tipagem automática: build OK. Abas Conversão, PIX e Cancelamentos mantidas byte a byte após o início do bloco de Conversão.
+
+## Etapa 2 — lote 2
+Resultado, migrações/acessos, tempos, referências mensais, retenção semanal e validação registrados em [fase-8-etapa-2-lote-2.md](fase-8-etapa-2-lote-2.md). Não publicado; parada para conferência. A primeira duração da revisão diária aguarda o próximo dia, pois o backfill já cobriu hoje.

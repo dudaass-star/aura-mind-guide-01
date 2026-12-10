@@ -22,7 +22,10 @@ export function buildAdminRevenueHistory(rows: AdminRevenueDailyRow[], compariso
       points.push({ day, row: row && version !== undefined && row.metrics_version === version ? row : null });
     }
   }
-  return { baseline, historySince: ordered[0]?.day ?? null, points };
+  const historical = Boolean(comparison && comparison.current.to < today);
+  const endCandidate = comparison ? ordered.find(row => row.day === comparison.current.to) : undefined;
+  const closing = endCandidate && version !== undefined && endCandidate.metrics_version === version ? endCandidate : null;
+  return { baseline, historical, closing, historySince: ordered[0]?.day ?? null, points };
 }
 
 export function adminStockDelta(current: number, previous: number, money = false) {

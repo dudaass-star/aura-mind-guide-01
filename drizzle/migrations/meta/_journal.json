@@ -267,6 +267,27 @@
       "when": 1796872418143,
       "tag": "0037_restrict_admin_metrics_daily_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796912775055,
+      "tag": "0038_admin_page_metrics_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796912888369,
+      "tag": "0039_admin_page_card_click_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796913129257,
+      "tag": "0040_verify_admin_page_metrics_access",
+      "breakpoints": true
     }
   ]
 }

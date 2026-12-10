@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { readAdminFunnelEvents } from '@/lib/admin-funnel-data';
 import { adminPeriodBounds, type AdminDateRange } from '@/lib/admin-period';
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +28,8 @@ function startOfMonthBRT(offsetMonths = 0) {
 type Depth = { label: string; people: number; pct: number };
 
 export default function LandingEngagementPanel({ dateRange }: { dateRange?: AdminDateRange }) {
+  const queryClient=useQueryClient();
+  const [loadError,setLoadError]=useState(false);
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
   const [views, setViews] = useState(0);
@@ -42,12 +46,8 @@ export default function LandingEngagementPanel({ dateRange }: { dateRange?: Admi
       const from = bounds?.start || startOfMonthBRT(monthOffset).toISOString();
       const to = bounds?.end || startOfMonthBRT(monthOffset + 1).toISOString();
 
-      const { data: events } = await supabase
-        .from("checkout_funnel_events")
-        .select("anon_session_id, step, detail, meta, created_at")
-        .gte("created_at", from)
-        .lt("created_at", to)
-        .limit(30000);
+      setLoadError(false);
+      const events=await queryClient.fetchQuery({queryKey:['admin-funnel-events',from,to],queryFn:()=>readAdminFunnelEvents(from,to),staleTime:300_000});
 
       const ev = events ?? [];
       const uniq = (pred: (e: typeof ev[number]) => boolean) =>
@@ -113,7 +113,7 @@ export default function LandingEngagementPanel({ dateRange }: { dateRange?: Admi
 
       setLoading(false);
     };
-    void load();
+    void load().catch(()=>{setLoadError(true);setLoading(false);});
   }, [monthOffset, dateRange?.from, dateRange?.to]);
 
   const monthLabel = startOfMonthBRT(monthOffset).toLocaleDateString("pt-BR", {
@@ -126,7 +126,7 @@ export default function LandingEngagementPanel({ dateRange }: { dateRange?: Admi
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">
-          Engajamento da landing /v2 · {dateRange ? `${dateRange.from} a ${dateRange.to} · BRT` : monthLabel}
+          Diagnóstico da instrumentação das landings · {dateRange ? `${dateRange.from} a ${dateRange.to} · BRT` : monthLabel}
         </CardTitle>
         {!dateRange && <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setMonthOffset((m) => m - 1)}>
@@ -143,7 +143,7 @@ export default function LandingEngagementPanel({ dateRange }: { dateRange?: Admi
         </div>}
       </CardHeader>
       <CardContent className="space-y-6 text-sm">
-        {loading ? (
+        {loadError ? <p role="alert">Não foi possível conferir a instrumentação; dados incompletos não são apresentados como zero.</p> : loading ? (
           <p className="text-muted-foreground">Carregando…</p>
         ) : views === 0 ? (
           <p className="text-muted-foreground">

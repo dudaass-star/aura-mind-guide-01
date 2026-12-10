@@ -19,3 +19,7 @@
 
 - Revenue and usage tabs use presentation-only wrappers over existing metrics; recurring stocks compare exact same-version daily closings, while AI cost per payer divides period cost by current paying customers without monthly projection.
 - Revenue history charts retain missing days and incompatible versions as gaps; this avoids visually inventing a continuous series.
+
+- Historical revenue stocks use the exact current-end closing and same version when the selected period ends before today; live stocks are reserved for periods including today, preventing present-versus-past comparisons.
+- Conversion page reports use first-event session attribution and separate exact ranges from month-entry daily aggregates; preserving identity boundaries prevents anonymous navigation from becoming a purchase-person funnel.
+- Retention people use accepted minus all applied/cancel identities within each BRT range or week; cancellation always wins, and weekly distinct counts must never be summed into period totals.

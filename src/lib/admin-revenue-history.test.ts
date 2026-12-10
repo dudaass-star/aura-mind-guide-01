@@ -39,3 +39,19 @@ describe('custo de IA por pagante aprovado', () => {
   test('sem custo ou sem pagantes não inventa taxa', () => { expect(aiCostPerPayingSubscriber(140, 0)).toBeNull(); expect(aiCostPerPayingSubscriber(undefined, 35)).toBeNull(); expect(aiCostPerPayingSubscriber(140, undefined)).toBeNull(); });
   test('zero de custo observado com base positiva é zero', () => { expect(aiCostPerPayingSubscriber(0, 35)).toBe(0); });
 });
+
+describe('Receita em período passado versus período com hoje', () => {
+  test('outubro usa o fechamento de 31/10 e compara com 30/09, não com hoje', () => {
+    const c = adminComparisonRanges({ from: '2026-10-01', to: '2026-10-31' }, '2026-12-10')!;
+    const end = { ...row('2026-10-31'), paying_subscribers: 80 };
+    const h = buildAdminRevenueHistory([row('2026-09-30'), end, row('2026-12-10')], c, 10, '2026-12-10');
+    expect(h.historical).toBe(true); expect(h.closing?.paying_subscribers).toBe(80); expect(h.baseline?.day).toBe('2026-09-30');
+  });
+  test('sem fechamento exato ou versão igual não substitui por dia próximo', () => {
+    const c = adminComparisonRanges({ from: '2026-10-01', to: '2026-10-31' }, '2026-12-10')!;
+    expect(buildAdminRevenueHistory([row('2026-10-30'), row('2026-10-31',9)], c,10,'2026-12-10').closing).toBeNull();
+  });
+  test('período que inclui hoje mantém posição atual', () => {
+    expect(buildAdminRevenueHistory([row('2026-12-09')],comparison,10,'2026-12-10').historical).toBe(false);
+  });
+});

@@ -1,0 +1,1 @@
+DO $$ BEGIN EXECUTE replace(pg_get_functiondef('public.admin_page_metrics(date,date,boolean)'::regprocedure), 'step=''card_submit'' OR step=''card_pay_click''', 'step=''card_submit_clicked'''); END $$;

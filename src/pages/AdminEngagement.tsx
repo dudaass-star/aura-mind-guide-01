@@ -15,6 +15,8 @@ import { AdminPeriodBar } from '@/components/admin/dashboard/AdminPeriodBar';
 import BillingRetentionConversion from '@/components/admin/BillingRetentionConversion';
 import type { Metrics } from '@/lib/admin-engagement-types';
 import RevenueBaseTab from '@/components/admin/dashboard/RevenueBaseTab';
+import ConversionTab from '@/components/admin/dashboard/ConversionTab';
+import CancellationsTab, { useRetentionData } from '@/components/admin/dashboard/CancellationsTab';
 import UsageCostsTab from '@/components/admin/dashboard/UsageCostsTab';
 import { AdminDetails } from '@/components/admin/dashboard/AdminDetails';
 
@@ -181,6 +183,7 @@ export default function AdminEngagement() {
     byGateway: Record<string, number>;
     canceled: number;
   }>({ offered: 0, accepted: 0, byTier: {}, byGateway: {}, canceled: 0 });
+  const retentionData = useRetentionData(dateRange, refreshKey, isAdmin && activeTab === 'cancellations');
   const { toast } = useToast();
   const navigate = useNavigate();
   const requestIdRef = useRef(0);
@@ -315,36 +318,17 @@ export default function AdminEngagement() {
     }
   }, [isAdmin, refreshKey]);
 
-  // Retenção — busca eventos do fluxo de cancelamento no período selecionado
+  // Os detalhes continuam por eventos; cartões de retenção usam pessoas com cancelamento prevalecente.
   useEffect(() => {
-    if (!isAdmin) return;
-    (async () => {
-      const { start: fromISO, end: toISO } = adminPeriodBounds(dateRange);
-      const [data, demos] = await Promise.all([
-        fetchAllPages<{ tier:string;action:string;gateway:string|null;created_at:string;user_id:string }>((from,to) => supabase.from('retention_events').select('tier, action, gateway, created_at, user_id').gte('created_at', fromISO).lt('created_at', toISO).order('id').range(from,to)),
-        fetchAllPages<{user_id:string}>((from,to) => supabase.from('profiles').select('user_id').eq('status','demo').order('id').range(from,to)),
-      ]);
-      const demoIds = new Set(demos.map(profile => profile.user_id));
-      const stats = {
-        offered: 0,
-        accepted: 0,
-        byTier: {} as Record<string, number>,
-        byGateway: {} as Record<string, number>,
-        canceled: 0,
-      };
-      for (const ev of data.filter(row => !demoIds.has(row.user_id))) {
-        if (ev.action === 'offered') stats.offered += 1;
-        if (ev.action === 'accepted') {
-          stats.accepted += 1;
-          stats.byTier[ev.tier] = (stats.byTier[ev.tier] || 0) + 1;
-          const gw = ev.gateway || 'unknown';
-          stats.byGateway[gw] = (stats.byGateway[gw] || 0) + 1;
-        }
-        if (ev.action === 'applied' && ev.tier === 'cancel') stats.canceled += 1;
-      }
-      setRetentionStats(stats);
-    })().catch(error => { console.error('Falha ao consultar retenção', error); });
-  }, [isAdmin, dateFrom, dateTo]);
+    if(!retentionData.data)return;
+    const {events,demos,current}=retentionData.data;
+    const stats={offered:0,accepted:current.retained,canceled:current.canceled,byTier:{} as Record<string,number>,byGateway:{} as Record<string,number>};
+    for(const ev of events.filter(r=>r.user_id&&!demos.has(r.user_id))){
+      if(ev.action==='offered')stats.offered++;
+      if(ev.action==='accepted'){stats.byTier[ev.tier]=(stats.byTier[ev.tier]??0)+1;const gw=ev.gateway??'unknown';stats.byGateway[gw]=(stats.byGateway[gw]??0)+1;}
+    }
+    setRetentionStats(stats);
+  },[retentionData.data]);
 
   if (isLoading || !isAdmin) {
     return (
@@ -666,12 +650,14 @@ export default function AdminEngagement() {
           </TabsContent>
 
           <TabsContent value="trial" className="mt-3 space-y-4">
+            <ConversionTab metrics={metrics} dateRange={dateRange} refreshKey={refreshKey} recoveryError={recoveryError}>
             {isAdmin && <BillingRetentionConversion dateRange={dateRange} refreshKey={refreshKey} />}
             {recoveryError && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a recuperação histórica. Os contadores podem estar desatualizados.</p>}
 
             <PaymentDunningPanel dateRange={dateRange} />
 
 
+            <AdminDetails title="Diagnósticos de instrumentação e recuperação histórica">
             {metrics && <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase) · período</CardTitle>
@@ -682,7 +668,7 @@ export default function AdminEngagement() {
                         const total = capiCoverage?.total ?? 0;
                         const pctFbc = total ? (capiCoverage!.fbc / total) * 100 : 0;
                         const pctFbp = total ? (capiCoverage!.fbp / total) * 100 : 0;
-                        const color = pctFbc >= 80 ? 'text-green-600' : pctFbc >= 50 ? 'text-yellow-600' : 'text-destructive';
+                        const color = 'text-foreground';
                         return (
                           <>
                             <div className={`text-xl font-bold ${color}`}>{capiCoverage ? `${pctFbc.toFixed(0)}%` : 'Indisponível'}</div>
@@ -922,6 +908,8 @@ export default function AdminEngagement() {
 
               </>
             )}
+                      </AdminDetails>
+            </ConversionTab>
           </TabsContent>
 
           <TabsContent value="pix" className="mt-3 space-y-4">
@@ -986,93 +974,8 @@ export default function AdminEngagement() {
           </TabsContent>
 
           <TabsContent value="cancellations" className="mt-3 space-y-4">
-            {loading && !metrics ? <SkeletonCards /> : metrics && (
-              <>
-                <div className="grid grid-cols-3 gap-3">
-
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados · ações no período</CardTitle>
-                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className="text-xl font-bold text-foreground">{metrics.pausedInPeriod}</div>
-                      <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
-                    </CardContent>
-                  </Card>
-
-                </div>
-
-<div className="space-y-2">
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <Heart className="h-4 w-4" />
-                    Retenção — Fluxo de Cancelamento ({periodLabel})
-                  </h2>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos Retidos · eventos no período</CardTitle>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">{retentionStats.accepted}</div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">aceitaram oferta em vez de cancelar</p>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate · eventos no período</CardTitle>
-                        <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">
-                          {retentionStats.accepted + retentionStats.canceled > 0
-                            ? Math.round((retentionStats.accepted / (retentionStats.accepted + retentionStats.canceled)) * 100)
-                            : 0}%
-                        </div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{retentionStats.accepted} salvos / {retentionStats.accepted + retentionStats.canceled} chegaram ao fim</p>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier · eventos no período</CardTitle>
-                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-[11px] text-muted-foreground space-y-0.5">
-                          <div>Pausa: <span className="font-semibold text-foreground">{retentionStats.byTier.pause || 0}</span></div>
-                          <div>30% off: <span className="font-semibold text-foreground">{retentionStats.byTier.discount_30 || 0}</span></div>
-                          <div>Lite: <span className="font-semibold text-foreground">{retentionStats.byTier.lite || 0}</span></div>
-                          <div>Base: <span className="font-semibold text-foreground">{retentionStats.byTier.base || 0}</span></div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway · eventos no período</CardTitle>
-                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-[11px] text-muted-foreground space-y-0.5">
-                          <div>Stripe: <span className="font-semibold text-foreground">{retentionStats.byGateway.stripe || 0}</span></div>
-                          <div>Asaas cartão: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_card || 0}</span></div>
-                          <div>Asaas PIX: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_pix || 0}</span></div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no Fluxo · eventos no período</CardTitle>
-                        <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">{retentionStats.canceled}</div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">recusaram a escada</p>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </div>
-
+            <CancellationsTab dateRange={dateRange} refreshKey={refreshKey}>
+            {metrics && <>
                   <Card>
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -1114,9 +1017,9 @@ export default function AdminEngagement() {
                           const cfg = v === 'exposure_problem'
                             ? { color: 'border-destructive/40 bg-destructive/10 text-destructive', label: '🚨 Problema é TIMING / EXPOSIÇÃO', text: 'A maioria cancelou sem ter testado as features de retenção. Antes de adicionar coisas novas, antecipe a entrega das que já existem para o D2-D14.' }
                             : v === 'fit_problem'
-                              ? { color: 'border-green-500/30 bg-green-500/5 text-green-700 dark:text-green-400', label: '✅ Problema é FIT', text: 'A maioria experimentou várias features e ainda assim cancelou. Repensar oferta, pricing ou proposta de valor — adicionar features não vai resolver.' }
+                              ? { color: 'border-border bg-card text-foreground', label: '✅ Problema é FIT', text: 'A maioria experimentou várias features e ainda assim cancelou. Repensar oferta, pricing ou proposta de valor — adicionar features não vai resolver.' }
                               : v === 'mixed'
-                                ? { color: 'border-yellow-500/30 bg-yellow-500/5 text-yellow-700 dark:text-yellow-400', label: '⚠️ MISTO', text: 'Há tanto problema de exposição quanto de fit. Ataque duplo: antecipar entregas E revisar oferta.' }
+                                ? { color: 'border-border bg-card text-foreground', label: '⚠️ MISTO', text: 'Há tanto problema de exposição quanto de fit. Ataque duplo: antecipar entregas E revisar oferta.' }
                                 : { color: 'border-muted bg-muted/30 text-muted-foreground', label: 'ℹ️ Dados insuficientes', text: 'Poucos cancelamentos para conclusão estatística. Aguarde mais coorte.' };
                           return (
                             <div className={`border rounded-md p-3 ${cfg.color}`}>
@@ -1130,8 +1033,8 @@ export default function AdminEngagement() {
                         <div className="grid grid-cols-3 gap-3">
                           {([
                             { key: 'naoExperimentou', label: 'Não experimentou', hint: '0-1 features tocadas', color: 'border-destructive/40 bg-destructive/10 text-destructive' },
-                            { key: 'experimentouParcial', label: 'Experimentou parcial', hint: '2-3 features', color: 'border-yellow-500/30 bg-yellow-500/5 text-yellow-700 dark:text-yellow-400' },
-                            { key: 'experimentouMuito', label: 'Experimentou muito', hint: '4+ features', color: 'border-green-500/30 bg-green-500/5 text-green-700 dark:text-green-400' },
+                            { key: 'experimentouParcial', label: 'Experimentou parcial', hint: '2-3 features', color: 'border-border bg-card text-foreground' },
+                            { key: 'experimentouMuito', label: 'Experimentou muito', hint: '4+ features', color: 'border-border bg-card text-foreground' },
                           ] as const).map(({ key, label, hint, color }) => {
                             const b = churnDiag.bySegment[key];
                             return (
@@ -1164,7 +1067,7 @@ export default function AdminEngagement() {
                                 .sort((a, b) => b[1].pct - a[1].pct)
                                 .map(([key, v]) => (
                                   <div key={key} className="flex items-center gap-2">
-                                    <div className="text-xs text-muted-foreground w-44 shrink-0">{labels[key] || key}</div>
+                                    <div className="text-xs text-muted-foreground w-28 sm:w-44 shrink-0">{labels[key] || key}</div>
                                     <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
                                       <div className="h-full bg-primary" style={{ width: `${Math.min(100, v.pct)}%` }} />
                                     </div>
@@ -1249,6 +1152,95 @@ export default function AdminEngagement() {
                   </CardContent>
                 </Card>
 
+            </>}
+            <AdminDetails title="Eventos, motivos e diagnóstico de cancelamento">
+            {loading && !metrics ? <SkeletonCards /> : metrics && (
+              <>
+                <div className="grid grid-cols-3 gap-3">
+
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados · ações no período</CardTitle>
+                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0">
+                      <div className="text-xl font-bold text-foreground">{metrics.pausedInPeriod}</div>
+                      <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
+                    </CardContent>
+                  </Card>
+
+                </div>
+
+<div className="space-y-2">
+                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+                    <Heart className="h-4 w-4" />
+                    Retenção — Fluxo de Cancelamento ({periodLabel})
+                  </h2>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Retidos · pessoas no período</CardTitle>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">{retentionStats.accepted}</div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">aceitaram e não cancelaram no período</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate · pessoas no período</CardTitle>
+                        <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">
+                          {retentionStats.accepted + retentionStats.canceled > 0
+                            ? ((retentionStats.accepted / (retentionStats.accepted + retentionStats.canceled)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+                            : 0}%
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{retentionStats.accepted} salvos / {retentionStats.accepted + retentionStats.canceled} chegaram ao fim</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier · eventos no período</CardTitle>
+                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-[11px] text-muted-foreground space-y-0.5">
+                          <div>Pausa: <span className="font-semibold text-foreground">{retentionStats.byTier.pause || 0}</span></div>
+                          <div>30% off: <span className="font-semibold text-foreground">{retentionStats.byTier.discount_30 || 0}</span></div>
+                          <div>Lite: <span className="font-semibold text-foreground">{retentionStats.byTier.lite || 0}</span></div>
+                          <div>Base: <span className="font-semibold text-foreground">{retentionStats.byTier.base || 0}</span></div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway · eventos no período</CardTitle>
+                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-[11px] text-muted-foreground space-y-0.5">
+                          <div>Stripe: <span className="font-semibold text-foreground">{retentionStats.byGateway.stripe || 0}</span></div>
+                          <div>Asaas cartão: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_card || 0}</span></div>
+                          <div>Asaas PIX: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_pix || 0}</span></div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no fluxo · pessoas no período</CardTitle>
+                        <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">{retentionStats.canceled}</div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">cancelaram no período; cancelamento prevalece</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
                 {/* Cancellation reasons */}
                 {metrics.cancellationReasons && metrics.cancellationReasons.length > 0 && (
                   <Card>
@@ -1279,6 +1271,8 @@ export default function AdminEngagement() {
                 )}
               </>
             )}
+                      </AdminDetails>
+            </CancellationsTab>
           </TabsContent>
         </Tabs>
       </div>

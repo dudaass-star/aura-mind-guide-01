@@ -95,6 +95,94 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_page_metrics_daily: {
+        Row: {
+          ad: number
+          card_clicked: number
+          card_declined: number
+          card_mounted: number
+          card_paid: number
+          checkout: number
+          computed_at: string
+          coverage_complete: boolean
+          cta: number
+          day: string
+          engaged: number
+          humans: number
+          metrics_version: number
+          mobile: number
+          observed_events: number
+          page: string
+          paid: number
+          pix_abandoned: number
+          pix_copied: number
+          pix_generated: number
+          pix_modal: number
+          pix_paid: number
+          registered: number
+          scroll50: number
+          suspicious: number
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad?: number
+          card_clicked?: number
+          card_declined?: number
+          card_mounted?: number
+          card_paid?: number
+          checkout?: number
+          computed_at?: string
+          coverage_complete?: boolean
+          cta?: number
+          day: string
+          engaged?: number
+          humans?: number
+          metrics_version?: number
+          mobile?: number
+          observed_events?: number
+          page: string
+          paid?: number
+          pix_abandoned?: number
+          pix_copied?: number
+          pix_generated?: number
+          pix_modal?: number
+          pix_paid?: number
+          registered?: number
+          scroll50?: number
+          suspicious?: number
+          type: string
+        }
+        Update: {
+          ad?: number
+          card_clicked?: number
+          card_declined?: number
+          card_mounted?: number
+          card_paid?: number
+          checkout?: number
+          computed_at?: string
+          coverage_complete?: boolean
+          cta?: number
+          day?: string
+          engaged?: number
+          humans?: number
+          metrics_version?: number
+          mobile?: number
+          observed_events?: number
+          page?: string
+          paid?: number
+          pix_abandoned?: number
+          pix_copied?: number
+          pix_generated?: number
+          pix_modal?: number
+          pix_paid?: number
+          registered?: number
+          scroll50?: number
+          suspicious?: number
+          type?: string
+        }
+        Relationships: []
+      }
       asaas_payments: {
         Row: {
           amount_cents: number
@@ -5564,6 +5652,10 @@ export type Database = {
       }
       admin_movement_usage: {
         Args: { _days?: number; _include_tests?: boolean }
+        Returns: Json
+      }
+      admin_page_metrics: {
+        Args: { _daily?: boolean; _from: string; _to: string }
         Returns: Json
       }
       admin_recovery_conversion: {

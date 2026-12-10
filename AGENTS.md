@@ -73,3 +73,5 @@
 - Recovery agent turns "pay once" asks into the paid first week, never a one-off; one-offs converted no one.
 
 - Admin task navigation keeps recovery and Aura conversations on the existing Messages route with URL-owned tabs; presentation-only panel moves preserve financial calculations and BRT period semantics.
+
+- Page-metric history is an admin-only read RPC and service-written aggregate table; the existing snapshot job refreshes today/yesterday every run and uses table coverage to gate the longer daily review, avoiding new schedules and preventing history failure from affecting existing snapshots.
