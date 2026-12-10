@@ -47,8 +47,7 @@ export default function AdminMessages() {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'recuperacao' ? 'recuperacao' : 'oficial';
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const activeTab = searchParams.get('tab') === 'recuperacao' ? 'recuperacao' : 'oficial';
   const [recoveryUnread, setRecoveryUnread] = useState<number>(0);
 
   const [users, setUsers] = useState<UserWithMessages[]>([]);
@@ -100,7 +99,6 @@ export default function AdminMessages() {
   }, [isAdmin]);
 
   const handleTabChange = (v: string) => {
-    setActiveTab(v);
     const next = new URLSearchParams(searchParams);
     if (v === 'oficial') next.delete('tab'); else next.set('tab', v);
     setSearchParams(next, { replace: true });
@@ -216,7 +214,7 @@ export default function AdminMessages() {
     if (!target || selectedUser?.user_id === target || users.length === 0) return;
     const found = users.find((u) => u.user_id === target);
     if (found) {
-      setActiveTab('oficial');
+      handleTabChange('oficial');
       handleSelectUser(found);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,7 +317,7 @@ export default function AdminMessages() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <MessageSquare className="h-5 w-5 text-primary" />
-          <h1 className="text-lg font-semibold text-foreground">Mensagens</h1>
+          <h1 className="text-lg font-semibold text-foreground">{activeTab === 'recuperacao' ? 'Recuperação de checkout' : 'Conversas com a Aura'}</h1>
           {selectedUser && isMobile && (
             <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setSelectedUser(null)}>
               Voltar à lista
@@ -330,9 +328,9 @@ export default function AdminMessages() {
         <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col flex-1 overflow-hidden">
           <div className="px-4 pt-2 border-b border-border bg-card">
             <TabsList>
-              <TabsTrigger value="oficial">Aura (oficial)</TabsTrigger>
+              <TabsTrigger value="oficial">Conversas com a Aura</TabsTrigger>
               <TabsTrigger value="recuperacao" className="gap-2">
-                Recuperação
+                Recuperação de checkout
                 {recoveryUnread > 0 && (
                   <Badge variant="default" className="text-[10px] px-1.5 py-0">
                     {recoveryUnread}

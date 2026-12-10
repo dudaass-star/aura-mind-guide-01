@@ -280,7 +280,6 @@ async function fetchAllPages<T>(
   throw new Error('Consulta excedeu o limite de leitura; dados não apresentados como completos.');
 }
 
-
 // Traduz "skipped: <motivo>" da recuperação (e-mail e WhatsApp) para linguagem de negócio.
 // Pular NÃO é erro: é a trava de segurança do fluxo.
 const SKIP_LABELS: Record<string, string> = {
@@ -302,7 +301,6 @@ const SKIP_LABELS: Record<string, string> = {
   infra_error: 'Pulado: falha de configuração',
 
 };
-
 
 const skipLabel = (raw: string | null | undefined): string => {
   const reason = (raw || '').replace(/^skipped:\s*/, '').trim();
@@ -356,7 +354,14 @@ export default function AdminEngagement() {
     if (!validAdminRange(next)) { setPeriodError('Escolha um período válido de até 366 dias.'); return; }
     setPeriodError(''); setSearchParams(previous => adminPeriodUrl(previous, next, preset));
   }
-  const [activeTab, setActiveTab] = useState('overview');
+  const indicatorTabs = ['overview', 'revenue', 'engagement', 'trial', 'pix', 'cancellations'];
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab && indicatorTabs.includes(requestedTab) ? requestedTab : 'overview';
+  const setActiveTab = (tab: string) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (tab === 'overview') next.delete('tab'); else next.set('tab', tab);
+    return next;
+  });
   const [costsOpen, setCostsOpen] = useState(false);
 
   const [recoverySessions, setRecoverySessions] = useState<RecoverySession[]>([]);
@@ -502,7 +507,6 @@ export default function AdminEngagement() {
     }
   };
 
-
   useEffect(() => {
     if (isAdmin) {
       fetchRecoverySessions();
@@ -613,7 +617,7 @@ export default function AdminEngagement() {
             <h1 className="text-2xl font-bold text-foreground">Indicadores do negócio</h1>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" onClick={() => navigate('/admin/mensagens?tab=recuperacao')}>Inbox WhatsApp</Button>
+            <Button variant="outline" size="sm" onClick={() => navigate('/admin/mensagens?tab=recuperacao')}>Recuperação de checkout</Button>
             <Select value={periodState.preset} onValueChange={value => value === 'custom' ? setSearchParams(previous => adminPeriodUrl(previous, dateRange, 'custom')) : applyPeriod(value as AdminPreset)}>
               <SelectTrigger className="w-[190px]" aria-label="Período dos indicadores"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="7">7 dias</SelectItem><SelectItem value="30">30 dias</SelectItem><SelectItem value="90">90 dias</SelectItem><SelectItem value="month">Mês atual</SelectItem><SelectItem value="previous-current">Mês anterior + atual</SelectItem><SelectItem value="custom">Período personalizado</SelectItem></SelectContent>
@@ -646,10 +650,11 @@ export default function AdminEngagement() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex h-auto w-full justify-start flex-wrap gap-1">
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
-            <TabsTrigger value="revenue">Receita e cobranças</TabsTrigger>
-            <TabsTrigger value="engagement">Engajamento</TabsTrigger>
-            <TabsTrigger value="trial">Checkout e cobrança</TabsTrigger>
-            <TabsTrigger value="cancellations">Cancelamentos</TabsTrigger>
+            <TabsTrigger value="revenue">Receita e base</TabsTrigger>
+            <TabsTrigger value="engagement">Uso e custos</TabsTrigger>
+            <TabsTrigger value="trial">Conversão e recuperação</TabsTrigger>
+            <TabsTrigger value="pix">PIX e disputas</TabsTrigger>
+            <TabsTrigger value="cancellations">Cancelamentos e retenção</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-3">{isAdmin && <BusinessDashboard dateRange={dateRange} refreshKey={refreshKey} />}</TabsContent>
@@ -717,6 +722,35 @@ export default function AdminEngagement() {
                     </CardContent>
                   </Card>
 
+
+
+                  {/* ARPU */}
+                  <Card>
+                    <CardHeader className="p-3 pb-1">
+                      <CardTitle className="text-xs font-medium text-muted-foreground">👤 ARPU · base atual</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0">
+                      <div className="text-xl font-bold text-foreground">
+                        R$ {(metrics.arpuBRL ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">recorrência adimplente / clientes adimplentes</p>
+                    </CardContent>
+                  </Card>
+
+                </div>
+
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="engagement" className="mt-3 space-y-4">
+            {loading && !metrics ? <SkeletonCards /> : (
+              <>
+
+                <h2 className="text-lg font-semibold border-t pt-6">Detalhes do período · App e WhatsApp</h2>
+                <MetricCards cards={engagementCards} />
+
+                {metrics && <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">Jornadas</CardTitle>
@@ -729,7 +763,6 @@ export default function AdminEngagement() {
                       <p className="text-[10px] text-muted-foreground">{metrics.journeyDiscussion ?? 0} levaram o tema à conversa</p>
                     </CardContent>
                   </Card>
-
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">Conversa no aplicativo</CardTitle>
@@ -747,29 +780,6 @@ export default function AdminEngagement() {
                       <p className="text-[10px] text-muted-foreground">base: {metrics.conversationCompleted ?? 0} turnos concluídos</p>
                     </CardContent>
                   </Card>
-
-                  {/* ARPU */}
-                  <Card>
-                    <CardHeader className="p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">👤 ARPU · base atual</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className="text-xl font-bold text-foreground">
-                        R$ {(metrics.arpuBRL ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">recorrência adimplente / clientes adimplentes</p>
-                    </CardContent>
-                  </Card>
-
-                  {/* MRR Growth */}
-
-
-                  {/* Margem de contribuição */}
-
-                </div>
-
-                {/* Health KPIs grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">🎯 Início de conversa em até 3 dias · coorte histórica da base atual</CardTitle>
@@ -782,7 +792,6 @@ export default function AdminEngagement() {
                       <p className="text-[11px] text-muted-foreground">{metrics.activatedUsersCount}/{metrics.payingUsersCount} perfis ativos/trial com início de experimentação falaram em ≤3d</p>
                     </CardContent>
                   </Card>
-
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">🔇 Sem conversa · coorte histórica da base atual</CardTitle>
@@ -795,12 +804,6 @@ export default function AdminEngagement() {
                       <p className="text-[11px] text-muted-foreground">perfis ativos/trial com início de experimentação; sem mensagem</p>
                     </CardContent>
                   </Card>
-
-
-
-
-
-                  {/* 🛡️ Higiene de interpretação — correções por usuário */}
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">🛡️ Correções / usuário · período + evolução fixa de 8 semanas</CardTitle>
@@ -845,31 +848,6 @@ export default function AdminEngagement() {
                       })()}
                     </CardContent>
                   </Card>
-
-                  {/* 🧭 Fechamento de sessão — dialogada vs unilateral vs no-show */}
-                  {/* 📡 Qualidade do sinal no Meta — cobertura de fbc/fbp no Purchase */}
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase) · período</CardTitle>
-                      <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      {(() => {
-                        const total = capiCoverage?.total ?? 0;
-                        const pctFbc = total ? (capiCoverage!.fbc / total) * 100 : 0;
-                        const pctFbp = total ? (capiCoverage!.fbp / total) * 100 : 0;
-                        const color = pctFbc >= 80 ? 'text-green-600' : pctFbc >= 50 ? 'text-yellow-600' : 'text-destructive';
-                        return (
-                          <>
-                            <div className={`text-xl font-bold ${color}`}>{capiCoverage ? `${pctFbc.toFixed(0)}%` : 'Indisponível'}</div>
-                            <p className="text-[11px] text-muted-foreground">fbc em {capiCoverage?.fbc ?? 0}/{total} compras no período</p>
-                            <p className="text-[10px] text-muted-foreground">fbp: {pctFbp.toFixed(0)}%</p>
-                          </>
-                        );
-                      })()}
-                    </CardContent>
-                  </Card>
-
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">🧭 Fechamento sessões · agendadas no período</CardTitle>
@@ -895,10 +873,430 @@ export default function AdminEngagement() {
                       })()}
                     </CardContent>
                   </Card>
+                </div>}
+
+                {/* Cost Section */}
+                {metrics && metrics.totalCostUSD !== undefined && (
+                  <Collapsible open={costsOpen} onOpenChange={setCostsOpen} className="space-y-3 border-t pt-5">
+                    <CollapsibleTrigger asChild><Button variant="ghost" className="w-full justify-between"><span>Custo de IA no período</span><ChevronDown className="h-4 w-4" /></Button></CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4">
+                      <AdminAiCosts metrics={metrics} periodLabel={periodLabel} />
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="trial" className="mt-3 space-y-4">
+            {isAdmin && <BillingRetentionConversion dateRange={dateRange} refreshKey={refreshKey} />}
+            {recoveryError && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a recuperação histórica. Os contadores podem estar desatualizados.</p>}
+
+            <PaymentDunningPanel dateRange={dateRange} />
+
+
+            {metrics && <Card>
+                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                      <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase) · período</CardTitle>
+                      <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0">
+                      {(() => {
+                        const total = capiCoverage?.total ?? 0;
+                        const pctFbc = total ? (capiCoverage!.fbc / total) * 100 : 0;
+                        const pctFbp = total ? (capiCoverage!.fbp / total) * 100 : 0;
+                        const color = pctFbc >= 80 ? 'text-green-600' : pctFbc >= 50 ? 'text-yellow-600' : 'text-destructive';
+                        return (
+                          <>
+                            <div className={`text-xl font-bold ${color}`}>{capiCoverage ? `${pctFbc.toFixed(0)}%` : 'Indisponível'}</div>
+                            <p className="text-[11px] text-muted-foreground">fbc em {capiCoverage?.fbc ?? 0}/{total} compras no período</p>
+                            <p className="text-[10px] text-muted-foreground">fbp: {pctFbp.toFixed(0)}%</p>
+                          </>
+                        );
+                      })()}
+                    </CardContent>
+                  </Card>}
+
+            <CheckoutFunnelPanel dateRange={dateRange} />
+
+            <LandingEngagementPanel dateRange={dateRange} />
+
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4" />
+                  Recuperação por WhatsApp · todo o histórico
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Checkout abandonado — 2 estágios automáticos (15min e 24h)
+                </p>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                  <div>
+                    <div className="text-xl font-bold text-foreground">{whatsappStats.stage1}</div>
+                    <p className="text-[11px] text-muted-foreground">processados 15min</p>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-foreground">{whatsappStats.stage2}</div>
+                    <p className="text-[11px] text-muted-foreground">processados 24h</p>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-foreground">{whatsappStats.unique}</div>
+                    <p className="text-[11px] text-muted-foreground">usuários únicos</p>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-foreground">{whatsappStats.converted}</div>
+                    <p className="text-[11px] text-muted-foreground">converteram</p>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-foreground">{whatsappStats.skipped}</div>
+                    <p className="text-[11px] text-muted-foreground">pulados (trava)</p>
+                  </div>
+                  <div>
+                    <div className={`text-xl font-bold ${whatsappStats.errors > 0 ? 'text-destructive' : 'text-foreground'}`}>{whatsappStats.errors}</div>
+                    <p className="text-[11px] text-muted-foreground">erros de entrega</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {loading && !metrics ? <SkeletonCards /> : (
+              <>
+
+                {/* 3. Funil de Checkout */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base font-semibold flex items-center gap-2">
+                      <ShoppingCart className="h-4 w-4" />
+                      Funil de Checkout (período)
+                    </CardTitle>
+                    <p className="text-xs text-muted-foreground">
+                      {periodLabel} — All-time: {metrics?.checkoutCreatedTotalAllTime ?? metrics?.checkoutCreatedAllTime ?? 0} criados, {metrics?.checkoutCompletedTotalAllTime ?? metrics?.checkoutCompletedAllTime ?? 0} finalizados (cartão + PIX)
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {metrics && (
+                      (() => {
+                        const created = metrics.checkoutCreatedTotalInPeriod ?? metrics.checkoutCreatedInPeriod;
+                        const completed = metrics.checkoutCompletedTotalInPeriod ?? metrics.checkoutCompletedInPeriod;
+                        const dropoff = Math.max(0, created - completed);
+                        const rate = created > 0 ? Math.round((completed / created) * 1000) / 10 : 0;
+                        return (
+                          <>
+                            <FunnelStep label="Clicaram para Pagar (sessão criada)" value={created} total={created} color="bg-blue-500" />
+                            <FunnelStep label="Finalizaram Pagamento" value={completed} total={created} color="bg-green-500" />
+                            <div className="flex justify-between text-sm pt-2 border-t border-border">
+                              <span className="text-muted-foreground">Desistiram no pagamento</span>
+                              <span className="font-semibold text-destructive">{dropoff} <span className="text-muted-foreground font-normal">({created > 0 ? Math.round((dropoff / created) * 100) : 0}%)</span></span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Taxa de finalização</span>
+                              <span className="font-semibold text-foreground">{rate}%</span>
+                            </div>
+                          </>
+                        );
+                      })()
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* 4. Funil de Conversão */}
+                {/* 3b. PIX Automático (Bacen) — saúde do consentimento recorrente */}
+
+                {/* 6. Recuperação de Checkout (colapsável) */}
+                {hasRecoveryActivity && (
+                  <Collapsible open={recoveryOpen} onOpenChange={setRecoveryOpen}>
+                    <Card>
+                      <CollapsibleTrigger asChild>
+                        <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base font-semibold flex items-center gap-2">
+                              <RotateCcw className="h-4 w-4" />
+                              Recuperação de Checkout Abandonado · todo o histórico
+                            </CardTitle>
+                            <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${recoveryOpen ? 'rotate-180' : ''}`} />
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            <Mail className="inline h-3 w-3 mr-1" />
+                            <strong>E-mail:</strong> {recoveryStats.emailsSent} e-mails enviados · {recoveryStats.emailPeople} pessoas · {recoveryStats.emailSkipped} pulados · {recoveryStats.emailFailed} falhas
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            <MessageCircle className="inline h-3 w-3 mr-1 text-emerald-600" />
+                            <strong>WhatsApp:</strong> {whatsappStats.stage1} enviados em 15min · {whatsappStats.stage2} enviados em 24h · {whatsappStats.unique} pessoas · {whatsappStats.skipped} pulados · {whatsappStats.errors} erros de entrega
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            <strong>Resultado ({recoveryTotal} pessoas na recuperação):</strong> {resultStats.recovered} recuperadas ({resultStats.byWhatsapp} WhatsApp / {resultStats.byEmail} e-mail) · {resultStats.organic} voltaram sozinhas · {resultStats.notReturned} não voltaram
+                          </p>
+                          <p className="text-[11px] text-muted-foreground/80 mt-1">
+                            Recuperada = pagou depois de um contato que saiu. Voltou sozinha = pagou antes de qualquer contato. Pulado = trava de segurança (cliente ativo, já pagou, cap de telefone), não falha de envio. Cadências: e-mail = 3 estágios (1h / 25h / 97h) · WhatsApp = 2 estágios (15min / 24h). Só entram aqui pessoas que realmente receberam ou tiveram contato tentado.
+                          </p>
+                        </CardHeader>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent>
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Nome</TableHead>
+                                <TableHead>Email</TableHead>
+                                <TableHead>Telefone</TableHead>
+                                <TableHead>Plano</TableHead>
+                                <TableHead>Abandono</TableHead>
+                                <TableHead>Envio e-mail</TableHead>
+                                <TableHead>Recup. WhatsApp</TableHead>
+                                <TableHead>Resultado</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {(showAllRecovery ? recoverySessions.slice(0, 100) : recoverySessions.slice(0, 5)).map((s) => {
+                                const planNames: Record<string, string> = { essencial: 'Essencial', direcao: 'Direção', transformacao: 'Transformação' };
+                                const maskedEmail = s.email ? `${s.email.substring(0, 3)}***@${s.email.split('@')[1] || ''}` : '—';
+                                // Enviado ≠ pulado: só é verde quando o e-mail saiu de verdade.
+                                const sendBadge = s.email_sent_stage
+                                  ? <Badge className="bg-emerald-600 text-white text-[10px]"><CheckCircle2 className="h-3 w-3 mr-1" />{s.email_sent_stage}/3 enviados</Badge>
+                                  : s.email_failed_stage
+                                  ? <Badge variant="destructive" className="text-[10px]" title={s.recovery_last_error || undefined}><AlertCircle className="h-3 w-3 mr-1" />Falhou no {s.email_failed_stage}º</Badge>
+                                  : s.email_skip_reason
+                                  ? <Badge variant="outline" className="text-[10px]" title={s.email_skip_reason}>{skipLabel(s.email_skip_reason)}</Badge>
+                                  : <span className="text-xs text-muted-foreground">—</span>;
+                                const show15min = !!s.wa_sent_15min_at;
+                                const show24h = !!s.wa_sent_24h_at;
+                                const waSkipped = !!s.wa_skip_reason;
+                                const waError = !!s.wa_error;
+
+                                return (
+                                  <TableRow key={s.id}>
+                                    <TableCell className="font-medium">{s.name || '—'}</TableCell>
+                                    <TableCell className="text-xs">{maskedEmail}</TableCell>
+                                    <TableCell className="text-xs">
+                                      {s.phone ? (
+                                        <a
+                                          href={`https://wa.me/${s.phone.replace(/\D/g, '')}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-primary hover:underline"
+                                          title="Abrir conversa no WhatsApp"
+                                        >
+                                          {s.phone}
+                                        </a>
+                                      ) : '—'}
+                                    </TableCell>
+                                    <TableCell>{planNames[s.plan || ''] || s.plan || '—'}</TableCell>
+                                    <TableCell className="text-xs">{formatAdminDate(s.created_at)}</TableCell>
+                                    <TableCell>{sendBadge}</TableCell>
+                                    <TableCell>
+                                      <div className="flex flex-col gap-1">
+                                        {show15min && (
+                                          <Badge className="bg-emerald-600 text-white text-[10px] w-fit">15min ✓</Badge>
+                                        )}
+                                        {show24h && (
+                                          <Badge className="bg-emerald-600 text-white text-[10px] w-fit">24h ✓</Badge>
+                                        )}
+                                        {waSkipped && (
+                                          <Badge variant="secondary" className="text-[10px] w-fit" title={s.wa_skip_reason || undefined}>
+                                            {skipLabel(s.wa_skip_reason)}
+                                          </Badge>
+                                        )}
+                                        {waError && (
+                                          <Badge variant="destructive" className="text-[10px] w-fit" title={s.wa_error || undefined}>
+                                            <AlertCircle className="h-3 w-3 mr-1" />Erro
+                                          </Badge>
+                                        )}
+                                        {!show15min && !show24h && !waSkipped && !waError && (
+                                          <span className="text-xs text-muted-foreground">—</span>
+                                        )}
+                                      </div>
+                                    </TableCell>
+                                    <TableCell>
+                                      {!s.converted ? (
+                                        <Badge variant="secondary"><AlertCircle className="h-3 w-3 mr-1" />Não voltou</Badge>
+                                      ) : s.attributed_to === 'organic' ? (
+                                        <Badge variant="outline" className="text-[10px]" title="Pagou antes de qualquer contato de recuperação sair">
+                                          Voltou sozinha
+                                        </Badge>
+                                      ) : s.attributed_to === 'whatsapp' ? (
+                                        <Badge className="bg-green-600 text-white text-[10px]" title={s.attribution_note || undefined}>
+                                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                                          Recuperada · WhatsApp {s.attributed_stage === 15 ? '15min' : '24h'}
+                                        </Badge>
+                                      ) : (
+                                        <Badge className="bg-green-600 text-white text-[10px]" title={s.attribution_note || undefined}>
+                                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                                          Recuperada · E-mail {s.attributed_stage}/3
+                                        </Badge>
+                                      )}
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
+                          {recoveryTotal > 5 && (
+                            <Button variant="ghost" size="sm" className="w-full mt-2 text-xs" onClick={() => setShowAllRecovery(!showAllRecovery)}>
+                              {showAllRecovery ? 'Mostrar menos' : `Ver mais (${recoveryTotal} no total — mostra até 100)`}
+                            </Button>
+                          )}
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Card>
+                  </Collapsible>
+                )}
+
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="pix" className="mt-3 space-y-4">
+            <PixAutomaticoDiaPanel />
+            <DisputasPixPanel />
+            {loading && !metrics ? <SkeletonCards /> : <>{metrics?.pixAuto && (metrics.pixAuto.createdInPeriod > 0 || metrics.pixAuto.activeTotal > 0) && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base font-semibold flex items-center gap-2">
+                        <ShoppingCart className="h-4 w-4" />
+                        PIX Automático · Asaas · período e posição atual
+                      </CardTitle>
+                      <p className="text-xs text-muted-foreground">
+                        {periodLabel} — a etapa crítica é a autorização da cobrança automática no app do banco.
+                      </p>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <FunnelStep
+                        label="Autorizações criadas (QR gerado)"
+                        value={metrics.pixAuto.createdInPeriod}
+                        total={metrics.pixAuto.createdInPeriod}
+                        color="bg-blue-500"
+                      />
+                      <FunnelStep
+                        label="Autorizadas no banco (recorrência ativa)"
+                        value={metrics.pixAuto.activatedInPeriod}
+                        total={metrics.pixAuto.createdInPeriod}
+                        color="bg-green-500"
+                      />
+                      <div className="flex justify-between text-sm pt-2 border-t border-border">
+                        <span className="text-muted-foreground">Perdidas sem autorização</span>
+                        <span className="font-semibold text-destructive">{metrics.pixAuto.lostInPeriod}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Taxa de autorização</span>
+                        <span className="font-semibold text-foreground">{metrics.pixAuto.authorizationRate}%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Ativas hoje / aguardando</span>
+                        <span className="font-semibold text-foreground">
+                          {metrics.pixAuto.activeTotal} / {metrics.pixAuto.pendingNow}
+                        </span>
+                      </div>
+                      {metrics.pixAuto.autodebitFailures.length > 0 && (
+                        <div className="pt-3 border-t border-border space-y-2">
+                          <p className="text-xs font-semibold text-destructive">
+                            Débito automático não disparou ({metrics.pixAuto.autodebitFailures.length})
+                          </p>
+                          {metrics.pixAuto.autodebitFailures.slice(0, 8).map((f, i) => (
+                            <div key={i} className="flex justify-between text-xs">
+                              <span className="text-muted-foreground truncate mr-2">{f.email || '—'}</span>
+                              <span className="text-foreground whitespace-nowrap">
+                                {f.plan || '—'}{f.hasSubscription ? '' : ' · sem assinatura'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}</>}
+          </TabsContent>
+
+          <TabsContent value="cancellations" className="mt-3 space-y-4">
+            {loading && !metrics ? <SkeletonCards /> : metrics && (
+              <>
+                <div className="grid grid-cols-3 gap-3">
+
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados · ações no período</CardTitle>
+                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0">
+                      <div className="text-xl font-bold text-foreground">{metrics.pausedInPeriod}</div>
+                      <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
+                    </CardContent>
+                  </Card>
+
                 </div>
 
-                {/* 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos */}
-                <Card>
+<div className="space-y-2">
+                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+                    <Heart className="h-4 w-4" />
+                    Retenção — Fluxo de Cancelamento ({periodLabel})
+                  </h2>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos Retidos · eventos no período</CardTitle>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">{retentionStats.accepted}</div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">aceitaram oferta em vez de cancelar</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate · eventos no período</CardTitle>
+                        <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">
+                          {retentionStats.accepted + retentionStats.canceled > 0
+                            ? Math.round((retentionStats.accepted / (retentionStats.accepted + retentionStats.canceled)) * 100)
+                            : 0}%
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{retentionStats.accepted} salvos / {retentionStats.accepted + retentionStats.canceled} chegaram ao fim</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier · eventos no período</CardTitle>
+                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-[11px] text-muted-foreground space-y-0.5">
+                          <div>Pausa: <span className="font-semibold text-foreground">{retentionStats.byTier.pause || 0}</span></div>
+                          <div>30% off: <span className="font-semibold text-foreground">{retentionStats.byTier.discount_30 || 0}</span></div>
+                          <div>Lite: <span className="font-semibold text-foreground">{retentionStats.byTier.lite || 0}</span></div>
+                          <div>Base: <span className="font-semibold text-foreground">{retentionStats.byTier.base || 0}</span></div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway · eventos no período</CardTitle>
+                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-[11px] text-muted-foreground space-y-0.5">
+                          <div>Stripe: <span className="font-semibold text-foreground">{retentionStats.byGateway.stripe || 0}</span></div>
+                          <div>Asaas cartão: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_card || 0}</span></div>
+                          <div>Asaas PIX: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_pix || 0}</span></div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
+                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no Fluxo · eventos no período</CardTitle>
+                        <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent className="p-3 pt-0">
+                        <div className="text-xl font-bold text-foreground">{retentionStats.canceled}</div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">recusaram a escada</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                  <Card>
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
@@ -1073,416 +1471,6 @@ export default function AdminEngagement() {
                     )}
                   </CardContent>
                 </Card>
-
-              </>
-            )}
-          </TabsContent>
-
-          <TabsContent value="engagement" className="mt-3 space-y-4">
-            {loading && !metrics ? <SkeletonCards /> : (
-              <>
-
-                <h2 className="text-lg font-semibold border-t pt-6">Detalhes do período · App e WhatsApp</h2>
-                <MetricCards cards={engagementCards} />
-
-                {/* Cost Section */}
-                {metrics && metrics.totalCostUSD !== undefined && (
-                  <Collapsible open={costsOpen} onOpenChange={setCostsOpen} className="space-y-3 border-t pt-5">
-                    <CollapsibleTrigger asChild><Button variant="ghost" className="w-full justify-between"><span>Custo de IA no período</span><ChevronDown className="h-4 w-4" /></Button></CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-4">
-                      <AdminAiCosts metrics={metrics} periodLabel={periodLabel} />
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-              </>
-            )}
-          </TabsContent>
-
-          <TabsContent value="trial" className="mt-3 space-y-4">
-            {isAdmin && <BillingRetentionConversion dateRange={dateRange} refreshKey={refreshKey} />}
-            {recoveryError && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a recuperação histórica. Os contadores podem estar desatualizados.</p>}
-            <PixAutomaticoDiaPanel />
-
-            <PaymentDunningPanel dateRange={dateRange} />
-
-            <DisputasPixPanel />
-
-            <CheckoutFunnelPanel dateRange={dateRange} />
-
-            <LandingEngagementPanel dateRange={dateRange} />
-
-            <Card className="border-primary/20 bg-primary/5">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4" />
-                  Recuperação por WhatsApp · todo o histórico
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Checkout abandonado — 2 estágios automáticos (15min e 24h)
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-                  <div>
-                    <div className="text-xl font-bold text-foreground">{whatsappStats.stage1}</div>
-                    <p className="text-[11px] text-muted-foreground">processados 15min</p>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-foreground">{whatsappStats.stage2}</div>
-                    <p className="text-[11px] text-muted-foreground">processados 24h</p>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-foreground">{whatsappStats.unique}</div>
-                    <p className="text-[11px] text-muted-foreground">usuários únicos</p>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-foreground">{whatsappStats.converted}</div>
-                    <p className="text-[11px] text-muted-foreground">converteram</p>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-foreground">{whatsappStats.skipped}</div>
-                    <p className="text-[11px] text-muted-foreground">pulados (trava)</p>
-                  </div>
-                  <div>
-                    <div className={`text-xl font-bold ${whatsappStats.errors > 0 ? 'text-destructive' : 'text-foreground'}`}>{whatsappStats.errors}</div>
-                    <p className="text-[11px] text-muted-foreground">erros de entrega</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {loading && !metrics ? <SkeletonCards /> : (
-              <>
-                {/* 1. Cards de métricas */}
-
-
-                {/* 1b. Escada de retenção (cancel flow) */}
-                <div className="space-y-2">
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <Heart className="h-4 w-4" />
-                    Retenção — Fluxo de Cancelamento ({periodLabel})
-                  </h2>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelamentos Retidos · eventos no período</CardTitle>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">{retentionStats.accepted}</div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">aceitaram oferta em vez de cancelar</p>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Save Rate · eventos no período</CardTitle>
-                        <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">
-                          {retentionStats.accepted + retentionStats.canceled > 0
-                            ? Math.round((retentionStats.accepted / (retentionStats.accepted + retentionStats.canceled)) * 100)
-                            : 0}%
-                        </div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{retentionStats.accepted} salvos / {retentionStats.accepted + retentionStats.canceled} chegaram ao fim</p>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Tier · eventos no período</CardTitle>
-                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-[11px] text-muted-foreground space-y-0.5">
-                          <div>Pausa: <span className="font-semibold text-foreground">{retentionStats.byTier.pause || 0}</span></div>
-                          <div>30% off: <span className="font-semibold text-foreground">{retentionStats.byTier.discount_30 || 0}</span></div>
-                          <div>Lite: <span className="font-semibold text-foreground">{retentionStats.byTier.lite || 0}</span></div>
-                          <div>Base: <span className="font-semibold text-foreground">{retentionStats.byTier.base || 0}</span></div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Por Gateway · eventos no período</CardTitle>
-                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-[11px] text-muted-foreground space-y-0.5">
-                          <div>Stripe: <span className="font-semibold text-foreground">{retentionStats.byGateway.stripe || 0}</span></div>
-                          <div>Asaas cartão: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_card || 0}</span></div>
-                          <div>Asaas PIX: <span className="font-semibold text-foreground">{retentionStats.byGateway.asaas_pix || 0}</span></div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">Cancelaram no Fluxo · eventos no período</CardTitle>
-                        <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent className="p-3 pt-0">
-                        <div className="text-xl font-bold text-foreground">{retentionStats.canceled}</div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">recusaram a escada</p>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </div>
-
-                {/* 3. Funil de Checkout */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base font-semibold flex items-center gap-2">
-                      <ShoppingCart className="h-4 w-4" />
-                      Funil de Checkout (período)
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      {periodLabel} — All-time: {metrics?.checkoutCreatedTotalAllTime ?? metrics?.checkoutCreatedAllTime ?? 0} criados, {metrics?.checkoutCompletedTotalAllTime ?? metrics?.checkoutCompletedAllTime ?? 0} finalizados (cartão + PIX)
-                    </p>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {metrics && (
-                      (() => {
-                        const created = metrics.checkoutCreatedTotalInPeriod ?? metrics.checkoutCreatedInPeriod;
-                        const completed = metrics.checkoutCompletedTotalInPeriod ?? metrics.checkoutCompletedInPeriod;
-                        const dropoff = Math.max(0, created - completed);
-                        const rate = created > 0 ? Math.round((completed / created) * 1000) / 10 : 0;
-                        return (
-                          <>
-                            <FunnelStep label="Clicaram para Pagar (sessão criada)" value={created} total={created} color="bg-blue-500" />
-                            <FunnelStep label="Finalizaram Pagamento" value={completed} total={created} color="bg-green-500" />
-                            <div className="flex justify-between text-sm pt-2 border-t border-border">
-                              <span className="text-muted-foreground">Desistiram no pagamento</span>
-                              <span className="font-semibold text-destructive">{dropoff} <span className="text-muted-foreground font-normal">({created > 0 ? Math.round((dropoff / created) * 100) : 0}%)</span></span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Taxa de finalização</span>
-                              <span className="font-semibold text-foreground">{rate}%</span>
-                            </div>
-                          </>
-                        );
-                      })()
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* 4. Funil de Conversão */}
-                {/* 3b. PIX Automático (Bacen) — saúde do consentimento recorrente */}
-                {metrics?.pixAuto && (metrics.pixAuto.createdInPeriod > 0 || metrics.pixAuto.activeTotal > 0) && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base font-semibold flex items-center gap-2">
-                        <ShoppingCart className="h-4 w-4" />
-                        PIX Automático · Asaas · período e posição atual
-                      </CardTitle>
-                      <p className="text-xs text-muted-foreground">
-                        {periodLabel} — a etapa crítica é a autorização da cobrança automática no app do banco.
-                      </p>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <FunnelStep
-                        label="Autorizações criadas (QR gerado)"
-                        value={metrics.pixAuto.createdInPeriod}
-                        total={metrics.pixAuto.createdInPeriod}
-                        color="bg-blue-500"
-                      />
-                      <FunnelStep
-                        label="Autorizadas no banco (recorrência ativa)"
-                        value={metrics.pixAuto.activatedInPeriod}
-                        total={metrics.pixAuto.createdInPeriod}
-                        color="bg-green-500"
-                      />
-                      <div className="flex justify-between text-sm pt-2 border-t border-border">
-                        <span className="text-muted-foreground">Perdidas sem autorização</span>
-                        <span className="font-semibold text-destructive">{metrics.pixAuto.lostInPeriod}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Taxa de autorização</span>
-                        <span className="font-semibold text-foreground">{metrics.pixAuto.authorizationRate}%</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Ativas hoje / aguardando</span>
-                        <span className="font-semibold text-foreground">
-                          {metrics.pixAuto.activeTotal} / {metrics.pixAuto.pendingNow}
-                        </span>
-                      </div>
-                      {metrics.pixAuto.autodebitFailures.length > 0 && (
-                        <div className="pt-3 border-t border-border space-y-2">
-                          <p className="text-xs font-semibold text-destructive">
-                            Débito automático não disparou ({metrics.pixAuto.autodebitFailures.length})
-                          </p>
-                          {metrics.pixAuto.autodebitFailures.slice(0, 8).map((f, i) => (
-                            <div key={i} className="flex justify-between text-xs">
-                              <span className="text-muted-foreground truncate mr-2">{f.email || '—'}</span>
-                              <span className="text-foreground whitespace-nowrap">
-                                {f.plan || '—'}{f.hasSubscription ? '' : ' · sem assinatura'}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* 6. Recuperação de Checkout (colapsável) */}
-                {hasRecoveryActivity && (
-                  <Collapsible open={recoveryOpen} onOpenChange={setRecoveryOpen}>
-                    <Card>
-                      <CollapsibleTrigger asChild>
-                        <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-base font-semibold flex items-center gap-2">
-                              <RotateCcw className="h-4 w-4" />
-                              Recuperação de Checkout Abandonado · todo o histórico
-                            </CardTitle>
-                            <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${recoveryOpen ? 'rotate-180' : ''}`} />
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            <Mail className="inline h-3 w-3 mr-1" />
-                            <strong>E-mail:</strong> {recoveryStats.emailsSent} e-mails enviados · {recoveryStats.emailPeople} pessoas · {recoveryStats.emailSkipped} pulados · {recoveryStats.emailFailed} falhas
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            <MessageCircle className="inline h-3 w-3 mr-1 text-emerald-600" />
-                            <strong>WhatsApp:</strong> {whatsappStats.stage1} enviados em 15min · {whatsappStats.stage2} enviados em 24h · {whatsappStats.unique} pessoas · {whatsappStats.skipped} pulados · {whatsappStats.errors} erros de entrega
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            <strong>Resultado ({recoveryTotal} pessoas na recuperação):</strong> {resultStats.recovered} recuperadas ({resultStats.byWhatsapp} WhatsApp / {resultStats.byEmail} e-mail) · {resultStats.organic} voltaram sozinhas · {resultStats.notReturned} não voltaram
-                          </p>
-                          <p className="text-[11px] text-muted-foreground/80 mt-1">
-                            Recuperada = pagou depois de um contato que saiu. Voltou sozinha = pagou antes de qualquer contato. Pulado = trava de segurança (cliente ativo, já pagou, cap de telefone), não falha de envio. Cadências: e-mail = 3 estágios (1h / 25h / 97h) · WhatsApp = 2 estágios (15min / 24h). Só entram aqui pessoas que realmente receberam ou tiveram contato tentado.
-                          </p>
-                        </CardHeader>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <CardContent>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Nome</TableHead>
-                                <TableHead>Email</TableHead>
-                                <TableHead>Telefone</TableHead>
-                                <TableHead>Plano</TableHead>
-                                <TableHead>Abandono</TableHead>
-                                <TableHead>Envio e-mail</TableHead>
-                                <TableHead>Recup. WhatsApp</TableHead>
-                                <TableHead>Resultado</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {(showAllRecovery ? recoverySessions.slice(0, 100) : recoverySessions.slice(0, 5)).map((s) => {
-                                const planNames: Record<string, string> = { essencial: 'Essencial', direcao: 'Direção', transformacao: 'Transformação' };
-                                const maskedEmail = s.email ? `${s.email.substring(0, 3)}***@${s.email.split('@')[1] || ''}` : '—';
-                                // Enviado ≠ pulado: só é verde quando o e-mail saiu de verdade.
-                                const sendBadge = s.email_sent_stage
-                                  ? <Badge className="bg-emerald-600 text-white text-[10px]"><CheckCircle2 className="h-3 w-3 mr-1" />{s.email_sent_stage}/3 enviados</Badge>
-                                  : s.email_failed_stage
-                                  ? <Badge variant="destructive" className="text-[10px]" title={s.recovery_last_error || undefined}><AlertCircle className="h-3 w-3 mr-1" />Falhou no {s.email_failed_stage}º</Badge>
-                                  : s.email_skip_reason
-                                  ? <Badge variant="outline" className="text-[10px]" title={s.email_skip_reason}>{skipLabel(s.email_skip_reason)}</Badge>
-                                  : <span className="text-xs text-muted-foreground">—</span>;
-                                const show15min = !!s.wa_sent_15min_at;
-                                const show24h = !!s.wa_sent_24h_at;
-                                const waSkipped = !!s.wa_skip_reason;
-                                const waError = !!s.wa_error;
-
-                                return (
-                                  <TableRow key={s.id}>
-                                    <TableCell className="font-medium">{s.name || '—'}</TableCell>
-                                    <TableCell className="text-xs">{maskedEmail}</TableCell>
-                                    <TableCell className="text-xs">
-                                      {s.phone ? (
-                                        <a
-                                          href={`https://wa.me/${s.phone.replace(/\D/g, '')}`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-primary hover:underline"
-                                          title="Abrir conversa no WhatsApp"
-                                        >
-                                          {s.phone}
-                                        </a>
-                                      ) : '—'}
-                                    </TableCell>
-                                    <TableCell>{planNames[s.plan || ''] || s.plan || '—'}</TableCell>
-                                    <TableCell className="text-xs">{formatAdminDate(s.created_at)}</TableCell>
-                                    <TableCell>{sendBadge}</TableCell>
-                                    <TableCell>
-                                      <div className="flex flex-col gap-1">
-                                        {show15min && (
-                                          <Badge className="bg-emerald-600 text-white text-[10px] w-fit">15min ✓</Badge>
-                                        )}
-                                        {show24h && (
-                                          <Badge className="bg-emerald-600 text-white text-[10px] w-fit">24h ✓</Badge>
-                                        )}
-                                        {waSkipped && (
-                                          <Badge variant="secondary" className="text-[10px] w-fit" title={s.wa_skip_reason || undefined}>
-                                            {skipLabel(s.wa_skip_reason)}
-                                          </Badge>
-                                        )}
-                                        {waError && (
-                                          <Badge variant="destructive" className="text-[10px] w-fit" title={s.wa_error || undefined}>
-                                            <AlertCircle className="h-3 w-3 mr-1" />Erro
-                                          </Badge>
-                                        )}
-                                        {!show15min && !show24h && !waSkipped && !waError && (
-                                          <span className="text-xs text-muted-foreground">—</span>
-                                        )}
-                                      </div>
-                                    </TableCell>
-                                    <TableCell>
-                                      {!s.converted ? (
-                                        <Badge variant="secondary"><AlertCircle className="h-3 w-3 mr-1" />Não voltou</Badge>
-                                      ) : s.attributed_to === 'organic' ? (
-                                        <Badge variant="outline" className="text-[10px]" title="Pagou antes de qualquer contato de recuperação sair">
-                                          Voltou sozinha
-                                        </Badge>
-                                      ) : s.attributed_to === 'whatsapp' ? (
-                                        <Badge className="bg-green-600 text-white text-[10px]" title={s.attribution_note || undefined}>
-                                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                                          Recuperada · WhatsApp {s.attributed_stage === 15 ? '15min' : '24h'}
-                                        </Badge>
-                                      ) : (
-                                        <Badge className="bg-green-600 text-white text-[10px]" title={s.attribution_note || undefined}>
-                                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                                          Recuperada · E-mail {s.attributed_stage}/3
-                                        </Badge>
-                                      )}
-                                    </TableCell>
-                                  </TableRow>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
-                          {recoveryTotal > 5 && (
-                            <Button variant="ghost" size="sm" className="w-full mt-2 text-xs" onClick={() => setShowAllRecovery(!showAllRecovery)}>
-                              {showAllRecovery ? 'Mostrar menos' : `Ver mais (${recoveryTotal} no total — mostra até 100)`}
-                            </Button>
-                          )}
-                        </CardContent>
-                      </CollapsibleContent>
-                    </Card>
-                  </Collapsible>
-                )}
-
-              </>
-            )}
-          </TabsContent>
-
-          <TabsContent value="cancellations" className="mt-3 space-y-4">
-            {loading && !metrics ? <SkeletonCards /> : metrics && (
-              <>
-                <div className="grid grid-cols-3 gap-3">
-
-                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
-                      <CardTitle className="text-xs font-medium text-muted-foreground">Pausados · ações no período</CardTitle>
-                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent className="p-3 pt-0">
-                      <div className="text-xl font-bold text-foreground">{metrics.pausedInPeriod}</div>
-                      <p className="text-[11px] text-muted-foreground">{periodLabel}</p>
-                    </CardContent>
-                  </Card>
-
-                </div>
 
                 {/* Cancellation reasons */}
                 {metrics.cancellationReasons && metrics.cancellationReasons.length > 0 && (

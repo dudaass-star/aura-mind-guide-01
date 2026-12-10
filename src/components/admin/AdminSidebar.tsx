@@ -26,45 +26,43 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { SheetTitle } from "@/components/ui/sheet";
 
 type Item = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
 
 const groups: { label: string; items: Item[] }[] = [
   {
-    label: "Geral",
+    label: "Atendimento",
+    items: [
+      { title: "Recuperação de checkout", url: "/admin/mensagens?tab=recuperacao", icon: MessageSquare },
+      { title: "Suporte por e-mail", url: "/admin/suporte", icon: LifeBuoy },
+      { title: "Conhecimento do suporte", url: "/admin/suporte/conhecimento", icon: BookOpen },
+      { title: "Perguntas sem cobertura", url: "/admin/suporte/gaps", icon: AlertTriangle },
+    ],
+  },
+  {
+    label: "Negócio",
     items: [
       { title: "Indicadores", url: "/admin/engajamento", icon: LayoutDashboard },
-      { title: "Usuários", url: "/admin/usuarios", icon: Users },
+      { title: "Clientes", url: "/admin/usuarios", icon: Users },
       { title: "Degustação", url: "/admin/degustacao", icon: Sparkles },
       { title: "Sessões", url: "/admin/sessoes", icon: CalendarDays },
       { title: "Movimento", url: "/admin/movimento", icon: HeartHandshake },
     ],
   },
   {
-    label: "Mensageria",
+    label: "Comunicação",
     items: [
-      { title: "Mensagens", url: "/admin/mensagens", icon: MessageSquare },
-      { title: "Templates", url: "/admin/templates", icon: FileText },
-      { title: "E-mails", url: "/admin/emails", icon: Mail },
+      { title: "Conversas com a Aura", url: "/admin/mensagens", icon: MessageSquare },
+      { title: "Templates WhatsApp", url: "/admin/templates", icon: FileText },
+      { title: "Modelos de e-mail", url: "/admin/emails", icon: Mail },
     ],
   },
+  { label: "Conteúdo", items: [{ title: "Meditações", url: "/admin/meditacoes", icon: Headphones }] },
   {
-    label: "Suporte",
-    items: [
-      { title: "Conversas", url: "/admin/suporte", icon: LifeBuoy },
-      { title: "Conhecimento", url: "/admin/suporte/conhecimento", icon: BookOpen },
-      { title: "Gaps", url: "/admin/suporte/gaps", icon: AlertTriangle },
-    ],
-  },
-  {
-    label: "Conteúdo",
-    items: [
-      { title: "Meditações", url: "/admin/meditacoes", icon: Headphones },
-    ],
-  },
-  {
-    label: "Infra",
+    label: "Sistema",
     items: [
       { title: "Instâncias", url: "/admin/instancias", icon: Server },
       { title: "Configurações", url: "/admin/configuracoes", icon: Settings },
@@ -73,13 +71,19 @@ const groups: { label: string; items: Item[] }[] = [
 ];
 
 export function AdminSidebar() {
-  const { pathname } = useLocation();
-  const isActive = (url: string) =>
-    pathname === url || (url !== "/admin" && pathname.startsWith(url + "/"));
+  const { isMobile } = useSidebar();
+  const { pathname, search } = useLocation();
+  const recovery = new URLSearchParams(search).get("tab") === "recuperacao";
+  const isActive = (url: string) => {
+    if (url === "/admin/mensagens?tab=recuperacao") return pathname === "/admin/mensagens" && recovery;
+    if (url === "/admin/mensagens") return pathname === url && !recovery;
+    return pathname === url;
+  };
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 py-3">
+        {isMobile && <SheetTitle className="sr-only">Menu administrativo</SheetTitle>}
         <NavLink to="/admin/engajamento" className="flex items-center gap-2 font-semibold">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-bold">
             A
@@ -100,7 +104,7 @@ export function AdminSidebar() {
                       isActive={isActive(item.url)}
                       tooltip={item.title}
                     >
-                      <NavLink to={item.url}>
+                      <NavLink to={item.url} aria-current={isActive(item.url) ? "page" : false}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
                       </NavLink>

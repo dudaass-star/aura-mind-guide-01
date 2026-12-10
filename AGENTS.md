@@ -71,3 +71,5 @@
 - Support cancels route by the customer's real provider, not the action label; Asaas is no longer the PIX rail.
 - Store app: payments open the site externally (`src/lib/native-platform.ts`); stores forbid in-app digital payments.
 - Recovery agent turns "pay once" asks into the paid first week, never a one-off; one-offs converted no one.
+
+- Admin task navigation keeps recovery and Aura conversations on the existing Messages route with URL-owned tabs; presentation-only panel moves preserve financial calculations and BRT period semantics.

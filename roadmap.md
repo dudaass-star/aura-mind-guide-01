@@ -1,3 +1,8 @@
+## Painel de gestão — Fase 7: menu e áreas
+- [x] Reorganizar menu por tarefa, dar acesso próprio à recuperação e abrir Indicadores após login.
+- [x] Realocar blocos existentes e sincronizar abas com URL, preservando fontes, cálculos e links.
+- [x] Navegação desktop/mobile, login simulado, filtro, recarga, voltar/avançar e destaque único validados; 53 testes/140 asserções e build OK. 24 cartões idênticos; lógica preservada. Relatório fase-7-menu.md; sem publicação, escrita, envio, IA ou provedor real.
+
 ## Política de guarda de dados
 - [x] Suporte aditivo, política compartilhada R1–R4, prévia/confirmacão admin e documentação; somente limpeza e admin-data-erasure implantadas, sem exclusão real/publicação.
 - [x] Testes simulados, SQL × dry-run todos zero, acessos, navegador interceptado e tipagem/build; 114 cancelados, 10 sem data, zero estados/auditorias reais.

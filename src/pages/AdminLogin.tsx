@@ -32,7 +32,7 @@ export default function AdminLogin() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate("/admin/meditacoes");
+        navigate("/admin/engajamento");
       }
     } catch (error: any) {
       toast({
