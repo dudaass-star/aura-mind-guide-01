@@ -8,14 +8,12 @@ Somente frontend: nomes, ordem, navegação e realocação de blocos existentes.
 
 ## O que a leitura confirmou
 
-- `AdminSidebar.tsx` tem cinco grupos: Geral, Mensageria, Suporte, Conteúdo e Infra.
-- `AdminLogin.tsx` encaminha o login bem-sucedido para `/admin/meditacoes`.
-- A fila da fase 4 já está em `RecoveryInbox`, dentro de `/admin/mensagens?tab=recuperacao`. Há filtros Todas, Precisa de humano e Com humano, e Assumir/Devolver. Não é necessário reconstruí-la.
-- `/admin/suporte` é atendimento **por e-mail**, com e-mail do cliente e rascunho sujeito a aprovação humana. Não é uma caixa unificada de todos os canais.
-- Indicadores tem cinco abas. “Receita e cobranças” mistura receita com detalhes de uso; “Checkout e cobrança” mistura conversão, PIX, disputas, retenção e recuperação. Os nomes realmente se sobrepõem.
-- A aba de Indicadores está em estado local; seu período já fica na URL. Em Mensagens, a aba é inicializada pela URL, mas não acompanha todas as mudanças posteriores da URL. Isso precisa ser tratado para dois itens do menu apontarem à mesma tela com abas diferentes.
-- O menu atual marca rotas pelo caminho; assim, Suporte também pode ficar destacado ao abrir Conhecimento ou Gaps. A reorganização deve marcar apenas o item correto.
-- E-mails administra modelos de e-mail; não é a caixa de suporte. Instâncias mostra monitoramento legado de WhatsApp/Z-API; movê-la para Sistema não significa modernizar essa integração.
+- O menu tem Geral, Mensageria, Suporte, Conteúdo e Infra; o login abre `/admin/meditacoes`.
+- `RecoveryInbox` já oferece Todas, Precisa de humano, Com humano e Assumir/Devolver dentro de `/admin/mensagens?tab=recuperacao`.
+- Suporte é **por e-mail**, com rascunho sujeito a aprovação humana; E-mails administra modelos, não atendimento.
+- Indicadores tem cinco abas. Receita mistura uso; Checkout mistura conversão, PIX, disputas, retenção e recuperação.
+- Indicadores mantém a aba em estado local e o período na URL. Mensagens inicializa a aba pela URL, mas não acompanha todas as mudanças posteriores. O menu destaca por caminho, podendo marcar Suporte junto com suas subtelas.
+- Instâncias mostra monitoramento legado de WhatsApp/Z-API; reorganizar não moderniza essa integração.
 
 ## Menu proposto — ordem final
 
@@ -72,16 +70,11 @@ Todas as rotas-base permanecem iguais. A novidade de Recuperação é um acesso 
 
 ## Recuperação: item próprio, sem duplicar a operação
 
-**Recomendação: sim, item próprio no menu.** Quem precisa assumir uma conversa não deve procurar dentro de “Mensagens”.
+**Sim, recomendo item próprio.** Assumir uma conversa não deve exigir procurar dentro de Mensagens. Reutilizar `/admin/mensagens?tab=recuperacao`; não criar outra tela ou `/admin/recuperacao`.
 
-Para manter o escopo pequeno, não criar `/admin/recuperacao` nesta fase. Reutilizar `/admin/mensagens?tab=recuperacao`, mantendo as duas abas como caminhos alternativos e renomeando-as para “Conversas com a Aura” e “Recuperação de checkout”. O título da tela acompanha a aba aberta.
+Manter as abas como acesso alternativo, com nomes “Conversas com a Aura” e “Recuperação de checkout”; o título acompanha a aba. Preservar o padrão Todas, filtros, contadores e regras da fila. O menu, as abas, recarga e voltar/avançar devem concordar com a URL.
 
-- O item Recuperação abre diretamente a fila; não altera o filtro padrão Todas nem suas regras.
-- Conversas com a Aura abre a aba oficial.
-- Na mesma tela, mudar de aba, usar o menu, voltar/avançar no navegador e recarregar devem concordar com a URL.
-- Preservar `user`, `recoveryFilter`, `recoverySearch`, `recoveryPage`, `recoveryPeriod` e outros parâmetros existentes. Não trocar os links de conversa de cliente por links de checkout.
-- Em Indicadores, trocar o rótulo “Inbox WhatsApp” por “Recuperação de checkout”, mantendo seu destino atual.
-- A conversão histórica de checkout continua em Indicadores; não duplicar esses gráficos na fila operacional. O período da fila continua independente do período BRT de Indicadores.
+Trocar “Inbox WhatsApp” em Indicadores por “Recuperação de checkout”, mantendo o destino. Os gráficos históricos continuam em Indicadores, sem duplicação na fila. Os períodos das duas telas continuam independentes.
 
 ## Indicadores — antes, depois e localização dos painéis
 
@@ -107,16 +100,16 @@ Manter `/admin/engajamento`, mas organizar seis abas, nesta ordem:
 
 “Receita e base” responde quanto a base representa e como está coberta; “Conversão e recuperação” responde o que aconteceu depois do checkout ou do contato de cobrança/retorno. O bloco da fase 6 cobre cobrança, retenção e reativação: permanece inteiro para não separar sua coorte nem sua explicação. PIX e disputas ganha localização explícita sem acrescentar outra tela ao menu.
 
-O período BRT permanece único. PIX do dia, posição atual e históricos mantêm suas exceções visíveis; mover um painel não o transforma em indicador do período selecionado.
+O período BRT e as exceções de PIX do dia, posição atual e históricos permanecem intactos.
 
 ## Login e compatibilidade
 
-- Login bem-sucedido passa de `/admin/meditacoes` para `/admin/engajamento`, abrindo Visão geral. Não alterar cadastro, autenticação, permissões ou sessão.
-- Nenhum caminho será renomeado; portanto, não há redirecionamento de URL antiga necessário nesta proposta. Nomes como Clientes podem continuar usando `/admin/usuarios`.
-- Preservar `/admin/mensagens?tab=recuperacao`, `/admin/mensagens?user=…` e links existentes de atendimento.
-- Testes, popup-preview, instagram e whatsapp-inbox continuam fora do menu, com suas telas e endereços intactos. A página legada whatsapp-inbox não será redirecionada ou reaproveitada como novo item.
-- Em Indicadores, adicionar sincronização de aba por `tab`, mantendo os identificadores atuais `overview`, `revenue`, `engagement`, `trial`, `cancellations`; usar `pix` para a nova aba. Ausência ou valor inválido abre Visão geral. Manter os parâmetros de período ao trocar a aba.
-- Não alterar destinos dos botões de voltar de outras telas nesta fase.
+- Após login, abrir `/admin/engajamento` em Visão geral, sem alterar autenticação, cadastro ou permissões.
+- Nenhum caminho muda: não há redirecionamento necessário. Clientes continua em `/admin/usuarios`.
+- Preservar `user` e todos os parâmetros `recovery*`, inclusive os links antigos de Mensagens; não transformar conversa de cliente em checkout.
+- Testes, popup-preview, instagram e whatsapp-inbox continuam escondidos, com telas e URLs intactas. Não reaproveitar a página legada.
+- Sincronizar Indicadores por `tab`, conservando `overview`, `revenue`, `engagement`, `trial`, `cancellations`; adicionar `pix`. Sem aba válida, abrir Visão geral. Conservar parâmetros de período ao mudar aba.
+- Não alterar destinos dos botões de voltar de outras telas.
 
 ## Riscos e controles
 
@@ -130,15 +123,15 @@ O período BRT permanece único. PIX do dia, posição atual e históricos mant�
 | Um painel monta/desmonta em outro momento e executa consultas ou ações. | Conferir efeitos antes da realocação; testes de navegador com escritas e ações externas interceptadas. Não acionar Atualizar, envios ou sincronizações. |
 | Confundir suporte com conversa terapêutica ou PIX legado com Woovi. | Rótulos específicos; nenhum canal/provedor é substituído por este plano. |
 
-## Implementação após aprovação e validação
+## Implementação e validação após aprovação
 
-1. Registrar a fase no roadmap e ajustar grupos, nomes, links e destaque do menu; preservar ícones colapsados e o botão de expandir no cabeçalho.
-2. Ajustar o destino pós-login e a navegação das abas de Mensagens, sem mexer na fila humana.
-3. Reorganizar apenas a apresentação de Indicadores conforme o mapa; preservar fontes, props e estados dos painéis.
-4. Conferir por diff que `admin_billing_retention_conversion`, `admin_checkout_recovery_summary`, demais chamadas, cálculos, denominadores, valores e regras das fases 3, 5 e 6 não mudaram.
-5. Validar no navegador desktop e mobile: todos os itens, login, menu recolhido/expandido, destaque único, links antigos, filtros, recarga e voltar/avançar. Conferir todos os painéis movidos com o mesmo período.
-6. Usar respostas simuladas/interceptadas para comparar os mesmos dados antes/depois e verificar que somente a localização mudou. Interceptar escritas, execução de funções de comunicação, sincronização de provedores e chamadas de IA; não realizar envios ou alterações reais durante os testes.
-7. Conferir a tipagem da implementação e os testes de navegação aplicáveis. Documentar a validação da fase e concluir o roadmap. Não publicar nesta etapa.
+1. Registrar no roadmap; ajustar menu, destaque e acesso à recuperação. Preservar ícones recolhidos e botão de expandir.
+2. Ajustar pós-login e navegação das abas de Mensagens, sem mexer na fila humana.
+3. Realocar a apresentação de Indicadores, preservando props, estados, condições e fontes.
+4. Conferir por diff: mesmas RPCs, chamadas, cálculos, denominadores e regras das fases 3, 5 e 6, incluindo `admin_billing_retention_conversion` e `admin_checkout_recovery_summary`.
+5. Validar desktop/mobile: todos os itens, login, menu recolhido, destaque único, links antigos, filtros, recarga e voltar/avançar. Conferir cada painel com o mesmo período e respostas simuladas antes/depois.
+6. Interceptar escritas, envios, sincronizações externas e IA nos testes. Conferir efeitos de montagem; não acionar Atualizar ou outros comandos reais.
+7. Conferir tipagem e testes de navegação; documentar em `docs/admin/fase-7-menu.md` e concluir o roadmap. Não publicar nesta etapa.
 
 ### Arquivos previstos
 
