@@ -50,21 +50,21 @@ Não adicionar contadores globais, central de notificações, atribuição, SLA 
 
 | Antes: grupo / nome | Depois: grupo / nome | Rota depois | Onde fica o conteúdo existente |
 |---|---|---|---|
-| Geral / Indicadores | Negócio / Indicadores | `/admin/engajamento` | Todos os números continuam nesta tela, distribuídos nas abas abaixo. |
-| Geral / Usuários | Negócio / Clientes | `/admin/usuarios` | Mesma lista, detalhe, filtros, planos, paginação e ação de exclusão a pedido. |
+| Geral / Indicadores | Negócio / Indicadores | `/admin/engajamento` | Todos os números, nas abas abaixo. |
+| Geral / Usuários | Negócio / Clientes | `/admin/usuarios` | Lista, detalhe, filtros e exclusão a pedido intactos. |
 | Geral / Degustação | Negócio / Degustação | `/admin/degustacao` | Mesma gestão de degustação. |
 | Geral / Sessões | Negócio / Sessões | `/admin/sessoes` | Mesma gestão e consulta de sessões. |
-| Geral / Movimento | Negócio / Movimento | `/admin/movimento` | Mesmos marcos, Mural, reconhecimento e controles. |
-| Mensageria / Mensagens — aba Recuperação | Atendimento / Recuperação de checkout | `/admin/mensagens?tab=recuperacao` | Mesma fila da fase 4, com contexto, filtros, Assumir, Devolver e resposta manual. |
-| Suporte / Conversas | Atendimento / Suporte por e-mail | `/admin/suporte` | Mesmos tickets, e-mail recebido, rascunho, aprovação e resposta. |
+| Geral / Movimento | Negócio / Movimento | `/admin/movimento` | Marcos, Mural e reconhecimento intactos. |
+| Mensageria / Mensagens — aba Recuperação | Atendimento / Recuperação de checkout | `/admin/mensagens?tab=recuperacao` | Fila da fase 4 intacta; Assumir/Devolver e resposta manual. |
+| Suporte / Conversas | Atendimento / Suporte por e-mail | `/admin/suporte` | Tickets, rascunho, aprovação e resposta intactos. |
 | Suporte / Conhecimento | Atendimento / Conhecimento do suporte | `/admin/suporte/conhecimento` | Mesmos artigos e edição. |
 | Suporte / Gaps | Atendimento / Perguntas sem cobertura | `/admin/suporte/gaps` | Mesmas perguntas e vínculo com os artigos. |
 | Mensageria / Mensagens — aba Aura (oficial) | Comunicação / Conversas com a Aura | `/admin/mensagens` | Mesma lista de pessoas, mensagens, filtros e detalhe de conversa. |
-| Mensageria / Templates | Comunicação / Templates WhatsApp | `/admin/templates` | Mesmos modelos e controles; apenas o nome no menu muda. Não alterar seu conteúdo nem testar disparos. |
-| Mensageria / E-mails | Comunicação / Modelos de e-mail | `/admin/emails` | Mesmos modelos e controles; não confundir com atendimento. |
+| Mensageria / Templates | Comunicação / Templates WhatsApp | `/admin/templates` | Modelos intactos; só nome no menu, sem disparos. |
+| Mensageria / E-mails | Comunicação / Modelos de e-mail | `/admin/emails` | Modelos intactos; não é atendimento. |
 | Conteúdo / Meditações | Conteúdo / Meditações | `/admin/meditacoes` | Mesmo catálogo e administração. |
-| Infra / Instâncias | Sistema / Instâncias | `/admin/instancias` | Mesmo monitoramento legado, sem mudar provedores ou configuração. |
-| Infra / Configurações | Sistema / Configurações | `/admin/configuracoes` | Mesmos controles, inclusive configuração de custos da fase 3. Nenhum valor será alterado. |
+| Infra / Instâncias | Sistema / Instâncias | `/admin/instancias` | Monitoramento legado intacto. |
+| Infra / Configurações | Sistema / Configurações | `/admin/configuracoes` | Controles e valores da fase 3 intactos. |
 
 Todas as rotas-base permanecem iguais. A novidade de Recuperação é um acesso no menu ao endereço que já existe, não uma tela nova.
 
@@ -98,7 +98,7 @@ Manter `/admin/engajamento`, mas organizar seis abas, nesta ordem:
 5. Da antiga Checkout e cobrança para Cancelamentos e retenção: bloco completo de retenção no fluxo de cancelamento, incluindo retidos, save rate, tiers, gateways e cancelaram no fluxo.
 6. O restante fica na aba de origem renomeada. Nenhum cartão é eliminado por parecer duplicado; limpeza de indicadores não faz parte desta fase.
 
-“Receita e base” responde quanto a base representa e como está coberta; “Conversão e recuperação” responde o que aconteceu depois do checkout ou do contato de cobrança/retorno. O bloco da fase 6 cobre cobrança, retenção e reativação: permanece inteiro para não separar sua coorte nem sua explicação. PIX e disputas ganha localização explícita sem acrescentar outra tela ao menu.
+“Receita e base” trata do valor e cobertura da base; “Conversão e recuperação”, do resultado após checkout/contato. A fase 6 permanece inteira, sem separar coortes. PIX e disputas fica explícito sem nova tela.
 
 O período BRT e as exceções de PIX do dia, posição atual e históricos permanecem intactos.
 
@@ -113,15 +113,11 @@ O período BRT e as exceções de PIX do dia, posição atual e históricos perm
 
 ## Riscos e controles
 
-| Risco | Controle |
-|---|---|
-| Recuperação e Conversas com a Aura compartilham caminho e ambos ficam ativos. | Determinar o item ativo por caminho **e** aba; apenas um destaque. |
-| Suporte fica destacado junto com Conhecimento ou Perguntas sem cobertura. | Correspondência específica para esses três itens. |
-| Menu troca URL, mas a tela permanece na aba antiga. | Derivar/sincronizar aba pela URL e testar navegação sem recarregar. |
-| Troca de aba apaga período ou filtros. | Alterar apenas o parâmetro de aba, conservando os demais. |
-| Mover blocos perde props, estado, avisos ou condições de exibição. | Mover a apresentação sem reescrever cálculos; preservar dependências e condições. |
-| Um painel monta/desmonta em outro momento e executa consultas ou ações. | Conferir efeitos antes da realocação; testes de navegador com escritas e ações externas interceptadas. Não acionar Atualizar, envios ou sincronizações. |
-| Confundir suporte com conversa terapêutica ou PIX legado com Woovi. | Rótulos específicos; nenhum canal/provedor é substituído por este plano. |
+- **Destaque incorreto:** Recuperação e Conversas compartilham caminho. Usar caminho + aba; Suporte e subtelas exigem correspondência específica. Só um item ativo.
+- **URL e tela divergentes:** sincronizar abas com navegação sem recarga, preservando período e filtros.
+- **Painel perder contexto:** conservar props, estado, avisos e condições; não reescrever cálculos.
+- **Efeitos de montagem executarem ações:** conferir antes de mover; interceptar escritas e ações externas nos testes.
+- **Rótulos sugerirem funções inexistentes:** manter distinção entre suporte por e-mail, conversa com Aura e PIX legado. Não mudar canais ou provedores.
 
 ## Implementação e validação após aprovação
 
@@ -139,6 +135,6 @@ O período BRT e as exceções de PIX do dia, posição atual e históricos perm
 - `src/pages/AdminLogin.tsx`: destino após login.
 - `src/pages/AdminMessages.tsx`: rótulos e sincronização de aba com a URL.
 - `src/pages/AdminEngagement.tsx`: nomes, ordem, URL das abas e realocação dos blocos existentes.
-- Testes de navegação conforme a estrutura existente, `roadmap.md`, `docs/admin/fase-7-menu.md` e registro técnico em AGENTS.md.
+- Testes de navegação, `roadmap.md`, `docs/admin/fase-7-menu.md` e AGENTS.md.
 
-Não se prevê alterar `App.tsx`, `RecoveryInbox`, as telas de suporte, templates ou os componentes que calculam os painéis. **Nenhuma função ou migração será alterada ou criada.**
+`App.tsx`, fila humana, telas de suporte, templates e cálculos não mudam. **Nenhuma função ou migração.**
