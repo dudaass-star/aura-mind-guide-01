@@ -5,7 +5,7 @@ Captura opcional; cobrança/acesso/recuperação/CAPI intactos. Lotes com pausa;
 
 Confirmado: checkout_sessions sem origem; 288 fotos v1; cartão embedded/hospedado usa create-checkout.
 
-Há diferenças em relação ao diagnóstico inicial:
+Diferenças confirmadas:
 - /pagamento é Pagamento.tsx → customer-portal: atualiza/quita cobrança, não cria checkout. /checkout redireciona; Checkout.tsx não é /pagamento.
 - /reativar usa ReactivationContent: cartão → cancel-subscription; PIX → /reautorizar-pix → pix-reauth-router.
 - Reauthorize/recovery_replace Woovi e troca Stripe não criam checkout. Linhas artificiais alterariam indicadores/recuperação.
@@ -89,7 +89,7 @@ Stripe: stripe_session_id → sessão local → assinatura → invoice subscript
 Amostra após ciclo pago: semana pode gerar D+7; outros contratos têm calendário próprio. Separar imaturos; medir cobertura, não construir.
 
 ## 6. Lotes, custo, reversão
-Estimativas de esforço, não reais/créditos. Custos Cloud/créditos não confirmados. Incremento: gravação/armazenamento/agregação, a medir; zero IA/provedor/jobs novos.
+Esforço estimado, não reais/créditos. Custos Cloud/créditos não confirmados. Incremento: gravação/armazenamento/agregação, a medir; zero IA/provedor/jobs novos.
 
 | Lote, com pausa | Esforço | Reversão |
 |---|---|---|
