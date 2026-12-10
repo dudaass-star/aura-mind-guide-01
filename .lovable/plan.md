@@ -8,7 +8,7 @@ Somente frontend e blocos existentes. Sem telas ou indicadores novos, banco, fun
 
 ## O que a leitura confirmou
 
-- O menu tem Geral, Mensageria, Suporte, Conteúdo e Infra; o login abre `/admin/meditacoes`.
+- O login abre `/admin/meditacoes`.
 - `RecoveryInbox` já oferece Todas, Precisa de humano, Com humano e Assumir/Devolver dentro de `/admin/mensagens?tab=recuperacao`.
 - Suporte é **por e-mail**, com rascunho sujeito a aprovação humana; E-mails administra modelos, não atendimento.
 - Indicadores tem cinco abas. Receita mistura uso; Checkout mistura conversão, PIX, disputas, retenção e recuperação.
@@ -70,7 +70,7 @@ Recuperação ganha acesso no menu, não tela nova.
 
 ## Recuperação: item próprio, sem duplicar a operação
 
-**Sim, recomendo item próprio.** Assumir uma conversa não deve exigir procurar dentro de Mensagens. Reutilizar `/admin/mensagens?tab=recuperacao`; não criar outra tela ou `/admin/recuperacao`.
+**Sim, recomendo item próprio.** Reutilizar `/admin/mensagens?tab=recuperacao`; não criar outra tela ou `/admin/recuperacao`.
 
 Manter as abas como acesso alternativo, com nomes “Conversas com a Aura” e “Recuperação de checkout”; o título acompanha a aba. Preservar o padrão Todas, filtros, contadores e regras da fila. O menu, as abas, recarga e voltar/avançar devem concordar com a URL.
 
