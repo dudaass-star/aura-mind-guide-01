@@ -288,6 +288,13 @@
       "when": 1796913129257,
       "tag": "0040_verify_admin_page_metrics_access",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796923523134,
+      "tag": "0041_new_sales_origin_and_versioned_page_history",
+      "breakpoints": true
     }
   ]
 }

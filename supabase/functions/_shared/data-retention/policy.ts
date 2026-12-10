@@ -118,6 +118,7 @@ export const personalColumns = new Set([
   "payload",
   "metadata",
   "meta",
+  "sale_origin",
   "provider_response",
   "headers",
   "attachments",

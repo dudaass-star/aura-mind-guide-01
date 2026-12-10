@@ -21,6 +21,15 @@ const p = {
   email: "lead@example.invalid",
   phone: "5511999990000",
 };
+Deno.test("origem: R2/R4 descartam JSON completo, R3 exclui checkout e R1 preserva", () => {
+  const row = { sale_origin: { flow: "/v7/checkout", utm_campaign: "Campanha" }, status: "completed" };
+  const schema = { sale_origin: { nullable: true, type: "jsonb" } };
+  for (const kind of ["identity_5y", "requested"] as const) {
+    assertEquals(patchFor("checkout_sessions", row, schema, kind), { sale_origin: null });
+  }
+  assertEquals(patchFor("checkout_sessions", row, schema, "content_12m"), {});
+  assertEquals(shouldDelete("checkout_sessions", "unpaid_12m"), true);
+});
 Deno.test("conteúdo: cancelamento atual há 12 meses, quem voltou não entra", () => {
   assertEquals(automaticCase(p, now, null, null, null), "content_12m");
   for (const status of ["active", "past_due", "canceling", "demo"]) {

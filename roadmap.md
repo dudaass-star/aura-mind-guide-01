@@ -1,3 +1,10 @@
+## Origem das vendas novas — plano aprovado
+- [x] Lote 1: migração 0041, validador/primeira origem e guarda; testes simulados e tipos verificados, apenas os dois consumidores da guarda reimplantados. Sem origem em checkout nem foto v2; parado para conferência.
+- [ ] Lote 2: conectar origem pós-resposta e implantar somente create-checkout/criar-pix-recorrente-woovi; aguarda conferência do lote 1.
+- [ ] Lote 3: captura frontend nas vendas novas; aguarda conferência do lote 2.
+- [ ] Lote 4: RPC/foto v2 e comparativo administrativo; aguarda conferência do lote 3.
+- Não publicar; sem backfill, reativação, reautorização, troca de plano ou mudanças em mensagens.
+
 ## Indicadores — Fase 8, etapa 2
 - [x] Lote 1: Receita e base + Uso e custos; 34 testes/103 asserções e Playwright das duas abas/Visão geral passaram. Build OK, sem publicação. Parado para conferência do dono.
 - [x] Lote 2: Receita histórica, consulta/foto leve, Conversão/comparativo e Cancelamentos; 288 linhas preenchidas, acessos e telas simuladas conferidos. Sem publicar; parado para conferência.

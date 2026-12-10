@@ -59,6 +59,27 @@ Deno.test("dry-run do motor real: candidato antigo, nenhuma escrita", async () =
   assertEquals(result.deleted, 0);
   assertEquals(f.writes(), 0);
 });
+Deno.test("manifesto: checkout inclui origem completa e agregados versionados ficam fora da guarda", async () => {
+  let sale_origin = { flow: "/v7/checkout", lp: "v7", version: 1 };
+  const f = fixture(old, {
+    read: async (table: string) => {
+      assertEquals(table.startsWith("admin_page_metrics_daily"), false);
+      return table === "checkout_sessions"
+        ? [{ id: "checkout", email: old.email, created_at: "2020-01-01", status: "created", sale_origin }]
+        : [];
+    },
+  });
+  const schema = { profiles: {}, checkout_sessions: { sale_origin: { nullable: true, type: "jsonb" } } };
+  const first = await buildPlan(f.store, old, "unpaid_12m", [old], schema);
+  const op = first.operations.find((op) => op.table === "checkout_sessions")!;
+  assertEquals(first.blocked, []);
+  assertEquals(op.action, "delete");
+  assertEquals(op.before.sale_origin, sale_origin);
+  sale_origin = { ...sale_origin, lp: "v8" };
+  const next = await buildPlan(f.store, old, "unpaid_12m", [old], schema);
+  assertEquals(first.fingerprint === next.fingerprint, false);
+  assertEquals(f.writes(), 0);
+});
 Deno.test("falha de leitura preserva e não apresenta falso sucesso", async () => {
   const f = fixture(old, {
     read: async (table: string) => {

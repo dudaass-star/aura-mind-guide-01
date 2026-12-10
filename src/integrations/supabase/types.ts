@@ -183,6 +183,94 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_page_metrics_daily_versions: {
+        Row: {
+          ad: number
+          card_clicked: number
+          card_declined: number
+          card_mounted: number
+          card_paid: number
+          checkout: number
+          computed_at: string
+          coverage_complete: boolean
+          cta: number
+          day: string
+          engaged: number
+          humans: number
+          metrics_version: number
+          mobile: number
+          observed_events: number
+          page: string
+          paid: number
+          pix_abandoned: number
+          pix_copied: number
+          pix_generated: number
+          pix_modal: number
+          pix_paid: number
+          registered: number
+          scroll50: number
+          suspicious: number
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad?: number
+          card_clicked?: number
+          card_declined?: number
+          card_mounted?: number
+          card_paid?: number
+          checkout?: number
+          computed_at?: string
+          coverage_complete?: boolean
+          cta?: number
+          day: string
+          engaged?: number
+          humans?: number
+          metrics_version?: number
+          mobile?: number
+          observed_events?: number
+          page: string
+          paid?: number
+          pix_abandoned?: number
+          pix_copied?: number
+          pix_generated?: number
+          pix_modal?: number
+          pix_paid?: number
+          registered?: number
+          scroll50?: number
+          suspicious?: number
+          type: string
+        }
+        Update: {
+          ad?: number
+          card_clicked?: number
+          card_declined?: number
+          card_mounted?: number
+          card_paid?: number
+          checkout?: number
+          computed_at?: string
+          coverage_complete?: boolean
+          cta?: number
+          day?: string
+          engaged?: number
+          humans?: number
+          metrics_version?: number
+          mobile?: number
+          observed_events?: number
+          page?: string
+          paid?: number
+          pix_abandoned?: number
+          pix_copied?: number
+          pix_generated?: number
+          pix_modal?: number
+          pix_paid?: number
+          registered?: number
+          scroll50?: number
+          suspicious?: number
+          type?: string
+        }
+        Relationships: []
+      }
       asaas_payments: {
         Row: {
           amount_cents: number
@@ -935,6 +1023,7 @@ export type Database = {
           recovery_stage1_sent_at: string | null
           recovery_stage2_sent_at: string | null
           recovery_stage3_sent_at: string | null
+          sale_origin: Json | null
           status: string
           stripe_session_id: string | null
           wa_copiou_20min_sent_at: string | null
@@ -964,6 +1053,7 @@ export type Database = {
           recovery_stage1_sent_at?: string | null
           recovery_stage2_sent_at?: string | null
           recovery_stage3_sent_at?: string | null
+          sale_origin?: Json | null
           status?: string
           stripe_session_id?: string | null
           wa_copiou_20min_sent_at?: string | null
@@ -992,6 +1082,7 @@ export type Database = {
           recovery_stage1_sent_at?: string | null
           recovery_stage2_sent_at?: string | null
           recovery_stage3_sent_at?: string | null
+          sale_origin?: Json | null
           status?: string
           stripe_session_id?: string | null
           wa_copiou_20min_sent_at?: string | null
