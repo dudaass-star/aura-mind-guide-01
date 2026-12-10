@@ -8,37 +8,34 @@ Somente frontend, mesmas funções/RPCs, cálculos e denominadores. Sem métrica
 
 ## 1. Cinco números-chave
 
-| Cartão | Valor e fonte existente | Comparação/tendência | Definição no “?” |
+| Cartão | Valor/fonte existente | Comparação e tendência | “?” |
 |---|---|---|---|
-| **Receita recebida em mensalidades** | Soma de `paidRows` por data de pagamento, `receivedCents ?? cents`, todos os meios e independente do filtro inferior. | Δ absoluta e % contra o período realizado anterior; minilinha diária. | Ciclos mensais integrais; entradas no dia do pagamento; semana paga fora. |
-| **Assinantes pagantes ativos** | `revenueReconciliation.recurring.customers`, pessoas com mensalidade cheia paga e cobertura vigente; não usar o legado `activeSubscribers`. | Hoje **sem Δ nem tendência: “posição atual · sem histórico v10 preservado”**, pela auditoria abaixo. Marcar “base parcial” se aplicável. | Estoque atual, não entradas do período nem potencial contratado. |
-| **Cancelamento recorrente** | `recRate` do último mês fechado de `admin-monthly-churn`, com mês e perdas/base. | Δ em **pontos percentuais** contra o mês fechado anterior; minilinha mensal. Alta = ruim. | Perdidos ÷ (assinantes no dia 1º + novos mensais); semana paga fora; troca de plano não é perda. |
-| **Conversão da primeira mensalidade** | `converted ÷ conversionRows.length`, todos os meios, coorte do Panorama; sem denominador = “—”, não 0%. | Δ em **pontos percentuais** contra a coorte anterior; minilinha de previstas × pagas, não taxa diária inventada. | Pagas do previsto pelo vencimento original; tardio permanece; semanas não vencidas ficam fora. |
-| **Sessões guiadas concluídas** | Total de `completed` pela data agendada, sem demo, igual à soma da estrela-guia. | Δ absoluta e % contra o período anterior; minilinha semanal. | Estrela-guia; semanas BRT de segunda a domingo; atual/parcial identificada. |
+| **Receita recebida em mensalidades** | `paidRows` por data de pagamento, `receivedCents ?? cents`, todos os meios, independente do filtro inferior. | Δ absoluta/% contra o período realizado anterior; minilinha diária. | Ciclos mensais; semana paga fora. |
+| **Assinantes pagantes ativos** | `revenueReconciliation.recurring.customers`; mensalidade cheia paga e cobertura vigente. Não usar `activeSubscribers`. | Hoje **“posição atual · sem histórico v10 preservado”**, sem Δ/tendência; marcar base parcial. | Estoque atual, não entradas nem potencial. |
+| **Cancelamento recorrente** | `recRate` do último mês fechado de `admin-monthly-churn`, com mês e perdas/base. | Δ em **p.p.** contra o mês fechado anterior; minilinha mensal. Alta = ruim. | Perdidos ÷ (base dia 1º + novos mensais); troca de plano não é perda. |
+| **Conversão da primeira mensalidade** | `converted ÷ conversionRows.length`, todos os meios; sem denominador = “—”, não 0%. | Δ em **p.p.** contra a coorte anterior; minilinha previstas × pagas, não taxa diária nova. | Vencimento original; tardio permanece; não vencidas fora. |
+| **Sessões guiadas concluídas** | Total `completed` pela data agendada, sem demo, igual à estrela-guia. | Δ absoluta/% contra o período anterior; minilinha semanal. | Semanas BRT, segunda–domingo; parcial identificada. |
 
-O cartão de sessões compara totais em períodos iguais; a leitura **por semana** fica no primeiro gráfico secundário, sem inventar média. Churn permanece mensal, com mês explícito, sem rateio para 7/30/90 dias. Não usar `metrics.churnRate`, cuja coorte é exclusiva do cartão.
+Sessões compara totais em períodos iguais; a leitura por semana será o primeiro secundário, sem média nova. Churn continua mensal, sem rateio; não usar `metrics.churnRate`, exclusivo do cartão.
 
-## 2. Comparação e carregamento
+## 2. Comparação, fotos e carregamento
 
-- Helper puro calcula o período anterior imediato em datas civis BRT. Para realizados, o fim corrente é limitado a hoje e o anterior tem o **mesmo número de dias realizados**; assim, “Mês atual” não compara alguns dias com um mês inteiro. Exibir as duas datas. Previsões mantêm o período original completo.
-- `admin-business-dashboard` atual e anterior em paralelo, `queryKey` com datas/`refreshKey`, `staleTime` de 5 minutos. Valores atuais não esperam o anterior; só as variações carregam.
-- **Uma única chamada extra fria**: o Panorama anterior. A base atual reutiliza `metrics`; um hook compartilha a query existente `['admin-monthly-churn', 6]` entre cartão e gráfico. Nenhuma segunda chamada a `admin-engagement-metrics` nem consulta a provedores.
-- Cache evita chamadas ao voltar à aba/período. “Atualizar” revalida ambos. Falha do anterior preserva os atuais e oferece retry.
-- Dinheiro/contagem: Δ absoluta e relativa; taxas: p.p. Base anterior zero = “sem base percentual”; ambos zero = neutro; denominador ausente = “sem base”, não zero. Período futuro = sem comparação realizada.
-- Sempre seta + texto + cor: bom `primary`, ruim `destructive`, neutro `muted-foreground`; churn tem polaridade invertida.
+- Helper puro calcula o período anterior em datas civis BRT. Para realizados, o fim atual é limitado a hoje e o anterior tem o **mesmo número de dias realizados**; exibir ambas as datas. Previsões mantêm o período original.
+- `admin-business-dashboard` atual/anterior em paralelo, `queryKey` com datas/`refreshKey`, `staleTime` 5 min. Valores atuais não esperam o anterior. **Uma única chamada extra fria**: o Panorama anterior.
+- Base atual reutiliza `metrics`; hook compartilha `['admin-monthly-churn', 6]`. Nenhuma segunda chamada a `admin-engagement-metrics` ou provedores. Cache evita repetição; “Atualizar” revalida ambos; erro anterior preserva o atual e oferece retry.
+- Dinheiro/contagem: Δ absoluta/relativa; taxas: p.p. Base zero = “sem base percentual”; ambos zero = neutro; denominador ausente = “sem base”; futuro = sem comparação. Sempre seta + texto + cor (`primary`/`destructive`/muted), com polaridade invertida no churn.
 
 ### Auditoria das fotos de pagantes
 
-- A tabela `admin_metrics_snapshots` existe desde **04/07/2026** e tem `window_key` como chave primária. O lote a cada 5 minutos faz **UPSERT por janela**, substituindo a foto anterior; não grava uma série temporal.
-- Hoje há **5 linhas**, todas **v10**, todas com `revenueReconciliation.recurring.customers` e valor **168**: `today`, `7d`, `14d`, `30d`, `90d`. Foram computadas entre **02:30:23 e 02:31:18 UTC de 10/12/2026**, com `date_to=09/12/2026`. São cinco recortes atuais, não cinco datas: **cobertura histórica v10 = 0 dias**.
-- A versão v10 entrou na fase 5, commit de **09/12/2026**. Não há fotos anteriores preservadas para comparar; as cinco atuais guardam o campo com a definição exigida.
-- O frontend admin já pode ler: existe `GRANT SELECT` para autenticado e política `has_role(auth.uid(), 'admin')`. Não precisa de backend, RLS ou RPC novo, mas isso não cria histórico.
-- **Vale o segundo caso.** O cartão permanece “posição atual · sem histórico v10 preservado”. Não mostrar “comparação disponível a partir de” uma data fictícia: com a sobrescrita atual, nenhuma data futura resolve. O marco v10 conhecido é 10/12/2026, mas ele não está preservado como ponto histórico.
+- `admin_metrics_snapshots` existe desde **04/07/2026**, com `window_key` como chave primária. O lote de 5 minutos faz **UPSERT por janela**, substituindo a foto; não grava série temporal. A v10 entrou na fase 5, commit de **09/12/2026**.
+- Hoje: **5 linhas, 5 v10, 5 com o campo exigido**, todas `recurring.customers=168`, nas janelas `today/7d/14d/30d/90d`; computadas entre **02:30:23 e 02:31:18 UTC de 10/12/2026**, `date_to=09/12/2026`. São recortes atuais, não datas históricas: **cobertura v10 = 0 dias**.
+- O frontend admin já pode ler (`GRANT SELECT` autenticado + política `has_role(...,'admin')`), sem backend/RLS/RPC novo. Não há fotos anteriores preservadas.
+- **Vale o segundo caso.** Exibir “posição atual · sem histórico v10 preservado”. Não prometer “comparação disponível a partir de” data fictícia: a sobrescrita atual não criará histórico. O marco v10 conhecido, 10/12/2026, não está preservado como ponto histórico.
 
 ### Gráfico principal de receita
 
-- Usar exatamente os `paidRows` e `receivedCents ?? cents` do primeiro cartão, todos os meios, por data de pagamento. A granularidade é só apresentação: **até 45 dias = diária; 46–180 = semanal BRT; acima de 180 = mensal BRT**. Agrupar os mesmos valores, sem fórmula nova; último grupo parcial identificado.
-- A segunda linha usa o Panorama anterior já previsto, **sem chamada adicional**: atual em `chart-2`, anterior tracejada em `muted-foreground`. Alinhar pela posição relativa do período e mostrar as duas datas reais no tooltip. Falha/ausência do anterior remove só essa linha, nunca a atual.
+- Mesmos `paidRows`/`receivedCents ?? cents` do primeiro cartão, todos os meios. Só muda a apresentação: **até 45 dias = diária; 46–180 = semanal BRT; >180 = mensal BRT**. Agrupar os mesmos valores; identificar grupo parcial.
+- Linha anterior tracejada usa o Panorama anterior já previsto, **sem chamada adicional**. Alinhar pela posição relativa e mostrar as datas reais no tooltip. Falha do anterior remove só sua linha.
 
 ## 3. Wireframe
 
@@ -46,9 +43,7 @@ O cartão de sessões compara totais em períodos iguais; a leitura **por semana
 ┌ Indicadores do negócio                    [Recuperação de checkout] ┐
 │ [30 dias] [De] [Até] [Aplicar] [Atualizar]  10/11–09/12/2026 · BRT │ ← fixo só nesta aba
 └ Comparação: 10/10–09/11/2026 · realizados até hoje                 ┘
-
-[!] Conciliação incompleta · Conversão parcial · 3 avisos  [Ver detalhes]
-    (faixa só quando existir aviso; detalhes abrem nela)
+[!] Conciliação · Conversão parcial · 3 avisos             [Detalhes]
 
 ┌ Receita em mensalidades ? ┐ ┌ Pagantes ativos ? ┐ ┌ Cancelamento ? ┐
 │ R$ 12.345,67              │ │ 168               │ │ 4,8% · nov/26  │
@@ -56,13 +51,12 @@ O cartão de sessões compara totais em períodos iguais; a leitura **por semana
 │ ── diária                 │ │ sem histórico v10 │ │ ── mensal      │
 └───────────────────────────┘ └───────────────────┘ └────────────────┘
 ┌ Conversão da 1ª mensalidade ? ┐ ┌ Sessões concluídas ? ┐
-│ 66,7%                         │ │ 137                  │
-│ ↑ +4,2 p.p. · melhor          │ │ ↑ +12 · +9,6%        │
+│ 66,7% · ↑ +4,2 p.p.           │ │ 137 · ↑ +12/+9,6%    │
 │ ── previstas × pagas          │ │ ── semanal           │
 └───────────────────────────────┘ └──────────────────────┘
 
 GRÁFICO PRINCIPAL — Receita recebida ao longo do tempo ?
-[atual diária/semanal/mensal + anterior tracejada; datas reais no tooltip]
+[atual diária/semanal/mensal + anterior tracejada; datas no tooltip]
 
 ACOMPANHAMENTO DO NEGÓCIO
 ┌ Sessões guiadas concluídas por semana ? ┐
@@ -82,9 +76,7 @@ ACOMPANHAMENTO DO NEGÓCIO
 └───────────────────────────────────────────────────────────────────────┘
 
 DETALHES E FONTES
-[Comparativo do mês anterior × atual]
-[Fontes, critérios e atualizações dos provedores]
-[Consultar mensalidades por dia]
+[Comparativo mensal] [Fontes/critérios/provedores] [Consulta por dia]
 [Avisos de sessão: grupos, motivos e 20 recentes]
 ```
 
@@ -92,17 +84,15 @@ DETALHES E FONTES
 
 | Atual | Depois |
 |---|---|
-| Cabeçalho/seletor BRT | Mesmos dados e URL; barra fixa sob o cabeçalho admin somente na Visão geral. Datas personalizadas recolhíveis no celular. |
-| Título “Panorama do negócio”/período | Hierarquia “Visão geral” + período/comparação, sem duplicar o título global. |
-| Cinco totais de mensalidades | Cartão secundário de mensalidades, ainda afetados por meio e Quantidade/R$. |
-| Receita diária hoje embutida nas mensalidades | Gráfico principal próprio, com granularidade responsiva e linha anterior da mesma query. |
-| Estrela-guia | Primeiro gráfico secundário, logo após receita; tabela recolhível. |
-| Avisos de sessão | Resumo na faixa superior; grupos/motivos/recentes no recolhível final. |
-| Previstas × recebidas | Secundário seguinte, com filtros e legenda atuais. |
-| Comparativo do mês | Recolhível final, mesmo cálculo de ritmo no mesmo dia. |
-| Pessoas + sessões diárias | Dois secundários lado a lado no desktop e empilhados no celular. |
-| Churn + Semana paga/consolidado | Bloco seguinte; KPIs, filtros, gráfico, conversão e critérios preservados; tabela recolhível. |
-| Fontes/critérios + consulta por dia | Recolhíveis finais, mantendo avisos, clientes e timestamps. |
+| Cabeçalho/seletor BRT | Barra fixa somente na Visão geral; mesma URL; datas recolhíveis no celular. |
+| Título “Panorama”/período | “Visão geral” + período/comparação, sem título duplicado. |
+| Receita diária | Gráfico principal com granularidade responsiva e anterior da mesma query. |
+| Estrela-guia | Primeiro secundário, logo após receita; tabela recolhível. |
+| Cinco totais + previstas × recebidas | Secundário seguinte; filtros, unidades e legenda preservados. |
+| Avisos de sessão | Resumo superior; grupos/motivos/recentes no recolhível final. |
+| Pessoas + sessões diárias | Dois secundários, lado a lado no desktop. |
+| Churn + Semana paga/consolidado | Bloco seguinte; KPIs, coorte, filtros e critérios preservados; tabela recolhível. |
+| Comparativo mensal, fontes e consulta por dia | Recolhíveis finais; cálculos, clientes e timestamps mantidos. |
 
 ## 5. Padrão visual reutilizável
 
