@@ -30,7 +30,7 @@ Sessões compara totais em períodos iguais; a leitura por semana será o primei
 - `admin_metrics_snapshots` existe desde **04/07/2026**, com `window_key` como chave. O lote de 5 minutos faz **UPSERT**, substituindo a foto; não grava série. A v10 entrou em **09/12/2026**.
 - Hoje: **5 linhas, 5 v10, 5 com o campo exigido**, todas `recurring.customers=168`, nas janelas `today/7d/14d/30d/90d`; computadas entre **02:30:23 e 02:31:18 UTC de 10/12/2026**, `date_to=09/12/2026`. São recortes atuais, não datas históricas: **cobertura v10 = 0 dias**.
 - O frontend admin já pode ler (`GRANT SELECT` autenticado + política `has_role(...,'admin')`), sem backend/RLS/RPC novo. Não há fotos anteriores preservadas.
-- **Vale o segundo caso.** Exibir “posição atual · sem histórico v10 preservado”. Não prometer “comparação disponível a partir de” data fictícia: a sobrescrita atual não criará histórico. O marco v10 conhecido, 10/12/2026, não está preservado como ponto histórico.
+- **Vale o segundo caso.** Exibir “posição atual · sem histórico v10 preservado”. Não prometer data futura: a sobrescrita não criará histórico. O marco v10 de 10/12/2026 não está preservado para comparar.
 
 ### Gráfico principal de receita
 
