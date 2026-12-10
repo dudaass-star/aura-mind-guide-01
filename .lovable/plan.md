@@ -23,9 +23,9 @@ Mapa: volumes/médias/tempo/ativos/Jornadas→detalhes; latência/falhas/turnos/
 ## 3. Conversão e recuperação
 Onde perdemos pessoas e onde começa a continuidade?
 4cartões: Abriu landing(humanas); Abriu checkout(sessões),ambos consulta; Começou/Pagou(metrics.checkoutCreatedTotalInPeriod/checkoutCompletedTotalInPeriod). “?”: registrados/suspeitos,sessão≠pessoa,agregados deduplicados incluindo sem vínculo,não soma atribuições.
-Navegação: delta/↑favorável/minilinha pela consulta/foto. Começou/Pagou sem delta/minilinha. Taxa Landings→checkout por interseção humana; Começou→Pagou mesmos agregados; checkout aberto→Começou sem taxa. Taxa entre etapas≠delta.
+Navegação: delta/↑/minilinha consulta/foto; Começou/Pagou sem delta/série. Taxas: Landings→checkout interseção humana; Começou→Pagou agregados; aberto→Começou sem taxa. Taxa≠delta.
 Duas tabelas dinâmicas/volume: vazio→“(sem identificação)”. Landings: registradas/suspeitas/humanas/engajadas/scroll50/CTA/checkout/forma/PIX/cartão aproximado. Checkouts: abriu; PIX modal→gerou→copiou→pagou/abandonou; cartão montou→clicou pagar→recusado→pagou aproximado. Taxas por humanas/aberturas,mesma coorte; scroll/recusa não são requisitos.
-Mensal desde01/09; atividade first/last/dias observados,não publicação; avisar dias distintos. Suspeitas(contagem/%registradas) à parte/fora das taxas. %anúncio/%celular sobre humanas/aberturas. Amostra proposta: base<100 ou vendas<10,aviso neutro,não meta.
+Mensal01/09; datas/dias observados≠publicação,avisar dias distintos. Suspeitas(contagem/%registradas) separadas/fora das taxas; %anúncio/%celular por humanas/aberturas. Amostra: base<100 ou vendas<10,aviso neutro,não meta.
 ```text
 4 números → dois pares com quebra de identidade → 1ª mensalidade separada
 Tendência mensal humana/checkout → Landings | Checkouts
@@ -40,7 +40,7 @@ Dentro do que venceu, o que foi pago ou aguarda cobrança?
 ```text
 4 números → barras por vencimento → tabela/pessoas recolhidas → Disputas intacto
 ```
-Mapa: diário→topo/barras; pagos+aguardando+semTentativa+negados=venceram; valorPago não é pessoas. Tabela/valor/negados/definições/Atualizar→detalhes. Situação atual,não caixa; Asaas condicional preservado. DisputasPixPanel/defesa/números/listas/erros intactos; avisos disponíveis→faixa.
+Mapa: diário→topo/barras(pagos+aguardando+semTentativa+negados=venceram); valorPago≠pessoas. Tabela/valor/negados/definições/Atualizar→detalhes; atual≠caixa. Asaas condicional/DisputasPixPanel intactos; avisos→faixa.
 
 ## 5. Cancelamentos e retenção
 Quem fica, quem cancela e o que se comprova depois do contato?
@@ -53,14 +53,14 @@ Principal semanal segunda→domingo BRT: refazer A/C por semana recortada; atual
 Mapa: cartões→topo; eventos/dia/gateway/pausas/motivos/diagnóstico integral→detalhes; tiers/D8–D30(60dias)→secundários; cobertura→faixa. RPC aceite≠pagamento; churn voluntário/involuntário é consolidado,não recLosses; separar.
 
 ## Técnica: consulta, leitura completa e foto
-RPC read-only por migração: has_role(auth.uid(),admin),service_role explícito para foto; negar anon/PUBLIC/não-admin. STABLE/SECURITY DEFINER/search_path fixo. Dias BRT/fim exclusivo/corte/versão; saída agregados/cobertura,sem IDs/UA/meta. Agregar antes do teto1000,paginar grupos.
+RPC STABLE/SECURITY DEFINER/search_path fixo,read-only: has_role(auth.uid(),admin) ou service_role/foto; negar anon/PUBLIC/não-admin. Datas BRT/fim exclusivo/corte/versão; agregados/cobertura sem IDs/UA/meta,teto1000 não corta agregação.
 Primeiro landing_view por(created_at,id)→meta.lp; primeiro page_view→meta.path; nunca lp do checkout. Suspeita=landing_view viewport1920x1080 e nenhum evento além de landing_view/ad_landing; estimativa. Humanas=registradas−suspeitas; engajadas=outro evento. PIX: pix_copy.checkoutSessionId→checkout_sessions.id/completed,deduplicar/validar/recusar ambiguidade. Cartão=embedded_mounted+return_view,aproximado; união no total evita duplicação. Não usar purchase_confirmed/subscription_confirmed/pix_authorized/form_submit. Anúncio=ad_landing ou fbclid/utm_ em search; celular=ua iphone/android/mobile. Normalizar identificação sem dados pessoais/query/fragmento,não lista fixa.
-26.379eventos11/11–10/12,teto1000 corta limites20k/30k sem ordem. Cobertos→RPC; restantes/sessões legadas→leitura compartilhada/paginada,cursor(created_at,id),corte/cache/erros; CAPI janela fixa.
-SELECT candidato90dias/59.889eventos:**705,7ms** versus8s authenticated. Índices created_at/step+created_at/eventos e id/status/sessões existentes; sem índice novo. Lote2 mede RPC final authenticated; acima8s,revisar execução/índice antes de liberar.
+26.379eventos11/11–10/12,teto1000 corta20k/30k. Cobertos→RPC; restos/sessões→paginação compartilhada,cursor(created_at,id),corte/cache/erro; CAPI janela fixa.
+SELECT90dias/59.889eventos:**705,7ms** versus8s authenticated. Índices data/step/eventos,id/status/sessões já existem; sem novo índice. Medir RPC final authenticated no lote2; acima8s,revisar execução/índice.
 **admin_page_metrics_daily:** PK(dayBRT,type landing/checkout,page); contagens etapas/humanas/registradas/suspeitas/engajadas/anúncio/celular/união paga/métodos; versão/computed_at/cobertura. Só agregados,numeradores,não média de taxas; sem IDs/meta/PII. RLS SELECT admin,grants explícitos,escrita service_role,anon sem acesso. Guarda indefinida em politica-dados.md,fora R1–R4.
 Dedup:9landing/11checkout atravessam dias. Foto atribui sessão/tipo ao primeiro dia de entrada **no mês BRT**,etapas mensais; meses completos somam essa versão. Customizado/cruzamento de meses→RPC exata,não soma de distintos diários.
 Cron93 ativo5min/foto: bloco isolado/upsert idempotente,falha loga/segue,snapshots/daily intactos. **Revisar60dias**(PIX até55d21h,6>30dias),consultar meses para dedup/atualizar entrada; varredura antiga rotativa no mesmo job cobre maiores atrasos enquanto fonte existe. Desligar flag/reimplantar foto,não cron.
-Backfill01/09/2026 mensal pela foto,rerodável sem duplicar,corte registrado/grupos reconciliados. Não recompõe apagados; fonte reduzida não substitui foto confiável por zero,gera aviso. Preservar histórico após exclusões12meses,não apagar dados existentes.
+Backfill01/09/2026 mensal/foto,rerodável sem duplicar,corte/grupos reconciliados. Apagados não recompostos; fonte reduzida gera aviso,não substitui foto confiável. Histórico preservado após exclusões12meses; não apagar dados.
 Mês completo coberto→foto; atual/customizado/sem versão→RPC/cache5min. Vendas desde01/09(PIX agosto3/62,depois95–97%); sem base,sem delta. Atual parcial,pagamento tardio atualiza coorte/computed_at.
 
 ## Números que mudam e testes
@@ -72,5 +72,5 @@ Simulados: âncoras/dedup/desconhecido/suspeitas/dimensões/PIX/cartão/overlap;
 1. Receita+Uso, só frontend. **Parar para conferência.**
 2. Migração(consulta+foto), Conversão/comparativo e Cancelamentos. **Parar.**
 3. PIX. **Parar.** Testar entre lotes isola risco; não publicar.
-Compartilhados: grupos opcionais AdminAlertStrip/pontos-lacunas AdminSparkline,defaults iguais; Visão geral intacta. Disputas/PaymentDunning/fila/botões preservados,no máximo contêiner; montar/recolher não age.
-Próximo plano, só listar: origem(page/lp/src/utm/anon_session_id) em checkout_sessions via create-checkout/criar-pix-recorrente-woovi; instrumentar /oracoes, escolha de plano da degustação, PIX WhatsApp e /reativar; 1ª mensalidade por página. Não executar nesta etapa.
+Compartilhados: grupos AdminAlertStrip/pontos-lacunas AdminSparkline opcionais,defaults iguais; Visão geral intacta. Disputas/PaymentDunning/fila/botões intactos,no máximo contêiner,montagem não age.
+Próximo plano: origem(page/lp/src/utm/anon_session_id) no checkout_sessions via create-checkout/criar-pix-recorrente-woovi; instrumentar /oracoes/plano degustação/PIX WhatsApp/reativar; 1ª mensalidade por página. Não executar agora.
