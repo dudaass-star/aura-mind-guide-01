@@ -1,9 +1,9 @@
 # Origem das vendas novas
 
 ## Escopo
-Só vendas novas no checkout normal de create-checkout/criar-pix-recorrente-woovi. Origem opcional; cobrança/acesso/recuperação/CAPI intactos. Pausas; não publicar.
+Só vendas novas no checkout normal de create-checkout/criar-pix-recorrente-woovi. Origem opcional; cobrança/acesso/recuperação/CAPI intactos. Não publicar.
 
-Entra sale_origin/validação/guarda, quatro telas, helpers/painel/foto v2. Sem checkout artificial/sale_origin_operations.
+Entra sale_origin/validação/guarda, quatro telas, helpers/painel/foto v2. Sem sale_origin_operations.
 
 Extensões futuras: recovery-agent/pix-buttons, pix-reauth-router, change-subscription-plan, cancel-subscription, ReautorizarPix.tsx, RetentionOfferDialog.tsx, reauthorize/recovery_replace e links nas mensagens. /pagamento/customer-portal intactos, sem checkout.
 
@@ -29,7 +29,7 @@ UTMs até 80 caracteres; src até 32. Aceitar letras Unicode/acentos, números, 
 
 Telefone/CPF: sequências **máximas** de 9–14 dígitos, ignorando espaço/ponto/hífen/parênteses; não substrings de IDs maiores. IDs puros de 15+ aceitos dentro do teto. Confirmadas 146 visitas/IDs de 18 dígitos em utm_campaign/content/term nos últimos 60 dias.
 
-Src mesmo formato, sem catálogo: hero/sticky/header/pricing/final/demo válidos. Formato bloqueia casos pessoais pedidos, não garante significado do nome; não capturar formulário.
+Src mesmo formato, sem catálogo: hero/sticky/header/pricing/final/demo válidos. Formato bloqueia os casos pedidos, não todo significado pessoal; não capturar formulário.
 
 ad_click booleano/null registra presença do parâmetro de clique, sem copiar seu valor; UTM sozinho não prova clique. Origem declarada não prova pagamento.
 
