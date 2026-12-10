@@ -2,7 +2,7 @@
 
 ## Escopo e regras verificadas
 
-Só frontend; números preservados, exceto custo de IA por pagante e retenção por pessoas aprovados pelo dono. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens/claro/escuro aprovados; Visão geral intacta.
+Só frontend; números preservados, exceto custo de IA por pagante, retenção por pessoas e correções do funil aprovados pelo dono. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens/claro/escuro aprovados; Visão geral intacta.
 
 Auditoria: trocar abas não repete métricas; Atualizar preservado. Fotos terminam hoje: **zero chamada anterior de `admin-engagement-metrics`** (recálculo/provedores). Histórico real: só 10/12/2026, uma versão; sem base anterior/backfill.
 
@@ -57,14 +57,22 @@ Mapa: mensagens/média diária/mensagens por sessão/tempo médio/ativos atuais 
 
 **Pergunta:** Onde perdemos pessoas e onde começa a continuidade?
 
-| Etapa / fonte carregada | Definição/base |
+| Número-chave / fonte | Definição/base e taxa permitida |
 |---|---|
-| Abriu /v2: `LandingEngagementPanel.views` | Sessões anônimas distintas, `landing_view` no período |
-| Começou: `CheckoutFunnelPanel.uniq('form_submit')` | Sessões anônimas que enviaram formulário, não `page_view` |
-| Pagou: linha `PAGOU`, cartão + PIX | Sessões `status='paid'` criadas no período, excluindo domínio de teste |
-| 1ª mensalidade: Panorama `conversion.converted` | Coorte por vencimento no período, paga até hoje; semanas futuras fora |
+| Abriu a /v2: `landing_view` | Sessões anônimas distintas no período, sem IDs vazios |
+| Abriu o checkout: `page_view` | Sessões anônimas distintas; taxa da /v2 usa apenas a interseção dos mesmos `anon_session_id` ÷ sessões da /v2 |
+| Começou o checkout: `metrics.checkoutCreatedTotalInPeriod` | Agregado carregado, deduplicado entre cartão e PIX; não `form_submit` |
+| Pagou: `metrics.checkoutCompletedTotalInPeriod` | Agregado carregado, mesma base de Começou; taxa = Pagou ÷ Começou, sem denominador → “—” |
 
-**Não há população comum comprovada:** anônimos de /v2 não necessariamente são os formulários, pagamento conta sessões com outra identidade, mensalidade usa coorte de vencimento. Um percurso visual sem taxa/barras de queda entre incompatíveis; primeira mensalidade separada com aviso. Fontes e números antigos não são corrigidos.
+Os **4 números-chave** têm “?” com fonte/identidade/filtro; sem variação anterior/minilinha (não chamar métricas anteriores). Taxas entre etapas não são variações temporais. Começou→Pagou reutiliza os dois agregados existentes, sem consulta extra, recalcular denominadores ou misturar contagens cruas por método.
+
+Auditoria de 11/11–10/12 BRT: 1.196 sessões com `page_view`, 825 também com `landing_view`, 41 com `form_submit`; nenhuma identidade comum entre `purchase_confirmed` e `page_view`. A taxa /v2→checkout usa **825 ÷ total de sessões da /v2**, não 1.196 ÷ esse total nem 825 ÷ 1.196. A leitura confirmou 13.741 sessões da /v2 (6,0% com checkout identificado); aberturas de checkout sem landing no período permanecem no total, fora desse numerador. Usar os conjuntos já lidos, compartilhados entre painéis, sem evento ou instrumento novo.
+
+**Não ligar Abriu o checkout→Começou por taxa ou barras de queda:** identidades diferentes. Separar visualmente os pares “Navegação anônima” e “Checkout criado/pago”; explicar a quebra de identidade. `form_submit` fica nos detalhes como instrumentação incompleta, nunca etapa Começou.
+
+**Correção aprovada em `CheckoutFunnelPanel`:** substituir `status === 'paid'` por `status === 'completed'` nos dois caminhos (cartão/PIX); corrige a linha PAGOU e seu numerador na linha “Conversão (pagou / formulário)”. Preservar filtros/denominadores legados, com rótulo de diagnóstico nos detalhes: essa taxa mistura sessões de checkout e eventos de formulário e **não é taxa do percurso principal**. Não deixar qualquer variante com `paid`. Histórico consultado: só `created`, `completed`, `rejected_card_type`; nenhum `paid`.
+
+Referência fornecida pelo dono: 267 começaram/139 pagaram (52,1%). Na conferência desta revisão, a foto 30d já retornou **268/139** (51,9%); são valores móveis, não constantes a implantar. 1ª mensalidade segue **separada**: `conversion.converted`, coorte por vencimento, paga até hoje; semanas futuras fora. Não conectar às quatro etapas por taxa.
 
 Panorama: mesma chave `['admin-business-dashboard',from,to,refreshKey]`, cache5min; já fresco → zero chamada, ausente → uma leitura local atual, sem provedores/refresh financeiro. Sem deltas/minilinhas das etapas; sem anterior de métricas.
 
@@ -73,12 +81,15 @@ Logo abaixo: **tabela `BillingRetentionConversion` em destaque**, mesmos 3 fluxo
 **Sem gráfico principal:** checkout não carrega datas de criação/pagamento para uma série honesta começados×pagos. Não ampliar dados/coortes; retirar aberturas acumuladas. Profundidade/posições ficam como distribuições.
 
 ```text
-Pergunta/avisos → percurso (3 etapas) + mensalidade separada
+Pergunta/avisos → 4 cartões
+Navegação: /v2 → checkout (taxa por identidade comum)
+Quebra de identidade → Começou → Pagou (taxa da mesma base)
+1ª mensalidade separada
 Tabela de cobrança/retenção/reativação
 Distribuições → detalhes analíticos/operacionais recolhidos
 ```
 
-Mapa: dois funis → um percurso; etapas intermediárias/definições/taxa antiga → consulta em detalhes, sem segundo funil; plano/CAPI7dias/Consultar Meta → detalhes, ação igual; landing profundidade → secundário, cliques/sem rolar/origens → detalhes; Match Meta/WhatsApp/checkout histórico → detalhes rotulados; recuperação/lista/links/atribuição/Mostrar mais e `PaymentDunningPanel` → recolhidos, intactos; erro/cobertura → faixa. Fila em Mensagens/atalho.
+Mapa: dois funis → percurso de dois pares; formulário/eventos intermediários/definições/taxa legada corrigida → detalhes rotulados, sem segundo funil; plano/CAPI7dias/Consultar Meta → detalhes, ação igual; landing profundidade → secundário, cliques/sem rolar/origens → detalhes; Match Meta/WhatsApp/checkout histórico → detalhes rotulados; recuperação/lista/links/atribuição/Mostrar mais e `PaymentDunningPanel` → recolhidos, intactos; erro/cobertura → faixa. Fila em Mensagens/atalho.
 
 ## 4. PIX e disputas
 
@@ -104,13 +115,15 @@ Mapa: diário → topo/barras; tabela/valor pago/negados/definições/Atualizar 
 
 | Topo | Base/comparação |
 |---|---|
-| Save Rate por pessoas | Aceitaram÷(aceitaram+cancelaram), `user_id`, mesmos eventos/filtros/demos; anterior local, ↑ favorável/p.p. |
+| Save Rate por pessoas | Só aceitaram÷(só aceitaram+cancelaram), `user_id`, mesmos eventos/filtros/demos; anterior local, ↑ favorável/p.p. |
 | Retidos | Pessoas, eventos no detalhe; anterior mesma regra, ↑ favorável |
 | Cancelados | Pessoas, eventos no detalhe; anterior mesma regra, ↓ favorável |
 | Voltaram a pagar em30dias · cancelamento | RPC `cancel_flow.mature_returned`, base `mature`/taxa `rate`; outra coorte; anterior via RPC local |
 | Churn recorrente | Último `status='closed'`, `recRate`, mesma seleção da Visão geral; anterior mês fechado, ↓ favorável; minilinha dos fechados |
 
-**Aceitou e cancelou:** precedência/dupla participação aguarda a resposta do dono à pergunta enviada; mesma regra no atual/anterior, nunca ordem arbitrária de leitura.
+**Cancelamento sempre prevalece (decisão aprovada):** no intervalo BRT, formar C com pessoas com `action='applied'` e `tier='cancel'`; formar A com pessoas com `action='accepted'`. Cancelados = |C|; retidos = |A \ C|; Save Rate = |A \ C| ÷ (|A \ C| + |C|). Excluir demos como hoje; não contar oferta sozinha; sem resultado → “—”. A pessoa cancelada entra só em C, tenha aceitado antes ou depois, independentemente da ordem dos registros. Mesma regra para atual e anterior; não arrastar evento externo ao intervalo.
+
+Conferência 11/11–10/12: **3 só aceitaram, 30 só cancelaram, 2 aceitaram e cancelaram → 3 retidos, 32 cancelados, 3 ÷ 35 = 8,6%**. Mostrar uma casa decimal e delta em p.p. Aceite após cancelamento é reativação: não vira retenção, não somar a nova linha; reativação existente continua com seu critério próprio de pagamento comprovado, sem equivaler aceite a pagamento.
 
 **RPC:** `accepted` e `mature_returned` vêm separados; não prova interseção “aceitou E pagou” nem pagamento após aceite. Usar rótulo honesto “Voltaram a pagar”, outra base madura de30dias, não Save Rate. Resultado exato pedido não é demonstrável nesse payload/escopo.
 
@@ -130,11 +143,15 @@ Mapa: Save Rate/retidos/cancelados → topo por pessoas; RPC/churn → topo com 
 
 ## Números que mudam
 
-- Novo R$/pagante: custo do período÷pagantes atuais; não mensalizado, não substitui custo mensal por cliente ativo.
-- Save Rate: eventos→pessoas, precedência pendente; repetição deixa de inflar taxa.
-- Retidos/cancelados: pessoas no principal, eventos no detalhe; parte da retenção por pessoas aprovada.
-- Funil único: reutiliza etapas instrumentadas, não os agregados do funil simples; valores podem diferir por identidade/status `paid` versus `completed`/filtros/coorte. Antigos documentados nos detalhes, fontes não recalculadas.
-- RPC/churn/ativação/silenciosos/diálogo e demais antigos: valores iguais, só local/cor/rótulo. Asaas/pausas zerados não apagados.
+1. **R$/pagante:** custo de IA do período ÷ pagantes atuais; não mensalizado. Custo mensal por cliente ativo antigo permanece distinto nos detalhes.
+2. **Save Rate:** eventos→pessoas, cancelamento sempre prevalece. Referência auditada: 8,6%, não percentual por eventos; regra igual no anterior.
+3. **Retidos/cancelados:** pessoas no topo (3/32 na referência); eventos preservados nos detalhes. Quem aceitou e cancelou não duplica denominador.
+4. **PAGOU por cartão/PIX e “Conversão (pagou / formulário)” legada:** o numerador passa de `paid` inexistente para `completed`; deixam de zerar por erro. Denominadores/filtros legados preservados, taxa apenas em diagnóstico, não no percurso.
+5. **Começou no percurso principal:** substitui `form_submit` incompleto (41) pelo agregado `checkoutCreatedTotalInPeriod` (267 na referência do dono; 268 na última foto). O evento não é apagado.
+6. **Pagou e taxa Começou→Pagou principais:** usam `checkoutCompletedTotalInPeriod` (139) e o agregado de começos, já carregados/deduplicados. Não confundir com soma crua das linhas cartão/PIX do painel legado.
+7. **Taxa /v2→checkout:** somente interseção anônima ÷ sessões da /v2; sem taxa checkout aberto→começado. As contagens de abertura não mudam, sua ligação passa a respeitar identidade.
+
+RPC/churn/ativação/silenciosos/diálogo e demais antigos: valores iguais, só local/cor/rótulo. Asaas/pausas zerados não apagados. Nenhum backfill, meta ou métrica financeira nova.
 
 ## Técnica, ordem e testes
 
@@ -144,6 +161,6 @@ Disputas/PaymentDunning/fila/controles de mutação intactos, contêineres abert
 
 **3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar entre lotes isola regressões/risco, sem publicação.
 
-Testes simulados ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos versus pessoas/demos/repetições/ordem aceite-cancelamento; IA por pagante/zero; barras PIX somam total; coortes do funil incompatíveis; cores neutras; requests/cache sem duplicação ou anterior de métricas. Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras: bloquear escrita/mensagem/IA/provedores/defesa real; não disparar ações. Conferir build na implementação.
+Testes simulados ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos versus pessoas/demos/repetições; aceite antes/depois de cancelar sempre cancelado nos dois períodos; fixture 3 só aceites + 30 só cancelamentos + 2 ambos = 8,6%; IA por pagante/zero; barras PIX somam total; funil: `completed` em cartão/PIX corrige PAGOU e taxa legada, `created`/recusado não contam como pago; Começou/Pagou usam agregados carregados (267/139), nunca 41 formulários; interseção /v2→checkout exclui aberturas sem landing, IDs vazios/repetidos; sem taxa entre identidades incompatíveis; 1ª mensalidade separada; cores neutras; requests/cache sem duplicação ou anterior de métricas. Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário/regressão Visão geral/menu. Fixtures de autenticação/leituras: bloquear escrita/mensagem/IA/provedores/defesa real; não disparar ações. Conferir build na implementação.
 
 Entrega: prévia e testes; sem publicação.
