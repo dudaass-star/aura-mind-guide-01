@@ -36,3 +36,25 @@ Somente `admin-engagement-metrics-snapshot` reimplantada, com o helper corrigido
 - Dados de navegador são simulados (PIX 7/1/1/3), não resultado real do negócio.
 
 Parado para conferência, sem publicar. A duração da primeira revisão diária real continua aguardando o próximo dia após 03:05 UTC, sem antecipar o cron.
+
+
+## Correção aprovada dos pagos — 10/12/2026
+
+Os valores e a classificação do PIX na seção original acima foram superados pela correção a seguir. Conversão e foto por página não foram alteradas.
+
+A base agora combina parcelas não-entry pagas por `due_date` com mandatos ainda parados por `next_charge_date`. Só conta como pago quando o dia de `paid_at` em BRT é igual/posterior ao vencimento. A entrada é comprovada por `entry_paid_at` ou parcela entry paga. Cada subscription_id/vencimento conta uma vez; parcelas lidas por dois caminhos são deduplicadas por id antes da soma do valor. Pago permanece mesmo se próximo vencimento avançou ou mandato foi substituído; parado substituído sai. Negado → aguardando → sem cobrança mantém a classificação dos parados. D+1 mantém “Pago na janela seguinte” na lista de pessoas.
+
+Leituras somente locais e paginadas `.range` de mil linhas, com ordem por id; listas de ids em grupos de 200. A janela começa 14 dias antes do hoje BRT, não UTC. Nenhuma gravação ou ação na montagem. Erro de leitura aparece como erro, não zero.
+
+Consulta SQL independente durante a correção confirmou **todas as referências sem diferença**:
+
+| Janela/dia | Venceram | Pagos | Aguardando | Sem cobrança | Negados | Recebido por vencimento |
+|---|---:|---:|---:|---:|---:|---:|
+| 10/12 | 13 | 5 | 0 | 5 | 3 | R$169,50 |
+| 26/11–10/12 | 125 | 67 | 2 | 27 | 29 | R$2.433,30 |
+| 07/12 | 12 | 8 | 1 | 2 | 1 | R$299,20 |
+| 28/11 | 10 | 7 | 0 | 0 | 3 | R$269,30 |
+
+A parcela inconsistente tem vencimento 10/12 e pagamento em 10/09 (91 dias antes), mandato REJEITADA. Não conta como pagamento do vencimento; o mandato fica negado, conforme os critérios. Recebido soma valores das parcelas válidas atribuídas ao vencimento, não caixa por data de pagamento. Hoje pode mudar com novos débitos.
+
+Validação: **9 testes Bun / 19 asserções**, cobrindo ciclo avançado, antecipação inválida, entrada só na parcela, deduplicação, substituição, BRT e classificação. Navegador simulado conferiu 13/5/0/5, totais 125/67/2/27/29, exemplos, pessoas pagas com nome/plano, D+1 e paginação de mandatos/parcelas acima de 1000; 1280/393/320 claro/escuro sem transbordamento. Tipagem automática build OK. Testes sem envio, IA, escrita ou provedor. Não houve migração, implantação de função ou publicação. Parado para conferência.

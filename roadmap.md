@@ -3,6 +3,7 @@
 - [x] Lote 2: Receita histórica, consulta/foto leve, Conversão/comparativo e Cancelamentos; 288 linhas preenchidas, acessos e telas simuladas conferidos. Sem publicar; parado para conferência.
 - [ ] Medir a primeira revisão diária de 60 dias + mês antigo: aguarda primeira execução após 03:05 UTC de 11/12, pois o backfill já marcou a cobertura de hoje. Não alterar o cron para antecipar.
 - [x] Lote 3: PIX, taxas/amostra por linha e revisão preservada; 26 testes Bun, 8 Deno, deno check e navegador 1280/393/320 claro/escuro passaram. Sem publicar; parado para conferência.
+- [x] Correção PIX: pagos pela parcela/vencimento, base de entrada alternativa e paginação; 9 testes e navegador de 6 telas passaram. Banco conferido: hoje 13/5 e janela 125/67. Parado para conferência, sem publicar.
 - Sem publicação; ações, pagamentos, agentes e crons preservados.
 
 ## Painel de gestão — Fase 8: piloto visual da Visão geral
