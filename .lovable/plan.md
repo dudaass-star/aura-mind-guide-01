@@ -2,17 +2,15 @@
 
 ## Escopo e regras verificadas
 
-Só frontend; mesmos números, fórmulas, denominadores, fontes, filtros e ações. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só no admin; tokens aprovados, claro/escuro; Visão geral sem refatoração.
+Só frontend: mesmos números/fórmulas/denominadores/fontes/filtros/ações. Sem backend/banco/RPC nova/função/cron/agentes/prompts/templates/configurações/publicação. Figtree só admin; tokens aprovados/claro/escuro; Visão geral sem refatoração.
 
-`AdminEngagement` carrega uma chamada atual; trocar abas não a repete. Preservar Atualizar. Fotos prontas terminam hoje: **zero chamada anterior de `admin-engagement-metrics`**, inclusive nos detalhes; ela poderia recalcular tudo e consultar provedores. Matcher exige datas exatas (deslocamentos 0/7/14/29/90); alguns filtros atuais já podem recalcular, sem correção nesta etapa. Consulta real: histórico diário tem só 10/12/2026, uma versão; sem fechamento anterior/backfill.
+Auditoria: trocar abas não repete a chamada atual; preservar Atualizar. Fotos prontas terminam hoje: **zero chamada anterior de `admin-engagement-metrics`**, que poderia recalcular/consultar provedores. Matcher usa datas exatas (0/7/14/29/90); alguns filtros atuais já recalculam, fora da etapa. Histórico real: só 10/12/2026, uma versão; sem fechamento anterior/backfill.
 
-Reutilizar comparação aprovada: realizados até hoje BRT, anterior contíguo de igual tamanho; seta/texto/cor, igualdade neutra, contagem/dinheiro com diferença absoluta/percentual, taxas em p.p., base zero sem percentual inventado. Erro não vira zero.
-
-Estoques: fechamento **exato de `previous.to`**, mesma versão, parcial identificado. Sem base: “posição atual · histórico desde DD/MM”; falha do histórico mantém atuais. Minilinha da mesma medida/universo, ≥2 pontos, lacunas/versões não conectadas. “?” usa definições existentes; janelas/coortes explícitas. Distribuição não é tendência.
+Comparação aprovada: realizados até hoje BRT, anterior contíguo/igual tamanho; seta/texto/cor, igualdade neutra, diferença absoluta/percentual, taxas em p.p., base zero sem percentual inventado. Erro não vira zero. Estoques: fechamento **exato de `previous.to`**, mesma versão/parcial identificado; sem base: “posição atual · histórico desde DD/MM”. Minilinha mesma medida/universo, ≥2 pontos, sem conectar lacunas/versões. “?” reutiliza definições; janelas/coortes explícitas.
 
 ## 1. Receita e base
 
-**Pergunta:** Quanto da base está adimplente, e quanto ainda é potencial ou risco?
+**Pergunta:** Quanto é adimplência, potencial ou risco?
 
 `R = metrics.revenueReconciliation`.
 
@@ -29,17 +27,15 @@ Estoques: fechamento **exato de `previous.to`**, mesma versão, parcial identifi
 **Principal:** recorrência nos fechamentos anteriores a hoje; atual parcial separado. Sem dois pontos compatíveis, histórico insuficiente.
 
 ```text
-Pergunta/período → avisos → 5 cartões
-Recorrência: fechamentos diários
-Composição por provedor | classificação da base
-Detalhes: ARR/ARPU, conciliação e critérios
+Pergunta/avisos → 5 cartões → recorrência diária
+Provedor | classificação → ARR/ARPU/conciliação recolhíveis
 ```
 
 **Mapa:** avisos/sem conciliação/parcial → faixa; potencial/recorrência/experimentação/risco → topo/composição; contratos/clientes/valores por provedor e `activeProfiles`/cinco estados → composição/detalhes; mensalização/a conferir/sem perfil/última conferência → critérios; ARR/ARPU → detalhes, mesmos fallbacks.
 
 ## 2. Uso e custos
 
-**Pergunta:** Como as pessoas usam a experiência, com qual qualidade e custo?
+**Pergunta:** Qual o uso, a qualidade e o custo?
 
 | Cartão: valor | “?” existente | Variação/série |
 |---|---|---|
@@ -54,17 +50,15 @@ Detalhes: ARR/ARPU, conciliação e critérios
 **Principal:** correções/usuário, única série temporal retornada: qualidade, não uso geral; 8 semanas fixas, total/usuários/lacunas. Redução desejável, sem causalidade.
 
 ```text
-Pergunta/período → avisos → 5 cartões
-Correções/usuário: 8 semanas fixas
-Conversa/fechamento | distribuição de custo
-Detalhes: uso/jornadas, custos e critérios
+Pergunta/avisos → 5 cartões → correções (8 semanas)
+Conversa/fechamento | custos → uso/jornadas/critérios recolhíveis
 ```
 
 **Mapa:** pessoas/mensagens → topo; tempo médio/mensagens por sessão/média diária/ativos atuais → detalhes; Jornadas (5 contadores), ativação/silenciosos da base atual → detalhes; Conversa (p95/faixas/falhas/turnos/correções por 100) e fechamento dialogado/unilateral/no-show → secundários; correções/tipos/pico → principal/detalhes. IA: total → topo; 4 grupos → distribuição; 6 cartões/tabelas de função/tipo/modelo/consumo/preço/fontes/rodapé → detalhes; limite/sem preço/cobertura → faixa.
 
 ## 3. Conversão e recuperação
 
-**Pergunta:** Onde a contratação perde pessoas e quais contatos resultam em pagamento comprovado?
+**Pergunta:** Onde perdemos pessoas e quais contatos geram pagamento?
 
 | Cartão: valor | “?” existente | Variação/série |
 |---|---|---|
@@ -79,18 +73,16 @@ Detalhes: uso/jornadas, custos e critérios
 **Principal:** acumulado /v2 pelos `created_at` já lidos, único conjunto de `anon_session_id`; último ponto = `views`. Não somar únicos diários/chamar de conversão. Limite 30.000 preservado e sinalizado.
 
 ```text
-Pergunta/período → avisos → 5 cartões
-Aberturas únicas acumuladas /v2
-Funil simples | profundidade da landing
-Detalhes: conversões, Meta, recuperação histórica
-Disparos de cobrança: contêiner aberto
+Pergunta/avisos → 5 cartões → aberturas /v2 acumuladas
+Funil | profundidade → conversões/Meta/recuperação recolhíveis
+Disparos: contêiner aberto
 ```
 
 **Mapa:** RPC → topo/tabela/definições/cobertura; erro recuperação → faixa; Match Meta → detalhes; `CheckoutFunnelPanel` intacto (tabela/planos/CAPI 7 dias/Consultar Meta); landing → principal/profundidade, cliques/sem rolar/origens em detalhes; WhatsApp/abandonados → recuperação histórica, mesma lista/atribuição/links/Mostrar mais; funil simples/totais históricos → secundário; `PaymentDunningPanel` intacto/aberto. Fila permanece em Mensagens/atalho.
 
 ## 4. PIX e disputas
 
-**Pergunta:** Os débitos previstos são pagos e quais situações exigem conferência?
+**Pergunta:** Os débitos são pagos e onde conferir?
 
 Quatro cartões da linha de hoje em `PixAutomaticoDiaPanel.days`: Venceram (`venceram`), Pagos (`pagos`), Aguardando (`aguardando`), Sem cobrança (`semTentativa`). “?”: entrada paga/data prevista/tentativa sem resposta/ausência de tentativa registrada. Não é toda a base PIX.
 
@@ -99,18 +91,16 @@ Quatro cartões da linha de hoje em `PixAutomaticoDiaPanel.days`: Venceram (`ven
 **Custo:** zero; callback opcional compartilha dados/loading, sem repetir classificação/mudar Atualizar. Disputas: até 50 recentes/denominador histórico, sem nova taxa/delta.
 
 ```text
-Pergunta → avisos → 4 cartões de hoje
-Venceram/pagos/aguardando: janela fixa Woovi
-Situações por dia | funil Asaas no período
-Detalhes: tabelas diárias/pessoas de hoje
-Disputas MED: contêiner aberto, painel intacto
+Pergunta/avisos → 4 cartões → tendência Woovi fixa
+Situações | Asaas → tabelas/pessoas recolhíveis
+Disputas: contêiner aberto
 ```
 
 **Mapa:** diário → topo/principal, 2 tabelas/valor pago/negados/definições/Atualizar em detalhes; Disputas → só contêiner, números/listas/erros/Rodar defesa intactos; Asaas → secundário com etapas/taxa/ativas/aguardando; débito não disparado → faixa/detalhes, mesmo limite. Não unificar provedores/períodos.
 
 ## 5. Cancelamentos e retenção
 
-**Pergunta:** Quantas ofertas são aceitas, quantos cancelamentos seguem e o que explica as saídas?
+**Pergunta:** Quantas ofertas são aceitas ou viram cancelamento, e por quê?
 
 | Cartão: valor | “?” existente | Variação/série |
 |---|---|---|
@@ -124,26 +114,22 @@ Disputas MED: contêiner aberto, painel intacto
 **Principal:** eventos atuais por dia BRT, somas iguais aos cartões; zeros só após leitura completa. Secundários: tiers/gateways e histograma D8–D30 (60 dias fixos/eixo de idade, não calendário).
 
 ```text
-Pergunta/período → avisos → 4 cartões
-Aceites/cancelamentos: eventos/dia
-Tier/gateway | histograma D8–D30 (60 dias fixos)
-Detalhes: diagnóstico completo, motivos/critérios
+Pergunta/avisos → 4 cartões → aceites/cancelamentos diários
+Tier/gateway | D8–D30 → diagnóstico/motivos recolhíveis
 ```
 
 **Mapa:** Pausados/aceites/Save Rate/cancelados → topo; tiers/gateways → secundário; diagnóstico → histograma/detalhes (veredicto/texto/3 segmentos/8 exposições/4 volumes/razões/base bruta/exclusões/Atualizar); motivos/percentuais → detalhes; cobertura/exclusões → faixa. Sem outro churn/aceite como pagamento.
 
-## Técnica, ordem e validação após aprovação
+## Técnica, ordem e validação
 
-Módulos de apresentação admin; adaptadores sem recálculo. Novas leituras React Query: chaves com datas/versão/atualização; sem reescrever fetching global.
+Módulos de apresentação admin/adaptadores sem recálculo. Novas leituras React Query, chaves datas/versão/atualização, sem reescrever fetching global.
 
-Ajustes comuns: `AdminAlertStrip` ganha grupos opcionais título/texto/conteúdo; `AdminSparkline`, pontos datados opcionais/lacunas. Defaults iguais. Outros componentes inalterados; novas abas usam `AdminPeriodBar` via props, Visão geral mantém chamada/`BusinessDashboard`/histórico.
+Comuns: `AdminAlertStrip` ganha grupos opcionais título/texto/conteúdo; `AdminSparkline`, pontos datados/lacunas. Defaults iguais. Outros componentes intactos; `AdminPeriodBar` via props nas novas abas; chamada/`BusinessDashboard`/histórico da Visão geral iguais.
 
-Disputas/PaymentDunning/fila/controles de envio ou mutação intactos, só contêineres operacionais abertos. Avisos internos ficam inline; faixa reúne os disponíveis ao contêiner, sem consultar/editar painel para extraí-los. Preservar condições/loading/vazio/erro/URL/conteúdo; montar/expandir nunca dispara ação.
+Disputas/PaymentDunning/fila/controles de envio ou mutação intactos, só contêineres abertos. Avisos internos continuam inline; faixa reúne os disponíveis, sem editar/consultar painel para extraí-los. Preservar condições/loading/vazio/erro/URL/conteúdo; montar/expandir não dispara ações.
 
-**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar antes do próximo reduz regressões/isola ações; não são três publicações.
+**3 lotes:** Receita + Uso; Conversão + Cancelamentos; PIX. Testar antes do próximo isola regressões/risco operacional; não são três publicações.
 
-Testes simulados ampliam os existentes: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/primeiro dia/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos repetidos/demos/somas; acumulado com sessões repetidas. Requests sem anterior de métricas/duplicação, RPC compartilhada/cache.
+Testes simulados existentes ampliados: valores/denominadores/fallbacks/BRT/parciais/deltas/p.p./base zero; histórico vazio/primeiro dia/exato/versão/parcial/erro/lacunas/3 campos; maduros/aceite ≠ pagamento; eventos repetidos/demos/somas; acumulado/repetições; requests sem anterior de métricas/duplicação, RPC/cache compartilhados.
 
-Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, mapa completo e regressão Visão geral/menu. Fixtures de autenticação/leituras; bloquear escrita/mensagem/IA/provedores/defesa real; não disparar ações. Conferir build na implementação.
-
-Entrega: cinco abas na prévia, documentação e testes; sem publicação/mudança do backend de produção.
+Navegador 1280/393/320 px, claro/escuro, teclado/“?”/avisos/recolhíveis, inventário completo/regressão Visão geral/menu. Fixtures de autenticação/leituras; bloquear escrita/mensagem/IA/provedores/defesa real, sem disparar ações. Conferir build na implementação. Entrega: prévia/documentação/testes; sem publicar/mudar produção.
