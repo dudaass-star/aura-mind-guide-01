@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { AdminMetricCard } from './dashboard/AdminMetricCard';
+import { AdminChartCard } from './dashboard/AdminChartCard';
+import { AdminDetails } from './dashboard/AdminDetails';
+import { AdminAlertStrip } from './dashboard/AdminAlertStrip';
+import { AdminSparkline } from './dashboard/AdminSparkline';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { pixDayPresentation, type PixDayRow } from '@/lib/admin-pix-days';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -12,7 +19,6 @@ import { Button } from "@/components/ui/button";
 // universo: quem venceu, quem pagou, quem ainda aguarda veredito da tentativa e
 // quem teve a autorização negada pelo banco (esses não são cobráveis).
 
-const LIVE = ["ATIVA", "APROVADA"];
 const DEAD_AUTH = ["REJEITADA", "CANCELADA", "ABANDONADA"];
 
 type Sub = {
@@ -36,15 +42,7 @@ type Charge = {
   value_cents: number | null;
 };
 
-type DayRow = {
-  dia: string;
-  venceram: number;
-  pagos: number;
-  aguardando: number;
-  semTentativa: number;
-  negados: number;
-  valorPago: number;
-};
+type DayRow = PixDayRow;
 
 /** Data de hoje no fuso de Brasília (o vencimento é sempre BRT). */
 function brtToday(): string {
@@ -193,27 +191,24 @@ export default function PixAutomaticoDiaPanel() {
     return <Badge variant="destructive" className="text-[10px]">Sem cobrança</Badge>;
   };
 
+  const today = brtToday();
+  const { current, series, trend } = pixDayPresentation(days, today);
+  const keys = [['venceram', 'Venceram', 'Mandatos com entrada paga, sem substituição, cuja data prevista do débito é hoje.'], ['pagos', 'Pagos', 'Vencimentos de hoje com parcela paga, incluindo pagamento na janela seguinte.'], ['aguardando', 'Aguardando', 'Vencimentos de hoje com tentativa pedida à Woovi e ainda sem veredito.'], ['semTentativa', 'Sem cobrança', 'Vencimentos de hoje sem pagamento, sem tentativa pendente e sem autorização negada. Negados ficam separados nas barras.']] as const;
   return (
-    <Card className="border-emerald-500/20 bg-emerald-500/5">
-      <CardHeader className="pb-2 flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-semibold">
-          PIX Automático · débito mensal por dia · janela fixa de 14 dias e posição atual
-        </CardTitle>
-        <Button variant="ghost" size="sm" className="text-xs" onClick={() => void load()}>
-          Atualizar
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-[11px] text-muted-foreground">
-          Só mandatos que pagaram a entrada. Venceram = data prevista do débito no dia.
-          Aguardando veredito = tentativa pedida à Woovi, ainda sem resposta.
-          Autorização negada = o banco derrubou o mandato, não é cobrável por PIX Automático.
-        </p>
-
-        {loading ? (
-          <p className="text-xs text-muted-foreground">Carregando…</p>
-        ) : (
-          <>
+    <div className="space-y-5 py-4 font-admin">
+      <div><h2 className="text-lg font-semibold">PIX e disputas</h2><p className="text-sm text-muted-foreground">Dentro do que venceu, o que foi pago ou aguarda cobrança?</p></div>
+      <AdminAlertStrip groups={[{title:'Janela e base',warnings:['Exceção ao filtro do painel: cartões mostram hoje (BRT); barras preservam a janela fixa de 14 dias mais hoje. São ciclos por vencimento, não receita recebida no período. Só mandatos com entrada paga, sem substituição.']}]} />
+      <section aria-label="Números-chave de PIX" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {keys.map(([key,title,definition])=><AdminMetricCard key={key} title={title} value={current[key].toLocaleString('pt-BR')} definition={definition} detail={`Hoje · ${today.split('-').reverse().join('/')} · posição atual`} loading={loading} trend={<AdminSparkline values={trend.map(d=>d[key])} label={`${title}: últimos 14 dias por vencimento`} />} />)}
+      </section>
+      <AdminChartCard title="PIX por data de vencimento" description="Pagos + aguardando + sem cobrança + negados = venceram" loading={loading} empty={!days.length&&!loading?'Nenhum vencimento nos últimos 14 dias.':undefined}>
+        <ChartContainer config={{pagos:{label:'Pagos',color:'hsl(var(--primary))'},aguardando:{label:'Aguardando',color:'hsl(var(--chart-2))'},semTentativa:{label:'Sem cobrança',color:'hsl(var(--muted-foreground))'},negados:{label:'Autorização negada',color:'hsl(var(--chart-4))'}}} className="h-[300px] w-full aspect-auto">
+          <BarChart accessibilityLayer data={series}><CartesianGrid vertical={false}/><XAxis dataKey="dia" tickFormatter={d=>d.slice(5).split('-').reverse().join('/')}/><YAxis allowDecimals={false}/><ChartTooltip content={<ChartTooltipContent/>}/><ChartLegend content={<ChartLegendContent/>}/>{['pagos','aguardando','semTentativa','negados'].map(key=><Bar key={key} dataKey={key} stackId="vencimentos" fill={`var(--color-${key})`} isAnimationActive={false}/>)}</BarChart>
+        </ChartContainer>
+      </AdminChartCard>
+      <AdminDetails title="Tabela de vencimentos e critérios">
+        <div className="flex items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Só mandatos que pagaram a entrada. Autorização negada não é cobrável por PIX Automático. Recebido é valor, não pessoas.</p><Button variant="ghost" size="sm" className="text-xs" onClick={()=>void load()}>Atualizar</Button></div>
+        {loading ? <p className="text-xs text-muted-foreground">Carregando…</p> : <>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="text-muted-foreground">
@@ -231,11 +226,11 @@ export default function PixAutomaticoDiaPanel() {
                   {days.map((d) => (
                     <tr key={d.dia} className="border-t">
                       <td className="py-1 pr-3 font-medium">{d.dia.split("-").reverse().join("/")}</td>
-                      <td className="py-1 pr-3">{d.venceram}</td>
-                      <td className="py-1 pr-3 text-emerald-600 font-medium">{d.pagos}</td>
-                      <td className="py-1 pr-3">{d.aguardando}</td>
-                      <td className="py-1 pr-3 text-destructive">{d.semTentativa}</td>
-                      <td className="py-1 pr-3">{d.negados}</td>
+                      <td className="py-1 pr-3">{d.venceram.toLocaleString('pt-BR')}</td>
+                      <td className="py-1 pr-3 font-medium">{d.pagos.toLocaleString('pt-BR')}</td>
+                      <td className="py-1 pr-3">{d.aguardando.toLocaleString('pt-BR')}</td>
+                      <td className="py-1 pr-3 ">{d.semTentativa.toLocaleString('pt-BR')}</td>
+                      <td className="py-1 pr-3">{d.negados.toLocaleString('pt-BR')}</td>
                       <td className="py-1">{money(d.valorPago)}</td>
                     </tr>
                   ))}
@@ -246,8 +241,10 @@ export default function PixAutomaticoDiaPanel() {
               </table>
             </div>
 
-            <div>
-              <p className="text-xs font-medium mb-1">Hoje, pessoa por pessoa</p>
+        </>}
+      </AdminDetails>
+      <AdminDetails title="Hoje, pessoa por pessoa">
+
               {hojeDetalhe.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Nenhum débito previsto para hoje.</p>
               ) : (
@@ -261,10 +258,7 @@ export default function PixAutomaticoDiaPanel() {
                   ))}
                 </ul>
               )}
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+      </AdminDetails>
+    </div>
   );
 }

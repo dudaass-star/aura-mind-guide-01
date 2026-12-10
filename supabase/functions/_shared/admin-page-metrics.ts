@@ -53,7 +53,12 @@ export async function tryRecordAdminPageMetrics(client: SupabaseClient, now=new 
     const next=fresh.filter(r=>r.day===day&&r.type===type);
     const prior=rows.filter(r=>r.day===day&&r.type===type&&r.metrics_version===PAGE_HISTORY_VERSION);
     const count=(rs:PageDailyRow[])=>rs.reduce((n,r)=>n+Number(r.registered??0),0);
-    if(count(next)<count(prior)){warnings.push(`Fonte reduzida: ${day}/${type}; foto preservada`);continue;}
+    if(count(next)<count(prior)){
+     warnings.push(`Fonte reduzida: ${day}/${type}; foto preservada`);
+     // Marca a revisão sem trocar contagens, versão ou cobertura da foto preservada.
+     payload.push(...prior.map(r=>({...r,computed_at:now.toISOString()})));
+     continue;
+    }
     payload.push(...next.map(r=>({...r,computed_at:now.toISOString()})));
    }
    for(let offset=0;offset<payload.length;offset+=500){const batch=payload.slice(offset,offset+500);const {error:writeError}=await client.from('admin_page_metrics_daily').upsert(batch,{onConflict:'day,type,page'});if(writeError)throw writeError;written+=batch.length;}

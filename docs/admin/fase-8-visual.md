@@ -64,3 +64,6 @@ Piloto disponível somente na prévia para aprovação visual do dono. O padrão
 
 ## Etapa 2 — lote 2
 Resultado, migrações/acessos, tempos, referências mensais, retenção semanal e validação registrados em [fase-8-etapa-2-lote-2.md](fase-8-etapa-2-lote-2.md). Não publicado; parada para conferência. A primeira duração da revisão diária aguarda o próximo dia, pois o backfill já cobriu hoje.
+
+## Etapa 2 — lote 3
+PIX, taxas por página, amostra por linha e revisão de fonte reduzida registrados em [fase-8-etapa-2-lote-3.md](fase-8-etapa-2-lote-3.md). Disputas e pagamentos intactos; sem publicação, parado para conferência.

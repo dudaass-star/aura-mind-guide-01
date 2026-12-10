@@ -23,3 +23,6 @@
 - Historical revenue stocks use the exact current-end closing and same version when the selected period ends before today; live stocks are reserved for periods including today, preventing present-versus-past comparisons.
 - Conversion page reports use first-event session attribution and separate exact ranges from month-entry daily aggregates; preserving identity boundaries prevents anonymous navigation from becoming a purchase-person funnel.
 - Retention people use accepted minus all applied/cancel identities within each BRT range or week; cancellation always wins, and weekly distinct counts must never be summed into period totals.
+
+- PIX presentation reuses its existing due-date classification and fixed window; today cards and fourteen-point trends share the loaded rows, so mounting never adds provider actions or duplicate reads.
+- Page comparison rates divide summed cohort counts and mark small samples per row; preserved daily page history advances only its review timestamp when the source shrinks, preventing repeated daily scans without rewriting counts.

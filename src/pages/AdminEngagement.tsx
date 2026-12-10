@@ -914,7 +914,6 @@ export default function AdminEngagement() {
 
           <TabsContent value="pix" className="mt-3 space-y-4">
             <PixAutomaticoDiaPanel />
-            <DisputasPixPanel />
             {loading && !metrics ? <SkeletonCards /> : <>{metrics?.pixAuto && (metrics.pixAuto.createdInPeriod > 0 || metrics.pixAuto.activeTotal > 0) && (
                   <Card>
                     <CardHeader>
@@ -971,6 +970,7 @@ export default function AdminEngagement() {
                     </CardContent>
                   </Card>
                 )}</>}
+            <DisputasPixPanel />
           </TabsContent>
 
           <TabsContent value="cancellations" className="mt-3 space-y-4">
