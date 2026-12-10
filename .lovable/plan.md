@@ -1,4 +1,4 @@
-# Fase 8 — etapa 2: cinco abas de Indicadores
+# Fase 8 — etapa 2
 
 ## Escopo
 Piloto/Figtree admin/cores neutras/pessoas recolhidas preservados. Exceção: migração consulta/tabela+foto. Sem pagamentos/webhooks/cron/aura-agent/aura-tts/micro-agentes/prompts/templates/system_config/recovery_agent_config. Não publicar.
@@ -63,7 +63,7 @@ Cron93 ativo5min/foto: bloco isolado/upsert idempotente,falha loga/segue,snapsho
 Backfill01/09/2026 mensal/foto,rerodável sem duplicar,corte/grupos reconciliados. Apagados não recompostos; fonte reduzida gera aviso,não substitui foto confiável. Histórico preservado após exclusões12meses; não apagar dados.
 Mês completo coberto→foto; atual/customizado/sem versão→RPC/cache5min. Vendas desde01/09(PIX agosto3/62,depois95–97%); sem base,sem delta. Atual parcial,pagamento tardio atualiza coorte/computed_at.
 
-## Mudanças e testes
+## Testes e mudanças
 Mudam: IA/pagante; retenção por pessoa; PAGOU/taxa legada **paid→completed** cartão/PIX(denominadores/filtros iguais,só diagnóstico); Começou/Pagou agregados; Landings humanas/checkout completos; taxas identidade/suspeita. Outros cálculos iguais; Pagou geral≠atribuído; mensalidade separada.
 Fixtures estritas: set v2 3441→666→121,v4 355→55→7; out v2 3185→645→132; nov v5 2936→493→81,v2 1176→220→36; dezaté10 v6 1208→213→19,v5 744→119→20. Checkout11/11–10/12: /v2/checkout927→117PIX+9cartão;/v6/checkout244→19+2. Fixtures exatas; checkout confirmado,mês vivo difere: conferir coorte/corte antes de migrar.
 Simulados: âncoras/dedup/desconhecido/suspeitas/dimensões/PIX/cartão/overlap; paginação>1000/cache/erro; retenção semanal/demos/ordem/parcial/3+30+2; IA/zero; histórico/versão/lacunas; backfill/03UTC/PIX60dias/falha/fonte reduzida; RLS/admin/service/anon; barrasPIX/regressão. Navegador1280/393/320,claro/escuro/teclado/“?”/faixa/recolhíveis. Testes sem envio/IA/escrita; só migração/foto gravam.
