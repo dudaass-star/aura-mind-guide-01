@@ -96,19 +96,14 @@ DETALHES E FONTES
 
 ## 6. Implementação e validação
 
-1. Extrair seleção/agregação pura sem mudar fórmulas; compartilhar churn e passar a base atual ao `BusinessDashboard`.
-2. Montar o piloto na ordem acima, sem aplicar o padrão às outras abas.
-3. Testes Bun: datas BRT/bissextas, corte em hoje, valores iguais às fórmulas atuais, p.p. versus %, churn invertido, zero/ausência de base, posição atual sem Δ, alertas e chaves de cache.
-4. Playwright com leituras simuladas e escritas/IA/provedores bloqueados: datas das chamadas, valores/variações, avisos, tooltips, recolhíveis, loading/vazio/erro/retry, URL/recarga e ausência de chamadas duplicadas no cache.
-5. Revisar 320/393/1280 px, claro/`.dark`, overflow e barra fixa. Rodar testes admin e fase 7; conferir build/logs.
-6. Documentar em `docs/admin/fase-8-visual.md` e no roadmap. Entregar só na prévia para aprovação; não publicar nem expandir.
+1. Extrair agregações sem mudar fórmulas; compartilhar churn e passar a base atual ao `BusinessDashboard`. Montar o piloto sem aplicar o padrão às outras abas.
+2. Testes Bun: datas BRT/bissextas, corte em hoje, valores atuais inalterados, p.p. versus %, churn invertido, zero/ausência de base, posição atual sem Δ, alertas e cache.
+3. Playwright com leituras simuladas e escritas/IA/provedores bloqueados: chamadas/data, valores, avisos, tooltips, recolhíveis, loading/vazio/erro/retry, URL/recarga e cache sem duplicidade.
+4. Revisar 320/393/1280 px, claro/`.dark`, overflow e barra fixa. Rodar testes admin/fase 7 e conferir build/logs.
+5. Documentar em `docs/admin/fase-8-visual.md` e no roadmap; entregar só na prévia, sem publicar ou expandir.
 
 ### Arquivos previstos
 
-- `src/components/admin/BusinessDashboard.tsx`, `SessionIndicators.tsx`, `MonthlyChurnChart.tsx`.
-- `src/pages/AdminEngagement.tsx`: base atual e período fixo apenas na Visão geral.
-- Novos `src/components/admin/dashboard/`, helpers/hook em `src/lib/`; token de fonte em `tailwind.config.ts`.
-- `tests/admin-comparison.test.ts`, teste Playwright/fixtures da fase 8 e ajuste estritamente necessário do teste visual atual.
-- `docs/admin/fase-8-visual.md`, `roadmap.md` e, se necessário, a regra existente em `src/components/admin/AGENTS.md`.
+`BusinessDashboard.tsx`, `SessionIndicators.tsx`, `MonthlyChurnChart.tsx`, `AdminEngagement.tsx`; novos `src/components/admin/dashboard/` e helpers/hook em `src/lib/`; fonte em `tailwind.config.ts`; `tests/admin-comparison.test.ts`, teste Playwright/fixtures; documentação, roadmap e, se necessário, `src/components/admin/AGENTS.md`.
 
 **Nenhuma função, migração ou URL muda.**
