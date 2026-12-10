@@ -23,8 +23,8 @@ O cartão de sessões compara totais em períodos iguais; a leitura **por semana
 - Helper puro calcula o período anterior imediato em datas civis BRT. Para realizados, o fim corrente é limitado a hoje e o anterior tem o **mesmo número de dias realizados**; assim, “Mês atual” não compara alguns dias com um mês inteiro. Exibir as duas datas. Previsões mantêm o período original completo.
 - `admin-business-dashboard` atual e anterior em paralelo, `queryKey` com datas/`refreshKey`, `staleTime` de 5 minutos. Valores atuais não esperam o anterior; só as variações carregam.
 - **Uma única chamada extra fria**: o Panorama anterior. A base atual reutiliza `metrics`; um hook compartilha a query existente `['admin-monthly-churn', 6]` entre cartão e gráfico. Nenhuma segunda chamada a `admin-engagement-metrics` nem consulta a provedores.
-- Voltar à aba/período dentro do cache não refaz chamadas. “Atualizar” revalida atual e anterior. Falha do anterior preserva os valores atuais e mostra “Comparação indisponível” + tentar novamente.
-- Dinheiro/contagem: Δ absoluta e relativa; taxas: p.p. Base anterior zero = “sem base percentual” com ambos os valores; ambos zero = neutro; denominador ausente = “sem base”, não zero. Período só futuro = sem comparação realizada.
+- Cache evita chamadas ao voltar à aba/período. “Atualizar” revalida ambos. Falha do anterior preserva os atuais e oferece retry.
+- Dinheiro/contagem: Δ absoluta e relativa; taxas: p.p. Base anterior zero = “sem base percentual”; ambos zero = neutro; denominador ausente = “sem base”, não zero. Período futuro = sem comparação realizada.
 - Sempre seta + texto + cor: bom `primary`, ruim `destructive`, neutro `muted-foreground`; churn tem polaridade invertida.
 
 ## 3. Wireframe
