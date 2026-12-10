@@ -14,7 +14,7 @@ Mapa: conciliação/parcial→faixa; potencial/pago/experimentação/risco→com
 
 ## 2. Uso e custos
 Qual o uso, a qualidade e o custo?
-5cartões: activeUsers; activationRate(activatedUsersCount/payingUsersCount); silentPayersCount; closureDialogadaPct(closureDialogada/closureTotal); totalCostBRL+USD. Sem delta/minilinha(recalcularia),zero leitura extra. “?” atuais: ativação/silenciosos ativa/trial,mensagem até3dias de created_at,não trial; diálogo agendado/preços/câmbio iguais. Custo mostra **totalCostBRL/recurring.customers**,R$/pagante,período/estoque atual,sem mensalizar; zero→“—”; custo mensal antigo distinto.
+5cartões: activeUsers; activationRate(activatedUsersCount/payingUsersCount); silentPayersCount; closureDialogadaPct(closureDialogada/closureTotal); totalCostBRL+USD. Sem delta/série(recalcula),0leituras extras. “?”: ativa/trial,mensagem≤3dias de created_at; diálogo agendado/preços iguais. Custo mostra **totalCostBRL/recurring.customers**,R$/pagante,período/estoque atual,sem mensalizar; zero→“—”; custo mensal antigo distinto.
 ```text
 5 números → correções/usuário(8semanas) → conversa/fechamento/custos → detalhes
 ```
@@ -36,7 +36,7 @@ Mapa: funis→pares; eventos/formulário/taxa legada/definições/cliques/origen
 
 ## 4. PIX e disputas
 Dentro do que venceu, o que foi pago ou aguarda cobrança?
-4cartões de hoje: Venceram/Pagos/Aguardando/Sem cobrança,“?” atuais. Sem delta(ciclos,não fechamentos); minilinhas na janela14dias(até15datas),zero consulta extra.
+Hoje4cartões: Venceram/Pagos/Aguardando/Sem cobrança,“?” atuais. Sem delta(ciclos); minilinhas14dias(até15datas),0consultas extras.
 ```text
 4 números → barras por vencimento → tabela/pessoas recolhidas → Disputas intacto
 ```
@@ -66,9 +66,9 @@ Mês completo coberto→foto; atual/customizado/sem versão→RPC/cache5min. Ven
 ## Mudanças e testes
 Mudam: IA/pagante; retenção por pessoa; PAGOU/taxa legada **paid→completed** cartão/PIX(denominadores/filtros iguais,só diagnóstico); Começou/Pagou agregados; Landings humanas/checkout completos; taxas identidade/suspeita. Outros cálculos iguais; Pagou geral≠atribuído; mensalidade separada.
 Fixtures estritas: set v2 3441→666→121,v4 355→55→7; out v2 3185→645→132; nov v5 2936→493→81,v2 1176→220→36; dezaté10 v6 1208→213→19,v5 744→119→20. Checkout11/11–10/12: /v2/checkout927→117PIX+9cartão;/v6/checkout244→19+2. Fixtures exatas; checkout confirmado,mês vivo difere: conferir coorte/corte antes de migrar.
-Simulados: âncoras/dedup/desconhecido/suspeitas/dimensões/PIX/cartão/overlap; paginação>1000/cache/erro; retenção semanal/demos/ordem/parcial/3+30+2; IA/zero; histórico/versão/lacunas; backfill/03UTC/PIX60dias/falha/fonte reduzida; RLS/admin/service/anon; barrasPIX/regressão. Navegador1280/393/320,claro/escuro/teclado/“?”/faixa/recolhíveis. Sem envio/IA/escrita em testes; só migração/foto gravam na implementação.
+Simulados: âncoras/dedup/desconhecido/suspeitas/dimensões/PIX/cartão/overlap; paginação>1000/cache/erro; retenção semanal/demos/ordem/parcial/3+30+2; IA/zero; histórico/versão/lacunas; backfill/03UTC/PIX60dias/falha/fonte reduzida; RLS/admin/service/anon; barrasPIX/regressão. Navegador1280/393/320,claro/escuro/teclado/“?”/faixa/recolhíveis. Testes sem envio/IA/escrita; só migração/foto gravam.
 
-## Lotes e próximo plano
+## Lotes
 1. Receita+Uso, só frontend. **Parar para conferência.**
 2. Migração(consulta+foto), Conversão/comparativo e Cancelamentos. **Parar.**
 3. PIX. **Parar.** Testar entre lotes isola risco; não publicar.
