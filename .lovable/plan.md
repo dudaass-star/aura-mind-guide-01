@@ -1,143 +1,85 @@
 # Fase 8 — etapa 2: cinco abas de Indicadores
 
-## Regras comuns
-Só frontend; sem backend/banco/RPC nova/edge/cron/configurações/agentes/prompts/templates. Não publicar. Só mudam números aprovados abaixo. Figtree/admin, claro/escuro; Visão geral intacta.
-Zero chamada anterior de admin-engagement-metrics: datas livres podem consultar provedores. Usar admin-comparison: BRT realizado, anterior contíguo/igual tamanho, seta/cor/texto existentes, taxas em p.p., igualdade neutra, zero sem percentual fictício, erro≠zero. Estoques: previous.to exato/mesma versão, parcial identificado; sem base “posição atual · histórico desde DD/MM”. Histórico confirmado: 1 linha,10/12,versão10; hoje nenhum delta de estoque.
-Minilinha da mesma medida com ≥2pontos, sem ligar lacunas/versões; “?” preserva definição/coorte/janela. Sem cortes arbitrários de cor em correções/diálogo/fbc. Histórico e pessoas nos detalhes, pessoas recolhidas. Atualizar/carga ao trocar abas preservados.
+## Escopo e padrão
+Preservar o aprovado: Figtree só admin, cores neutras fora das variações, pessoas recolhidas, componentes de dashboard e Visão geral. Exceção nova: migração em `drizzle/migrations` para consulta admin e tabela por página; só a foto existente grava agregados. Sem alterar pagamentos/webhooks/cron/aura-agent/aura-tts/micro-agentes/prompts/templates/system_config/recovery_agent_config. Sem publicar.
+Comparação: admin-comparison, período realizado BRT e anterior contíguo/igual tamanho; seta/cor/texto, igualdade neutra, taxas em p.p., zero sem percentual fictício, erro≠zero. Nunca chamar admin-engagement-metrics com datas anteriores que recalculam/provedores. React Query5min, chaves por datas/versão/refresh; compartilhar leituras. “?” define fonte/base/janela; minilinha mesma medida≥2pontos, sem unir lacunas/versões.
 
 ## 1. Receita e base
-
-**Pergunta:** Quanto é adimplência, potencial ou risco?
-
-`R = metrics.revenueReconciliation`.
-
-| Número / definição do “?” | Variação / minilinha |
+**Pergunta:** Quanto da receita está em dia, em experimentação ou em risco?
+`R=metrics.revenueReconciliation`.
+| Topo / definição do “?” | Anterior e série |
 |---|---|
-| Recorrência `R.recurring.brl`: mensalizado, pago/com cobertura; não caixa | `daily.recurring_brl`; ↑ favorável |
-| Pagantes `R.recurring.customers`: pessoas com mensalidade cheia paga/com cobertura | `daily.paying_subscribers`; ↑ favorável |
-| Contratos adimplentes `R.recurring.contracts`: contratos, não pessoas | `daily.recurring_contracts`; ↑ favorável com ressalva |
-| Potencial `R.contracted.brl`: inclui experimentação/risco; não garantia | Posição atual; sem delta/série |
-| Risco `R.risk.brl ?? metrics.mrrAtRiskBRL`: potencial, não recorrência adimplente | Posição atual; sem delta/série |
-
-Custo: 1 leitura admin do histórico, compartilhada, cache5min; nenhum provedor. Três deltas/minilinhas quando houver cobertura; hoje nenhum. Principal: recorrência diária fechada, hoje parcial separado; sem dois pontos, histórico insuficiente.
-
+| R.recurring.brl: mensalizado pago/com cobertura, não caixa | daily.recurring_brl; ↑ favorável |
+| R.recurring.customers: pagantes com mensalidade cheia/com cobertura | daily.paying_subscribers; ↑ favorável |
+| R.recurring.contracts: contratos, não pessoas | daily.recurring_contracts; ↑ com ressalva |
+| R.contracted.brl: potencial, inclui experimentação/risco | Posição atual; sem variação |
+| R.risk.brl ?? mrrAtRiskBRL: risco no potencial | Posição atual; sem variação |
+Custo: uma leitura compartilhada admin_metrics_daily. Estoque compara previous.to exato/mesma versão, parcial identificado; sem base “posição atual · histórico desde DD/MM”. Conferido:1linha,10/12/2026,versão10; hoje nenhum desses3deltas.
 ```text
-5 cartões → recorrência diária
-Provedores | classificação → detalhes recolhíveis
+5 números → recorrência diária → provedores | classificação → detalhes
 ```
-
-Mapa: conciliação incompleta/parcial → faixa; potencial/recorrência/experimentação/risco → topo/composição; contratos/clientes/valores por provedor e activeProfiles/cinco estados → composição/detalhes; mensalização/a conferir/sem perfil/última conferência → critérios; ARR/ARPU → detalhes, mesmos fallbacks.
+Mapa: conciliação/parcial→faixa; potencial/recorrência/experimentação/risco→topo/composição; contratos/clientes/valores por provedor/activeProfiles/cinco estados→secundários/detalhes; ARR/ARPU/fallbacks/mensalização/a conferir/sem perfil/última conferência→detalhes. Sem dois pontos compatíveis, principal informa histórico insuficiente.
 
 ## 2. Uso e custos
-
 **Pergunta:** Qual o uso, a qualidade e o custo?
-
-5 cartões: `activeUsers`; `activationRate` (`activatedUsersCount/payingUsersCount`); `silentPayersCount`; `closureDialogadaPct` (`closureDialogada/closureTotal`); `totalCostBRL` com USD. Todos **sem delta/minilinha**, pois anterior exigiria recálculo completo; zero leitura adicional. “?” mantém definições existentes.
-
-“?”: ativação/silenciosos=ativa/trial, mensagem até3dias de created_at, não início trial. “Sem conversa · base ativa/trial”, não pagantes recorrentes; diálogo por sessão agendada; custo/preço/câmbio iguais.
-
-Custo também mostra **totalCostBRL÷R.recurring.customers**, R$/pagante do período versus estoque atual; sem mensalizar; zero/ausente→“—”. Custo mensal antigo nos detalhes.
-
-Principal: correções/usuário,8semanas fixas, qualidade/não uso geral; sem delta/cortes de cor.
-
+5números: activeUsers; activationRate(activatedUsersCount/payingUsersCount); silentPayersCount; closureDialogadaPct(closureDialogada/closureTotal); totalCostBRL+USD. **Todos sem delta/minilinha**, anterior exigiria recálculo proibido; zero leitura extra.
+“?”: ativação/silenciosos=ativa/trial, mensagem até3dias de created_at, não início trial; “Sem conversa · base ativa/trial”, não pagantes recorrentes. Diálogo por sessão agendada; preços/câmbio iguais. Junto ao custo: **totalCostBRL/R.recurring.customers**, R$/pagante, período versus estoque atual, sem mensalizar; zero/ausente→“—”. Custo mensal antigo distinto nos detalhes.
 ```text
-5 cartões (custo + R$/pagante)
-Correções (8 semanas) → conversa/fechamento | custos
-Detalhes de volume/jornadas/custos/critérios
+5 números → correções/usuário(8semanas fixas) → conversa/fechamento | custos → detalhes
 ```
-
-Mapa: mensagens/média diária/por sessão/tempo médio/ativos atuais/Jornadas(5) → detalhes; ativação/silenciosos/diálogo/custo → topo; p50/p95/faixas/falhas/turnos/correções por100 → secundário; unilateral/no-show → fechamento; tipos/pico de correções → principal/detalhes. IA: 4 grupos → distribuição; 6 cartões/tabelas função/tipo/modelo/consumo/preço/fontes/rodapé → detalhes; limite/sem preço/cobertura → faixa. Valores antigos neutros.
+Mapa: mensagens/médias/por sessão/tempo/ativos atuais/Jornadas5→detalhes; p50/p95/faixas/falhas/turnos/correções por100→secundário; unilateral/no-show→fechamento; tipos/pico correções→principal/detalhes; IA4grupos→distribuição; 6cartões/tabelas função/tipo/modelo/consumo/preço/fontes/rodapé→detalhes; limites/sem preço/cobertura→faixa. Série de qualidade, não de uso geral; sem cortes de cor.
 
 ## 3. Conversão e recuperação
-
 **Pergunta:** Onde perdemos pessoas e onde começa a continuidade?
-
-| Número-chave / “?” | Base |
-|---|---|
-| Abriu /v2 | `landing_view`, sessões anônimas distintas |
-| Abriu checkout | `page_view`, sessões anônimas distintas |
-| Começou checkout | `metrics.checkoutCreatedTotalInPeriod`, agregado deduplicado cartão/PIX |
-| Pagou | `metrics.checkoutCompletedTotalInPeriod`, mesma base de Começou |
-
-4 cartões sem delta/minilinha. Taxa entre etapas≠delta temporal.
-
-- /v2→checkout: interseção dos mesmos `anon_session_id` ÷ sessões da /v2; IDs vazios fora. Conferência 11/11–10/12: 13.741 landing, 1.196 page_view, interseção825 → 6,0%. Não usar 1.196 como numerador, nem825/1.196. Aberturas sem landing permanecem no total, fora da taxa. Compartilhar conjuntos já lidos; nenhuma instrumentação/consulta nova.
-- Começou→Pagou: agregados carregados, sem somar linhas cruas por método; sem denominador → “—”. Referência do dono267/139=52,1%; foto atual268/139=51,9%. Valores móveis, não constantes.
-- Checkout aberto→Começou: **sem taxa/barras de queda**, identidades diferentes; purchase_confirmed e page_view têm zero IDs comuns. `form_submit` (41) fica em detalhes como instrumentação incompleta, nunca Começou.
-- 1ª mensalidade separada: `conversion.converted`, coorte por vencimento/paga até hoje, futuras fora; sem taxa ligada ao percurso.
-
-Correção aprovada: CheckoutFunnelPanel troca paid→completed em cartão/PIX, corrigindo PAGOU e o numerador de “Conversão (pagou / formulário)”. Histórico só tem created/completed/rejected_card_type. Denominadores/filtros legados intactos; taxa legada apenas diagnóstico, com aviso de identidades incompatíveis, não taxa do percurso.
-Custo: agregados/conjuntos já carregados; Panorama cache5min (zero se fresco/uma leitura local se ausente). Tabela BillingRetentionConversion em destaque, mesmos3fluxos/denominadores maduros/cobertura; uma RPC local anterior compartilhada/cache5min para delta em p.p., sem provedores. Aceite≠pagamento.
-
-**Sem tendência inventada:** checkout não carrega datas para série começados×pagos. Principal é o percurso; profundidade/posição são distribuições secundárias.
-
+4cartões: **Abriu uma landing**(humanas da consulta); **Abriu o checkout**(sessões da consulta); **Começou**(metrics.checkoutCreatedTotalInPeriod); **Pagou**(metrics.checkoutCompletedTotalInPeriod). “?” traz registrados/suspeitos, sessão≠pessoa e agregados criados/completados deduplicados cartão/PIX. Pagou geral não é venda atribuída à página: inclui quem não tem vínculo anônimo; não somar proxies de página para reproduzi-lo.
+Começou/Pagou sem delta/minilinha: não buscar métricas anteriores. Navegação: anterior pela nova consulta local ou foto compatível, mesma base; ↑ favorável, minilinha só compatível. Taxas entre etapas≠delta temporal. Começou→Pagou=mesmos agregados; sem taxa checkout aberto→Começou(identidades diferentes). Landings→checkout só interseção de sessões humanas com landing e page_view, não todos os page_view.
+**Páginas e checkouts:** duas tabelas, linhas dos dados/ordem por volume; página nova aparece, vazio→“(sem identificação)”. Landings: registradas/suspeitas/humanas/engajadas/rolou50%/CTA/checkout/forma/PIX pago/cartão aproximado. Checkouts: abriu; PIX modal→gerou→copiou→pagou, abandono; cartão montou→clicou pagar→recusado→pagou aproximado. Não sugerir que recusa é etapa obrigatória de sucesso. Taxas landing por humanas, checkout por quem abriu; numeradores restritos à mesma coorte/identidade, sem inventar sequência obrigatória de scroll.
+Vista mês a mês desde01/09/2026; datas de atividade observada(first/last/dias com entrada), não prova de publicação. Avisar dias não coincidentes. Estimativa de tráfego automático separada(contagem/%registradas), fora das taxas; %anúncio/%celular sobre humanas nas landings e aberturas no checkout. Aviso neutro proposto: base<100 ou vendas atribuídas<10; não meta/qualificação de resultado.
 ```text
-4 cartões
-Navegação: /v2 → checkout (taxa por ID comum)
-Quebra de identidade → Começou → Pagou (mesma base)
-1ª mensalidade separada → tabela cobrança/retenção/reativação
-Distribuições → detalhes analíticos/operacionais
+4 números → percurso em dois pares, quebra de identidade → 1ª mensalidade separada
+Tendência mensal humana/checkout → tabelas Landings | Checkouts
+Cobrança/retenção/reativação em destaque → distribuições → detalhes
 ```
-
-Mapa: dois funis → dois pares; formulário/eventos intermediários/definições/taxa legada corrigida → detalhes; plano/CAPI7dias/Consultar Meta → detalhes, ação igual; profundidade landing → secundário; cliques/sem rolar/origens/Match Meta/WhatsApp/histórico checkout → detalhes rotulados; recuperação/lista/links/atribuição/Mostrar mais e PaymentDunningPanel → conteúdo/ações intactos; erro/cobertura → faixa. Fila mantém Mensagens/atalho.
+Mapa: funis→pares; intermediários/form_submit/definições/taxa legada→detalhes; profundidade→secundário; cliques/sem rolar/origens/plano/CAPI7dias/Match Meta/WhatsApp/histórico→detalhes; recuperação/lista/links/atribuição/Mostrar mais/PaymentDunningPanel→conteúdo e ações intactos; fila mantém Mensagens/atalho. Erros/cobertura/amostra/dias distintos→faixa, sem ocultar avisos internos.
+1ª mensalidade=Panorama conversion.converted, coorte por vencimento/paga até hoje, futuras fora; não ligar a vendas de página. Panorama cache existente(0se fresco/1leitura local se ausente). BillingRetentionConversion mantém3fluxos/denominadores maduros; uma RPC anterior local/cache compartilhado com Retenção, p.p.; aceite≠pagamento.
 
 ## 4. PIX e disputas
-
 **Pergunta:** Dentro do que venceu, o que foi pago ou aguarda cobrança?
-
-4 cartões: Venceram/Pagos/Aguardando/Sem cobrança da linha de hoje em `PixAutomaticoDiaPanel.days`; critérios/“?” atuais. **Sem delta**: ciclos atuais, não fechamentos; minilinhas dessas colunas na janela fixa14dias (até15datas inclusivas). Valores neutros; zero consulta adicional, callback compartilha carga/estado.
-
-Principal: barras por vencimento; pagos+aguardando+semTentativa+negados=venceram(total). ValorPago fora do eixo de pessoas; situação atual/não caixa por pagamento. Asaas zerado nas fotos: ocultar bloco zerado, preservar condição.
-
+4cartões da linha de hoje: Venceram/Pagos/Aguardando/Sem cobrança; critérios/“?” atuais. Sem delta(ciclos atuais, não fechamentos); minilinhas das colunas na janela14dias(até15datas inclusivas). Zero consulta extra; compartilhar estado.
 ```text
-4 cartões → barras Woovi
-Detalhes: tabela diária | pessoas de hoje recolhidas
-Disputas: conteúdo e comportamento intactos
+4 números → barras Woovi por vencimento → tabela/pessoas recolhidas → Disputas intacto
 ```
-
-Mapa: diário → topo/barras; tabela/valorPago/negados/definições/Atualizar → detalhes; pessoas → recolhidas. DisputasPixPanel mantém números/listas/erros/Rodar defesa; sem filtro/ação/defesa/denominador MED novo.
+Mapa: diário→topo/barras; pagos+aguardando+semTentativa+negados=venceram(total); valorPago fora do eixo de pessoas; tabela/valor/negados/definições/Atualizar→detalhes. Situação atual, não caixa por pagamento. Asaas zerado nas fotos auditadas: preservar condição/código. DisputasPixPanel/Rodar defesa/números/listas/erros inalterados; faixa só com avisos já disponíveis.
 
 ## 5. Cancelamentos e retenção
-
 **Pergunta:** Quem fica, quem cancela e o que se comprova depois do contato?
-
-| Número / “?” | Variação |
-|---|---|
-| Save Rate por pessoas | Eventos locais anteriores, mesma regra; ↑ favorável/p.p. |
-| Retidos: só aceitaram | Mesma leitura anterior; ↑ favorável |
-| Cancelados: cancelaram no fluxo | Mesma leitura anterior; ↓ favorável |
-| Voltaram a pagar em30dias · cancelamento | RPC cancel_flow.mature_returned; base mature/rate, outra coorte; anterior local |
-| Churn recorrente | Último mês closed/recRate, mesma seleção da Visão geral; anterior fechado; ↓ favorável, minilinha dos meses fechados |
-
-**Cancelamento prevalece:** C=user_id com applied/cancel; A=user_id com accepted no intervalo BRT, sem demos. Retidos=|A−C|; cancelados=|C|; taxa=|A−C|/(|A−C|+|C|). Oferta sozinha fora; vazio→“—”. Cancelamento vence aceite antes/depois, atual/anterior; não usar evento externo ao intervalo.
-
-Conferência: 3 só aceites, 30 só cancelamentos, 2 ambos →3 retidos/32 cancelados/**8,6%**. Uma casa decimal; delta em p.p. Aceite posterior é reativação, não retenção; linha de reativação mantém pagamento comprovado, não somar aceites como pagamentos.
-
-RPC accepted/mature_returned separados não provam “aceitou E pagou”. “Voltaram a pagar”=coorte madura30dias, não Save Rate. voluntary/involuntary/unknown são losses consolidadas, não recLosses: composição consolidada separada(inclui semana paga), nunca dividir recRate.
-
-Custo: leitura anterior paginada retention_events/cache5min, campos/filtros/demos iguais; RPC compartilhada com Conversão; churn cache6meses/5min. Sem provedores. Principal eventos/dia BRT, não pessoas/não minilinha dos cartões; secundários tiers e D8–D30(60dias/idade).
-
+5cartões: Save Rate; Retidos; Cancelados; Voltaram a pagar em30dias(cancel_flow.mature_returned/mature/rate, outra coorte); Churn recorrente(último closed/recRate). Primeiros3: retention_events anterior paginado, mesma regra, ↑/↑/↓favoráveis; taxa em p.p. Retorno: RPC local anterior compartilhada. Churn: mês fechado anterior/↓favorável/minilinha fechados, cache6meses. Sem provedores.
+Cancelamento prevalece: A=pessoas accepted; C=pessoas applied/tier=cancel no intervalo BRT, sem demos; retidos=|A−C|, cancelados=|C|, taxa=|A−C|/(|A−C|+|C|). Oferta sozinha fora; vazio→“—”. Cancelamento vence aceite antes/depois, atual/anterior. Conferência:3só aceites+30só cancelamentos+2ambos=3retidos/32cancelados/**8,6%**. Aceite após cancelar é reativação, não retenção nem pagamento comprovado.
+**Principal pessoas/semana BRT:** segunda→domingo, recortar pelo período; formar A/C novamente dentro de cada semana e aplicar a mesma diferença. Semana atual/recortada parcial. Uma pessoa pode ser retida numa semana e cancelada noutra: totais do período são recalculados no intervalo inteiro, nunca soma semanal. Sem minilinha de eventos nos cartões de pessoas.
 ```text
-5 cartões com bases distintas
-Eventos/dia → tiers | D8–D30
-Detalhes: eventos/gateway/pausas/diagnóstico/motivos
+5 números → pessoas retidas × canceladas/semana → tiers | D8–D30 → detalhes
 ```
+Mapa: Save Rate/retidos/cancelados→topo; RPC/churn→topo com bases; eventos/dia/gateway/pausas/motivos→detalhes; tiers/D8–D30(60dias/idade)→secundários; diagnóstico→histograma/detalhes integrais(veredicto/segmentos/exposições/volumes/razões/base/exclusões/Atualizar). Cobertura→faixa. RPC accepted/returned separados não provam “aceitou E pagou”; voluntary/involuntary/unknown são losses consolidadas, não recLosses; composição consolidada separada, nunca dividir recRate por ela.
 
-Mapa: Save Rate/retidos/cancelados → topo por pessoas; RPC/churn → topo com ressalvas; pausados/gateway → detalhes; tiers → secundário; diagnóstico → histograma/detalhes integrais (veredicto/3segmentos/8exposições/4volumes/razões/base/exclusões/Atualizar); motivos/percentuais → detalhes; cobertura → faixa.
+## Técnica: consulta, leitura completa e foto
+**Consulta só leitura:** nova RPC admin, migração aditiva; has_role(auth.uid(),admin) obrigatório para authenticated, exceção explícita service_role para foto; negar anon/PUBLIC/não-admin. STABLE/SECURITY DEFINER/search_path fixo, referências qualificadas; sem escrita. Receber dias BRT, fim exclusivo, corte/versão; retornar somente agregados/cobertura, sem IDs/UA/meta bruto. Ler no banco sem limite1000; paginar grupos se necessário.
+Primeiro landing_view por(created_at,id)→meta.lp; primeiro page_view→meta.path; nunca lp do checkout. Suspeita=landing_view viewport1920x1080 e nenhum evento além de landing_view/ad_landing; estimativa, não diagnóstico. Humanas=registradas−suspeitas; engajadas=outro evento. PIX: pix_copy.checkoutSessionId→checkout_sessions.id/status completed; deduplicar cópias, validar vínculo, ambiguidade não duplica. Cartão=embedded_mounted+return_view, aproximado; união de sessões no total evita dupla contagem. Não usar purchase_confirmed/subscription_confirmed/pix_authorized/form_submit. Anúncio=ad_landing ou fbclid/utm_ em search; celular=ua iphone/android/mobile. Identificação normalizada sem query/fragmento/dado pessoal, sem lista fixa de páginas.
+Auditoria:26.379eventos no intervalo11/11–10/12; leituras atuais20k/30k sem ordem e teto PostgREST1000 cortam resultados. Tudo coberto vai à RPC; restante compartilha UMA leitura paginada/cursor(created_at,id)/corte/cache/erro explícito; nunca erro→zero. Sessões legadas também paginadas; manter períodos fixos de CAPI.
+Candidato SELECT de90dias(59.889eventos) medido em**705,7ms**, não tempo da futura RPC authenticated; limite8s confirmado. Índices created_at/step+created_at/eventos e PK/id/status/sessões já existem; **não propor índice novo agora**. Validar RPC final repetidamente sob authenticated no lote2; se exceder8s, revisar plano de execução e índice específico antes de liberar.
+**Tabela admin_page_metrics_daily:** PK(day BRT,type landing/checkout,page); contagens de todas as etapas acima, humanos/registrados/suspeitos/engajados, anúncio/celular, união paga e métodos, versão/computed_at/cobertura da fonte. Sem IDs/meta/PII; guardar numeradores, não médias de taxas. RLS SELECT só admin; grants explícitos, escrita só service_role, anon sem acesso; guarda indefinida em politica-dados.md, fora de R1–R4.
+**Distintos:** confirmado9sessões com landing e11com checkout em mais de um dia. Não somar distintos diários como únicos do período. Foto atribui cada sessão por tipo ao dia da primeira entrada **no mês BRT**; calcula etapas na coorte mensal, sem duplicar dia. Meses completos podem somar fotos dessa versão; cruzamento de meses/customizado usa RPC exata, não soma como únicos. Dias/meses com fonte incompleta ficam identificados.
+Foto existente/cron93 ativo5min: bloco independente após fotos atuais, upsert/substituição idempotente, falha loga/segue sem alterar snapshots/admin_metrics_daily. **Revisar60dias**, medido PIX até55d21h após cópia(6acima30dias); consultar meses envolvidos para dedup e atualizar dias de entrada afetados. Não garantir prazo máximo: varredura histórica limitada/rotativa no mesmo job cobre atrasos maiores enquanto fonte existe. Flag isolada desliga só este histórico/reimplantar foto, sem mudar cron.
+Backfill01/09/2026 em lotes mensais pela foto, repetível sem incrementar/duplicar, corte registrado. Fonte atual não recompõe apagados; se cobertura encolher, não substituir foto preservada por zero/fonte menor; sinalizar. Fora da janela corrigível, fotos antigas preservadas contra exclusão de nunca pagantes após12meses. Grupos que perderem classificação são reconciliados, não deixados como resíduos; sem apagar tabelas/dados existentes.
+Painel: meses completos cobertos→foto; atual/customizado ou ausência compatível→consulta local cache5min; mês atual parcial. Comparação de vendas só desde01/09 pela cobertura PIX(agosto3/62; depois95–97%); sem fonte anterior compatível, sem delta. Foto não é congelamento de pagamento: maturação tardia atualiza coorte, computed_at visível.
 
-## Números que mudam
-1. R$/pagante: custo IA do período÷pagantes atuais; sem mensalizar; custo mensal por cliente ativo antigo distinto.
-2. Save Rate: eventos→pessoas, cancelamento prevalece; 8,6% na referência; mesma regra no anterior.
-3. Retidos/cancelados: pessoas no topo(3/32), eventos nos detalhes; sem duplicar pessoa.
-4. PAGOU cartão/PIX e numerador da taxa legada: paid→completed. Denominadores/filtros legados iguais, taxa só diagnóstico.
-5. Começou principal: form_submit(41)→agregado criado(267 na referência/268 na foto atual); evento preservado.
-6. Pagou/taxa Começou→Pagou: agregados carregados/deduplicados(139 pagos), não soma crua por método.
-7. /v2→checkout: taxa pela interseção anônima; aberturas iguais; sem taxa checkout aberto→começado.
-RPC/churn/ativação/silenciosos/diálogo/demais números iguais; Asaas/pausas não apagados. Sem metas/backfill.
+## Números que mudam e testes
+Mudam: IA/pagante; Save Rate/retidos/cancelados por pessoa; PAGOU/taxa legada paid→completed(denominadores legados preservados, só diagnóstico); Começou/Pagou principais pelos agregados; Landings humanas/checkout pela leitura completa; taxas por identidade e filtros de suspeita. Demais cálculos/denominadores iguais. Pagou geral≠PIX ligado+cartão aproximado; 1ª mensalidade separada.
+Fixtures estritas solicitadas: set v2 3441→666→121,v4 355→55→7; out v2 3185→645→132; nov v5 2936→493→81,v2 1176→220→36; dezaté10 v6 1208→213→19,v5 744→119→20. Checkout11/11–10/12: /v2/checkout927→117PIX+9cartão; /v6/checkout244→19+2. Reproduzir fixtures, não fixar números vivos; auditoria atual confirmou checkout, mas mês vivo tem pequenas diferenças: conferir coorte/corte antes da migração.
+Testes simulados: primeiras entradas/dedup/sem identificação/suspeita/dimensões/PIX inválido/cartão aproximado/overlap/sem identidade; paginação>1000/cache/erros; semanal cancelamento antes/depois/demos/parciais/3+30+2; IA/zero; histórico/versão/lacunas; backfill idempotente/virada03UTC/PIXtardio60dias/falha isolada/fonte reduzida; RLS/admin/service/anon/não-admin; barrasPIX; regressão Visão geral/menu. Navegador1280/393/320,claro/escuro/teclado/“?”/faixa/recolhíveis. Sem envio/IA/escrita em testes; migração/foto são as únicas gravações autorizadas na implementação.
 
-## Técnica, lotes e testes
-React Query: datas/versão/refresh, sem refazer carga global. Compartilhados opcionais: grupos em AdminAlertStrip; pontos datados/lacunas em AdminSparkline; defaults iguais. AdminPeriodBar via props. Visão geral/BusinessDashboard/histórico e demais componentes intactos.
-DisputasPixPanel/PaymentDunningPanel/fila/botões de envio/mutação intactos, no máximo contêiner aberto; avisos internos permanecem, faixa só com os disponíveis. URL/condições/estados/conteúdo preservados; montagem não age.
-**3 lotes:** Receita+Uso; Conversão+Cancelamentos; PIX. Testar entre lotes isola regressões e protege ações sensíveis; não publicar.
-Simulações: valores/denominadores/fallbacks/BRT/deltas/p.p./zero; histórico vazio/exato/versão/parcial/erro/lacunas; maduros/aceite≠pagamento; demos/repetições/aceite antes e depois de cancelamento nos dois períodos; fixture3+30+2=8,6%; IA/pagante/zero; barras PIX somam total; completed cartão/PIX corrige PAGOU/taxa legada e created/recusado não paga; agregados267/139 nunca41formulários; interseção/IDs vazios/repetidos/abertura sem landing; sem taxa entre identidades diferentes; mensalidade separada; cache/sem duplicação/sem anterior de métricas.
-Navegador1280/393/320,claro/escuro,teclado/“?”/faixa/recolhíveis; inventário/regressão Visão geral/menu. Fixtures bloqueiam escrita/envio/IA/provedores/defesa real; não disparar ações. Build só na implementação. Entrega: prévia/testes, não publicar.
+## Lotes e próximo plano
+1. Receita+Uso, só frontend. **Parar para conferência.**
+2. Migração(consulta+foto), Conversão/comparativo e Cancelamentos. **Parar.**
+3. PIX. **Parar.** Testar entre lotes isola risco; não publicar.
+Compartilhados opcionais: grupos em AdminAlertStrip e pontos datados/lacunas em AdminSparkline, defaults iguais; Visão geral sem redesign. DisputasPixPanel/PaymentDunningPanel/fila/botões de envio/mutação mantêm conteúdo/comportamento, no máximo contêiner; montar/recolher não age.
+Próximo plano, só listar: origem(page/lp/src/utm/anon_session_id) em checkout_sessions via create-checkout/criar-pix-recorrente-woovi; instrumentar /oracoes, escolha de plano da degustação, PIX WhatsApp e /reativar; 1ª mensalidade por página. Não executar nesta etapa.
