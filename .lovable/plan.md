@@ -2,7 +2,7 @@
 
 ## 1. Escopo
 
-**Previsão**, grupo Negócio, `/admin/previsao`: 12 meses, premissas editáveis e metas. Certificar a base antes da tela; lacuna não vira zero.
+**Previsão**, Negócio, `/admin/previsao`: 12 meses/editáveis/metas. Auditoria antes da tela; lacuna não vira zero.
 
 Leitura em 11/12 UTC, 10/12/2026 BRT: código, SQL próprio, RPC/políticas/fotos. Retenção/custo por pagante não certificados: lote1.
 
@@ -69,7 +69,7 @@ Motor por turmas/plano/meio/BRT: entrada D0, mensalidade D7, seguintes mensais; 
 
 Tabela/gráfico: entradas/novos pagantes/ativos, receita entrada+mensalidades, anúncios/variáveis/taxas/impostos/fixos, resultado mensal/acumulado. Incluir não convertidos; base atual ou novas turmas; arredondar só na exibição.
 
-Resumo: ativos mês12, receita/resultado 12m, equilíbrio mensal/acumulado, CPA e payback por turma. LTV receita/contribuição por pagante e entrada, 12m + faixa da cauda; entrada líquida+r1×LTV recorrente. Não perpetuar 78%.
+Resumo: ativos12, receita/resultado12m, equilíbrio mensal/acumulado, CPA e payback por turma. LTV receita/contribuição por pagante e entrada, 12m + faixa da cauda; entrada líquida+r1×LTV recorrente. Não perpetuar 78%.
 
 Metas: +10% relativo isolado, taxas≤100%, mistura renormalizada; custos maiores pioram resultado. Reversa para ativos/resultado mês12 por indicador limitado; declarar inviável. Avisos: amostra/estimativa/cobertura/custos ausentes; sem causalidade prometida.
 
