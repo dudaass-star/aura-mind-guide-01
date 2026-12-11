@@ -34,7 +34,7 @@ Job 93: ativo a cada 5 min, até 288 partidas/1.440 cálculos por dia; últimas 
 
 Três aberturas e três reaberturas por tela: primeiro/último número, erros, chamadas, bytes/linhas; separar autorização, SQL, função, API externa e desenho.
 
-Todas as seis abas de Indicadores; funil/`meta-insights`, cancelamentos/`admin_billing_retention_conversion`, PIX/disputas só leitura; recuperação “Precisa de humano”, conversas, suporte, clientes, sessões e Movimento. Completar Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Seus caminhos foram localizados; faltam tempos. Inspecionar efeitos antes de abrir, sem disparar sincronização, saúde, envio ou IA.
+Medir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas só leitura; filas e telas secundárias: Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Faltam esses tempos; inspecionar antes de abrir, sem ações externas/IA.
 
 Entrega: matriz completa, orçamento diário e ordem. Prioridade inicial segue pedido e demora; uso mais frequente ainda não comprovado.
 
@@ -64,7 +64,7 @@ Documentar em `docs/admin/politica-dados.md`: somente agregados, guarda indefini
 
 ## 5. Tela e operação
 
-Cache em memória por admin/conjunto/versão/período, limpo no logout/troca de conta. Reabrir reaproveita cache e verifica atualização por leitura leve. Sem persistir pessoas no navegador ou pré-carregar todo o admin. Esqueleto por cartão; menu/filtros/filas não esperam uma métrica. “Atualizar” relê foto. Reduzir autorização redundante sem enfraquecer servidor/RLS.
+Cache por admin/conjunto/versão/período, limpo no logout/troca de conta. Reabertura usa cache e leitura leve. Sem persistir pessoas/pré-carregar tudo. Esqueleto por cartão, sem bloquear menu/filas. “Atualizar” relê foto. Deduplicar autorização sem enfraquecer servidor/RLS.
 
 Previsão: trocar só leitura da base em `src/lib/forecast/source.ts`; preservar motor/simulações. Gastos/custos continuam vivos e editáveis, invalidando só seu cache. Mostrar idade da base/fontes.
 
@@ -100,7 +100,7 @@ Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após 
 | 5 | Degustação, conversões de cobrança/recuperação, funil/Meta e demais leituras do inventário; separar resumo e operação | 5–8 h | 12–22 |
 | 6 | Comparação integrada, acessos, falha/atraso, visual 1280/393/320, documentação e conferência final | 3–5 h | 6–10 |
 
-Total provisório: 30–45 h e 70–120 créditos, não garantidos nem derivados de horas. Reestimar após lote 1; parar ao exceder faixa. Uma estrutura e até duas migrações consolidadas: estrutura/acesso; índices comprovados. Sem dezenas de tentativas.
+Estimativa: 30–45 h, 70–120 créditos, não garantidos. Reestimar após lote 1, parar no limite. Até duas migrações consolidadas: estrutura/acesso e índices comprovados.
 
 Funcionamento separado: pedidos registrados de 05/12 a 11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin ou economia comprovada. Menos trabalho não garante menos horas de instância/cobrança.
 
