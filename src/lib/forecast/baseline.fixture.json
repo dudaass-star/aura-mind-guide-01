@@ -1,0 +1,558 @@
+{
+  "funnel": [
+    {
+      "month": "2026-09-01",
+      "humans": 3700,
+      "pix_open": 260,
+      "pix_paid": 126,
+      "ad_visits": 3121,
+      "card_open": 44,
+      "checkouts": 757,
+      "card_return_proxy": 1,
+      "card_paid_confirmed": 0
+    },
+    {
+      "month": "2026-10-01",
+      "humans": 3161,
+      "pix_open": 235,
+      "pix_paid": 109,
+      "ad_visits": 2786,
+      "card_open": 28,
+      "checkouts": 658,
+      "card_return_proxy": 11,
+      "card_paid_confirmed": 0
+    },
+    {
+      "month": "2026-11-01",
+      "humans": 4189,
+      "pix_open": 244,
+      "pix_paid": 105,
+      "ad_visits": 3590,
+      "card_open": 24,
+      "checkouts": 745,
+      "card_return_proxy": 6,
+      "card_paid_confirmed": 0
+    }
+  ],
+  "manual": {
+    "taxes": null,
+    "fixed_costs": null,
+    "payment_fees": null
+  },
+  "ticket": {
+    "rule": "dias BRT com cobertura recorrente, uma pessoa por dia; maior recência; valor pago/ciclo, incluindo descontos",
+    "people": 242,
+    "average_cents": 3324.827406846983,
+    "people_months": 176.23333333333332,
+    "normalized_revenue_cents": 585945.4166666666
+  },
+  "entries": [
+    {
+      "plan": "direcao",
+      "cents": 1980,
+      "people": 2,
+      "provider": "card",
+      "value_cents": 990
+    },
+    {
+      "plan": "essencial",
+      "cents": 3450,
+      "people": 5,
+      "provider": "card",
+      "value_cents": 690
+    },
+    {
+      "plan": "transformacao",
+      "cents": 1990,
+      "people": 1,
+      "provider": "card",
+      "value_cents": 1990
+    },
+    {
+      "plan": "direcao",
+      "cents": 31680,
+      "people": 32,
+      "provider": "pix",
+      "value_cents": 990
+    },
+    {
+      "plan": "essencial",
+      "cents": 69690,
+      "people": 101,
+      "provider": "pix",
+      "value_cents": 690
+    },
+    {
+      "plan": "transformacao",
+      "cents": 9950,
+      "people": 5,
+      "provider": "pix",
+      "value_cents": 1990
+    }
+  ],
+  "overlap": {
+    "all_people": 718,
+    "both_providers": 13
+  },
+  "periods": {
+    "cost_to": "2026-11-30",
+    "cost_from": "2026-11-01",
+    "acquisition_to": "2026-11-30",
+    "product_cutoff": "2026-08-01",
+    "acquisition_from": "2026-09-01"
+  },
+  "renewal": {
+    "maturity": "máximo de pagamento+37 dias e fim da cobertura+7 dias",
+    "life_rule": "entrada=0; mensalidades agrupadas em mês de 30 dias arredondado (tolerância de 15 dias para datas de cobrança) desde a primeira mensalidade, sem contar trocas no mesmo mês duas vezes",
+    "transitions": [
+      {
+        "low": 0.5207052483794651,
+        "high": 0.6255613265488058,
+        "rate": 0.5739644970414202,
+        "stage": 0,
+        "numerator": 194,
+        "denominator": 338
+      },
+      {
+        "low": 0.5421409328663757,
+        "high": 0.6814517111485816,
+        "rate": 0.6141304347826086,
+        "stage": 1,
+        "numerator": 113,
+        "denominator": 184
+      },
+      {
+        "low": 0.5714069101601097,
+        "high": 0.779965263245962,
+        "rate": 0.684931506849315,
+        "stage": 2,
+        "numerator": 50,
+        "denominator": 73
+      },
+      {
+        "low": 0.35892909014821267,
+        "high": 0.9177828342909845,
+        "rate": 0.7142857142857143,
+        "stage": 3,
+        "numerator": 5,
+        "denominator": 7
+      }
+    ],
+    "cohort_people": 338,
+    "returned_people": 3
+  },
+  "returns": {
+    "people": 6,
+    "payments": 7
+  },
+  "sources": {
+    "events": {
+      "meaning": "data do evento; não existe updated_at",
+      "latest_record_at": "2026-12-11T02:43:12.515645+00:00"
+    },
+    "pricing": {
+      "updated_at": "2026-12-09T18:48:59.841658+00:00"
+    },
+    "ad_spend": {
+      "updated_at": null
+    },
+    "profiles": {
+      "updated_at": "2026-12-11T01:55:02.332734+00:00"
+    },
+    "woovi_local": {
+      "updated_at": "2026-12-10T21:40:30.638416+00:00"
+    },
+    "woovi_snapshot": {
+      "latest_fetched_at": "2026-12-11T02:32:13.999+00:00",
+      "oldest_fetched_at": "2026-10-08T18:19:46.198+00:00"
+    },
+    "stripe_snapshot": {
+      "fetched_at": "2026-12-11T02:31:30.698+00:00"
+    },
+    "token_usage_logs": {
+      "meaning": "data de registro; não existe updated_at",
+      "latest_record_at": "2026-12-11T01:51:35.119098+00:00"
+    },
+    "woovi_subscriptions": {
+      "updated_at": "2026-12-11T02:10:13.490673+00:00"
+    }
+  },
+  "version": 1,
+  "ad_spend": [],
+  "ai_costs": [
+    {
+      "brl": 120.7859687025,
+      "calls": 12689,
+      "cost_group": "never_converted",
+      "unpriced_calls": 0
+    },
+    {
+      "brl": 212.4316498425,
+      "calls": 20652,
+      "cost_group": "paying",
+      "unpriced_calls": 0
+    },
+    {
+      "brl": 94.5602424,
+      "calls": 1770,
+      "cost_group": "unattributed",
+      "unpriced_calls": 0
+    },
+    {
+      "brl": 149.73333525,
+      "calls": 15971,
+      "cost_group": "uncovered",
+      "unpriced_calls": 0
+    },
+    {
+      "brl": 38.6943375,
+      "calls": 1139,
+      "cost_group": "voice_allocation",
+      "unpriced_calls": 0
+    }
+  ],
+  "timezone": "America/Sao_Paulo",
+  "warnings": [
+    "Sessões humanas não são pessoas únicas. Regra de automação exclusiva da Previsão.",
+    "Cartão no funil sem ligação exata: taxa não certificada; retenção e custos incluem cartão.",
+    "Preço sem tarifa/câmbio é lacuna, não custo zero. Voz sem usuário é rateio.",
+    "Fotos Woovi possuem idades diferentes; mostrar a mais antiga e a mais recente.",
+    "Mensalidade de vida usa janela de 30 dias, a cauda tem amostra pequena.",
+    "Histórico anonimizado sem identidade comprovada não pode ser unido por pessoa.",
+    "Asaas e Inter históricos fora da base PIX Woovi + cartão desta versão."
+  ],
+  "acquisition": {
+    "humans": 11050,
+    "reason": "Sem vínculo exato entre sessão anônima do cartão e PaymentIntent da entrada; retorno é apenas proxy, nunca pagamento certificado",
+    "ad_share": 0.8594570135746606,
+    "card_certified": false,
+    "monthly_humans": 3683.3333333333335,
+    "visit_checkout": 0.19547511312217195,
+    "pix_checkout_entry": 0.46008119079837617,
+    "card_checkout_entry": null,
+    "checkout_entry_certified": null,
+    "checkout_entry_lower_bound": 0.1574074074074074
+  },
+  "cohort_audit": {
+    "raw_by_provider": [
+      {
+        "provider": "card",
+        "known_entry_people": 33,
+        "prior_payment_people": 0,
+        "earlier_acquisition_people": 1
+      },
+      {
+        "provider": "pix",
+        "known_entry_people": 312,
+        "prior_payment_people": 0,
+        "earlier_acquisition_people": 2
+      }
+    ],
+    "both_entry_providers": 1,
+    "both_providers_in_paid_history": 8
+  },
+  "current_base": [
+    {
+      "life": 1,
+      "plan": "direcao",
+      "people": 3,
+      "provider": "card",
+      "monthly_cents": 11670.0
+    },
+    {
+      "life": 1,
+      "plan": "direcao",
+      "people": 13,
+      "provider": "pix",
+      "monthly_cents": 64870.0
+    },
+    {
+      "life": 1,
+      "plan": "essencial",
+      "people": 9,
+      "provider": "card",
+      "monthly_cents": 26910.0
+    },
+    {
+      "life": 1,
+      "plan": "essencial",
+      "people": 44,
+      "provider": "pix",
+      "monthly_cents": 130560.0
+    },
+    {
+      "life": 1,
+      "plan": "transformacao",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 7990.0
+    },
+    {
+      "life": 1,
+      "plan": "transformacao",
+      "people": 2,
+      "provider": "pix",
+      "monthly_cents": 15980.0
+    },
+    {
+      "life": 2,
+      "plan": "direcao",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 7990.0
+    },
+    {
+      "life": 2,
+      "plan": "direcao",
+      "people": 11,
+      "provider": "pix",
+      "monthly_cents": 54890.0
+    },
+    {
+      "life": 2,
+      "plan": "essencial",
+      "people": 3,
+      "provider": "card",
+      "monthly_cents": 4970.0
+    },
+    {
+      "life": 2,
+      "plan": "essencial",
+      "people": 26,
+      "provider": "pix",
+      "monthly_cents": 77740.0
+    },
+    {
+      "life": 2,
+      "plan": "transformacao",
+      "people": 2,
+      "provider": "card",
+      "monthly_cents": 8655.833333333334
+    },
+    {
+      "life": 3,
+      "plan": "direcao",
+      "people": 7,
+      "provider": "pix",
+      "monthly_cents": 34930.0
+    },
+    {
+      "life": 3,
+      "plan": "essencial",
+      "people": 6,
+      "provider": "card",
+      "monthly_cents": 17940.0
+    },
+    {
+      "life": 3,
+      "plan": "essencial",
+      "people": 31,
+      "provider": "pix",
+      "monthly_cents": 92690.0
+    },
+    {
+      "life": 3,
+      "plan": "transformacao",
+      "people": 2,
+      "provider": "card",
+      "monthly_cents": 4680.0
+    },
+    {
+      "life": 4,
+      "plan": "essencial",
+      "people": 5,
+      "provider": "card",
+      "monthly_cents": 12950.0
+    },
+    {
+      "life": 4,
+      "plan": "essencial",
+      "people": 13,
+      "provider": "pix",
+      "monthly_cents": 35937.5
+    },
+    {
+      "life": 5,
+      "plan": "essencial",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 990.0
+    },
+    {
+      "life": 6,
+      "plan": "essencial",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 2990.0
+    },
+    {
+      "life": 7,
+      "plan": "direcao",
+      "people": 3,
+      "provider": "card",
+      "monthly_cents": 10479.166666666666
+    },
+    {
+      "life": 7,
+      "plan": "essencial",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 2990.0
+    },
+    {
+      "life": 8,
+      "plan": "essencial",
+      "people": 3,
+      "provider": "card",
+      "monthly_cents": 8970.0
+    },
+    {
+      "life": 8,
+      "plan": "essencial",
+      "people": 1,
+      "provider": "pix",
+      "monthly_cents": 2990.0
+    },
+    {
+      "life": 9,
+      "plan": "direcao",
+      "people": 2,
+      "provider": "card",
+      "monthly_cents": 9980.0
+    },
+    {
+      "life": 10,
+      "plan": "direcao",
+      "people": 1,
+      "provider": "card",
+      "monthly_cents": 4990.0
+    }
+  ],
+  "execution_ms": 3197.167,
+  "calculated_at": "2026-12-11T02:43:18.632689+00:00",
+  "entry_summary": {
+    "people": 146,
+    "value_cents": 118740,
+    "average_cents": 813.2876712328767
+  },
+  "identity_resolution": {
+    "people": 718,
+    "payments": 1495,
+    "contract_only_people": 2,
+    "without_profile_people": 282
+  },
+  "renewal_by_provider": {
+    "pix": {
+      "maturity": "máximo de pagamento+37 dias e fim da cobertura+7 dias",
+      "life_rule": "entrada=0; mensalidades agrupadas em mês de 30 dias arredondado (tolerância de 15 dias para datas de cobrança) desde a primeira mensalidade, sem contar trocas no mesmo mês duas vezes",
+      "transitions": [
+        {
+          "low": 0.5108568770955234,
+          "high": 0.6210431002562854,
+          "rate": 0.5667752442996743,
+          "stage": 0,
+          "numerator": 174,
+          "denominator": 307
+        },
+        {
+          "low": 0.5386223427031571,
+          "high": 0.6851155401241361,
+          "rate": 0.6144578313253012,
+          "stage": 1,
+          "numerator": 102,
+          "denominator": 166
+        },
+        {
+          "low": 0.5092359303460251,
+          "high": 0.7377077781093275,
+          "rate": 0.6307692307692307,
+          "stage": 2,
+          "numerator": 41,
+          "denominator": 65
+        },
+        {
+          "low": 0.3755282641185388,
+          "high": 0.9637768390302126,
+          "rate": 0.8,
+          "stage": 3,
+          "numerator": 4,
+          "denominator": 5
+        }
+      ],
+      "cohort_people": 307,
+      "returned_people": 3
+    },
+    "card": {
+      "maturity": "máximo de pagamento+37 dias e fim da cobertura+7 dias",
+      "life_rule": "entrada=0; mensalidades agrupadas em mês de 30 dias arredondado (tolerância de 15 dias para datas de cobrança) desde a primeira mensalidade, sem contar trocas no mesmo mês duas vezes",
+      "transitions": [
+        {
+          "low": 0.4525410058952512,
+          "high": 0.7706633153404079,
+          "rate": 0.625,
+          "stage": 0,
+          "numerator": 20,
+          "denominator": 32
+        },
+        {
+          "low": 0.31707482511825114,
+          "high": 0.7267049451255146,
+          "rate": 0.5263157894736842,
+          "stage": 1,
+          "numerator": 10,
+          "denominator": 19
+        },
+        {
+          "low": 0.6096569663469354,
+          "high": 1.0,
+          "rate": 1.0,
+          "stage": 2,
+          "numerator": 6,
+          "denominator": 6
+        },
+        {
+          "low": 0.09452865480086613,
+          "high": 0.9054713451991339,
+          "rate": 0.5,
+          "stage": 3,
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "cohort_people": 32,
+      "returned_people": 0
+    }
+  },
+  "current_base_summary": {
+    "people": 192,
+    "monthly_cents": 655732.5
+  },
+  "admin_daily_reference": {
+    "day": "2026-12-10",
+    "computed_at": "2026-12-11T02:41:16.076+00:00",
+    "recurring_brl": 5733.3,
+    "metrics_version": 10,
+    "paying_subscribers": 167,
+    "recurring_contracts": 167,
+    "reconciliation_complete": true
+  },
+  "current_profile_status": [
+    {
+      "people": 177,
+      "status": "active"
+    },
+    {
+      "people": 3,
+      "status": "canceled"
+    },
+    {
+      "people": 10,
+      "status": "canceling"
+    },
+    {
+      "people": 2,
+      "status": "unresolved"
+    }
+  ],
+  "ai_per_paying_person_month": 1.2053999423633441
+}

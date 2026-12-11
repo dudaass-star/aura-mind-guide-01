@@ -1,8 +1,10 @@
 ## Previsão — plano aprovado (11/12/2026)
 - [x] Lote 1: auditoria somente leitura (docs/admin/previsao-lote-1.md): livro-razão por pessoa, retenção madura PIX/cartão, ATIVA vencidas e exclusões. Parado para conferência.
 - [x] Lote 2: RPC viva, registro mensal de anúncios e testes de acesso/regras aplicados; relatório em docs/admin/previsao-lote-2.md. Sem tela, implantação de funções ou publicação.
-- [ ] Conferência do lote 2: alvo de 2 s não atingido (3,20–3,28 s nas três leituras finais); conversão do cartão sem vínculo exato; união reproduziu 8, não 9 compartilhados na turma; base observada 192 versus foto 167, sem reconciliação individual concluída. Aguardando conferência do dono, sem avançar.
-- [ ] Lotes 3–5: motor, tela, metas/LTV.
+- [x] Lote 2 conferido pelo dono: acessos, escopo e valores aceitos. Base em reconciliação (192 × 167) permanece isolada; não otimizar RPC no lote 3.
+- [x] Lote 3: motor puro e adaptador tipado; 24 testes Vitest passaram, 12 meses + faixas em 14,09 ms, exemplos com CPV hipotético R$1/R$2 documentados. Build OK.
+- [ ] Conferência do lote 3 pelo dono; parado sem tela, migração, RPC/rotina diária, função implantada ou publicação.
+- [ ] Lotes 4–5: tela e metas/LTV; aguardam conferência e liberação. Foto diária futura, sem rotina/RPC/cron neste lote.
 - Não publicar.
 
 ## Origem das vendas novas — plano aprovado
