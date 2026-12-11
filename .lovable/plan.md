@@ -8,7 +8,7 @@ Metas a validar: navegação interna/estrutura ≤500 ms; foto ≤1 s no percent
 
 ## 2. Auditoria já realizada
 
-Auditoria de código/SQL/acessos/rotinas e aberturas com sessão admin, 1280×1800, na prévia ligada ao Cloud real. Sem acionar envios, pagamentos ou defesa. Amostras pequenas, não percentis nem tempos do site publicado.
+Auditoria de código/SQL/acessos/rotinas e prévia admin 1280×1800, Cloud real. Sem envios/pagamentos/defesa. Amostras pequenas, não percentis ou tempos publicados.
 
 | Tela | Tempo até conteúdo / chamadas medidas | Classificação |
 |---|---|---|
@@ -73,7 +73,7 @@ Previsão: trocar só leitura da base em `src/lib/forecast/source.ts`; preservar
 
 Hoje: cartões existentes (PIX Venceram/Pagos/Aguardando/Sem cobrança; vendas/receita/novos pagantes onde houver) usam consulta admin agregada, BRT, sem pessoas, meta SQL <300 ms, rótulo “ao vivo”. Mesma regra/teste de igualdade, nenhuma métrica nova. Demais números vêm da foto; não misturar acumulados defasados.
 
-Operação: colunas necessárias, filtros/ordenação globais no servidor, páginas 20–50, mensagens progressivas e contadores agrupados por página. Recuperação não carrega conversas da Aura; conversão diária independente. Examinar índices antes de propor novos. Preservar ações e atualização viva.
+Operação: colunas necessárias, filtros/ordenação globais, páginas 20–50, mensagens progressivas/contadores agrupados. Recuperação sem conversas da Aura; conversão diária independente. Examinar índices; ações/atualização viva intactas.
 
 Disputas/defesa: só medir, sem alteração.
 
@@ -86,9 +86,9 @@ Disputas/defesa: só medir, sem alteração.
 | Job 29255 | Manter 06:00 (03:00) intacto. Encerrar análise antes de 05:30 UTC, sem nova etapa perto da limpeza |
 | Job 1840 | Só auditar consumidores: nome “6h”, mas frequência real 15 min. Nenhuma alteração proposta sem nova decisão |
 
-Um agendamento novo, piloto só Previsão com OK específico. Job 93 só muda após origem das vendas e autorização específica; preservar autenticação existente, pois não veio com metadados gerenciados. Confirmar dependências/execução antes de reduzir frequência. Sem dois responsáveis pelo mesmo conjunto; preservar hoje/ontem, revisão histórica e versões.
+Um agendamento; piloto Previsão só com OK. Job 93 só após origem das vendas/OK; preservar autenticação (sem metadados gerenciados). Confirmar dependências/execução antes de reduzir frequência; sem dois responsáveis. Preservar hoje/ontem, revisão e versões.
 
-Foto até ~24 h defasada; hoje vivo é separado, pagamentos tardios/coortes históricos atualizam na próxima rodada. Nunca usar foto para decidir atendimento. Frequência menor reduz trabalho recorrente, mas não garante mesma redução de créditos.
+Foto até ~24 h defasada; hoje vivo separado. Tardios/coortes atualizam na próxima rodada. Atendimento nunca depende da foto. Menos partidas não garante mesma economia de créditos.
 
 ## 7. Botão “atualizar agora”
 
@@ -113,7 +113,7 @@ Pausar cada lote: tempos antes/depois, igualdade, acessos e rotinas ligadas. Mig
 
 ## 9. Conferência
 
-Antes de terminar origem das vendas lote 4, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` ou helpers. Depois reler versão final e preservar v1/v2, marcos/regras. Previsão e filas são independentes.
+Antes de origem das vendas lote 4 concluir, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab`/helpers. Depois preservar v1/v2/marcos/regras; Previsão/filas independentes.
 
 Testes: igualdade por intervalo/conjunto, pessoas únicas, cancelamento prevalecente, coortes, BRT, precisão e pagamentos tardios; acesso, ausência de pessoas, falha/atraso/idempotência. Testes sem rede, tipos e compilação; navegador 1280/393/320 comprova cache, filas e ausência de chamadas pesadas ao abrir/selecionar fixos; personalizado só após ação com aviso e hoje <300 ms. Sem pagamentos/envios/IA reais.
 
