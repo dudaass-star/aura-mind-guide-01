@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Admin quase imediato, sem reconstruir análises ao abrir. Fotos diárias para indicadores; filas, suporte, clientes e disputas ao vivo. Fórmulas, filtros e churn intactos. Agora só plano: nenhuma migração, código, implantação, rotina alterada ou publicação.
+Admin quase imediato, sem reconstruir análises ao abrir. Fotos diárias para indicadores; filas, suporte, clientes e disputas ao vivo. Fórmulas, filtros e churn intactos. Agora só plano, sem implementação/publicação.
 
 Metas a validar: navegação interna/estrutura ≤500 ms; foto ≤1 s no percentil 95; reabertura em cache ≤200 ms; primeira página operacional ≤1 s. Separar autenticação, rede, consulta e desenho; primeira visita pode incluir download.
 
@@ -36,7 +36,7 @@ Três aberturas e três reaberturas por tela: primeiro/último número, erros, c
 
 Medir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas só leitura; filas e telas secundárias: Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Faltam esses tempos; inspecionar antes de abrir, sem ações externas/IA.
 
-Entrega: matriz completa, orçamento diário e ordem. Prioridade inicial segue pedido e demora; uso mais frequente ainda não comprovado.
+Entrega: matriz e orçamento. Prioridade por demora/pedido; frequência de uso não comprovada.
 
 ## 4. Arquitetura proposta
 
@@ -70,7 +70,7 @@ Previsão: trocar só leitura da base em `src/lib/forecast/source.ts`; preservar
 
 Operação: colunas necessárias, filtros/ordenação globais no servidor, páginas 20–50, mensagens progressivas e contadores agrupados por página. Recuperação não carrega conversas da Aura; conversão diária independente. Examinar índices antes de propor novos. Preservar ações e atualização viva.
 
-Disputas/defesa são intocáveis: medir apenas; gargalo interno exige escopo separado.
+Disputas/defesa: só medir, sem alteração.
 
 ## 6. Rotinas propostas — nenhuma autorizada agora
 
@@ -102,7 +102,7 @@ Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após 
 
 Estimativa: 30–45 h, 70–120 créditos, não garantidos. Reestimar após lote 1, parar no limite. Até duas migrações consolidadas: estrutura/acesso e índices comprovados.
 
-Funcionamento separado: pedidos registrados de 05/12 a 11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin ou economia comprovada. Menos trabalho não garante menos horas de instância/cobrança.
+Funcionamento: pedidos registrados de 05–11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin/economia comprovada.
 
 Pausar cada lote: tempos antes/depois, igualdade, acessos e rotinas ligadas. Migração/implantação afetam Cloud compartilhado e exigem autorização. Desligar só rotina nova, conservar foto com aviso; não restaurar recálculo na abertura sem decisão.
 
