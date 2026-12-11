@@ -295,6 +295,83 @@
       "when": 1796923523134,
       "tag": "0041_new_sales_origin_and_versioned_page_history",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796955674761,
+      "tag": "0042_forecast_payment_ledger_and_ad_spend",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796955722583,
+      "tag": "0043_admin_forecast_live_baseline",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796955852839,
+      "tag": "0044_forecast_baseline_set_based_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796956029424,
+      "tag": "0045_forecast_reduce_event_scans",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796956123291,
+      "tag": "0046_forecast_compact_provider_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796956179242,
+      "tag": "0047_forecast_aggregate_costs_before_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796956276660,
+      "tag": "0048_forecast_flatten_event_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796956315429,
+      "tag": "0049_forecast_prefer_set_based_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796956352450,
+      "tag": "0050_forecast_inline_pure_gap_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796956400722,
+      "tag": "0051_forecast_restore_measured_event_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796956470893,
+      "tag": "0052_forecast_audit_coverage_and_human_rule",
+      "breakpoints": true
     }
   ]
 }

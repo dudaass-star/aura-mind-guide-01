@@ -36,6 +36,31 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_forecast_ad_spend: {
+        Row: {
+          amount_cents: number
+          month: string
+          non_sales_cents: number
+          observation: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          month: string
+          non_sales_cents?: number
+          observation?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          month?: string
+          non_sales_cents?: number
+          observation?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_metrics_daily: {
         Row: {
           computed_at: string
@@ -5721,6 +5746,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _forecast_human_session: {
+        Args: {
+          _interaction: boolean
+          _lp: string
+          _sid: string
+          _viewport: string
+        }
+        Returns: boolean
+      }
+      _forecast_is_return: {
+        Args: { _coverage: string; _paid: string }
+        Returns: boolean
+      }
+      _forecast_payment_ledger: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          covered_until: string
+          kind: string
+          months: number
+          paid_at: string
+          person: string
+          plan: string
+          profile_id: string
+          provider: string
+          reference: string
+          value_cents: number
+        }[]
+      }
+      _forecast_retention_curve: {
+        Args: { _now: string; _payments: Json }
+        Returns: Json
+      }
       admin_ai_usage_aggregates: {
         Args: { _date_from: string; _date_to: string }
         Returns: {
@@ -5739,6 +5796,10 @@ export type Database = {
       }
       admin_checkout_recovery_summary: {
         Args: { _limit?: number }
+        Returns: Json
+      }
+      admin_forecast_baseline: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       admin_movement_usage: {

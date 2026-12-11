@@ -1,0 +1,2 @@
+ALTER FUNCTION public._forecast_is_return(timestamptz,timestamptz) RESET search_path;
+COMMENT ON FUNCTION public._forecast_is_return(timestamptz,timestamptz) IS 'Regra pura, imutável e sem acesso a tabelas; sem configuração de sessão para permitir expansão direta pelo otimizador. Retorno somente após mais de 37 dias sem cobertura.';
