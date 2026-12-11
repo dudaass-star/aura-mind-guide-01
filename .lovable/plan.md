@@ -4,6 +4,8 @@
 
 Executar somente os cinco pontos aprovados: correção mínima do laço PIX, reutilização do convite válido no aviso de assinatura inativa, controle para desligar ofertas e novidades, um push único para “Não gostei do serviço” e registro do motivo de pushes não enviados.
 
+Acrescentar a régua pós-D30: domingos às 20h30 BRT com cadência adaptativa, resgate único Lite no D60 e campanha sazonal de janeiro. As demais partes aprovadas permanecem inalteradas.
+
 Não mexer na conversa da AURA, agentes, prompts ou metodologia. Não criar estrutura de episódios, não implantar opt-in obrigatório e não iniciar trabalho de iPhone nesta etapa. A limpeza não enviará mensagens nem fará cobranças; nos três mandatos do laço, preservará uma única régua corrigida para execução posterior, sem repetir as tarefas históricas.
 
 ## 1. Correção mínima do laço PIX
@@ -76,6 +78,48 @@ Isso preservará a distinção entre os 46 fallbacks imediatos e os 7 fallbacks 
 
 ## Verificação e ativação
 
+## 6. Régua pós-D30: domingos, D60 e janeiro
+
+### Situação confirmada
+
+O agendamento gerenciado existente executa somente `mode: daily`, às 10h BRT. Não existe agendamento semanal. O código tem um ramo semanal, mas exige domingo às 20h e cria uma `retention_offer` antes de enviar; seus quatro textos atuais não são os quatro do plano de 01/12. Portanto, a nova fase exige corrigir esse ramo e criar o agendamento, não apenas ativá-lo como está.
+
+### D31 em diante — domingo às 20h30 BRT
+
+1. Enviar somente push, sem preço, desconto, WhatsApp ou criação de `retention_offer`. Abrir `/meu-espaco?tab=conversar&open=1`, sem preencher mensagem ou modificar a conversa e suas regras de acesso. O convite válido no aviso de assinatura inativa continua sendo a porta comercial já aprovada.
+2. Rotacionar os quatro textos recuperados do plano de 01/12, sem repetir o mesmo em dois envios consecutivos:
+   - “A cabeça já tá na segunda-feira? Dá uma respirada aqui.”
+   - “Coloque os pensamentos da semana no lugar antes de dormir.”
+   - “Que tal encerrar o domingo com a cabeça mais tranquila?”
+   - “Muita coisa pra resolver amanhã? Desabafe em 2 minutos.”
+3. Iniciar na cadência semanal. Contar somente pushes dessa régua efetivamente aceitos para envio, não ausências de dispositivo, falhas ou supressões. Se nenhum dos últimos oito pushes tiver abertura registrada, passar a mensal: primeira oportunidade de domingo após um mês do último envio, sempre às 20h30 BRT. A abertura de um push dessa régua volta à cadência semanal; ausência de abertura mantém a mensal. Não misturar os pushes de anual, D60 ou novidades nessa contagem.
+4. Usar as entregas e aberturas já registradas para calcular a cadência, com chave única por usuário, cancelamento e data de envio. Revalidar cancelamento, pagamento e opt-out antes de enviar; quem reativou deixa a régua.
+5. Excluir `not_satisfied`, que terá somente seu push próprio de novidades. Respeitar “Ofertas e novidades”, `winback_opted_out_at`, “parar”, silêncio noturno e personalização existentes.
+
+### D60 — resgate único com Lite
+
+1. Acrescentar um marco D60 à execução diária existente, uma vez por cancelamento e sem retrodisparar para toda a base com mais de 60 dias. Se uma proteção temporária adiar o marco, preservar uma tarefa limitada ao convite ainda válido, sem reiniciar o resgate.
+2. Ofertar somente **Lite R$ 19,90/mês**. Não usar Base R$ 9,90 no winback: Base permanece exclusivo da retenção durante o cancelamento.
+3. Criar ou reutilizar uma única oferta Lite rastreável e abrir seu código em `/reativar`. A abertura segue o fluxo PIX/cartão já existente, sem novo cadastro.
+4. Push para quem tem aparelho habilitado. WhatsApp somente para quem não tem push disponível, nunca por ausência de abertura após 48 horas. Falha transitória de entrega ou o usuário desligar “Ofertas e novidades” não autoriza WhatsApp adicional; o controle continua exclusivo de push, e “parar”/opt-out de retorno bloqueia ambos os canais.
+5. Evitar sobreposição com o domingo: o resgate comercial ocupa a oportunidade de contato daquele dia, sem empilhar outro push semanal. As proteções contra pagamento e cancelamento de contato são revalidadas na execução.
+
+### Janeiro — campanha sazonal
+
+1. Criar uma única campanha de virada de ano por janeiro, com janela proposta de 1 a 7 de janeiro BRT, integrada ao executor diário. Não incluir Setembro Amarelo, Black Friday ou outros eventos neste escopo.
+2. Push para cancelados elegíveis a partir de D31; WhatsApp sazonal somente depois de D90. Não criar WhatsApp semanal nem repetir o resgate D60 por esse canal. Respeitar “parar” e opt-out de retorno em ambos; “Ofertas e novidades” governa somente o push.
+3. Usar convite de retorno válido e condições comerciais já existentes, sem inventar desconto anual, Base ou promessa nova. Reutilizar a oferta quando aplicável e não duplicar contato com D60 ou domingo na mesma data.
+4. Excluir `not_satisfied`. Manter a campanha separada da cadência adaptativa: um disparo sazonal não reinicia sozinho a contagem dos oito domingos.
+
+### Agendamento e guarda dos dados
+
+1. Criar um único agendamento gerenciado semanal, `30 23 * * 0` UTC, equivalente a domingo 20h30 BRT, chamando `winback-canceled-users` em modo semanal. Corrigir a validação de horário do handler para 20h30, mantendo autenticação gerenciada. D60 e janeiro reutilizam o diário existente; não criar novos crons para esses marcos.
+2. A escolha semanal/mensal acontece dentro desse executor; clientes mensais não recebem mensagem nos domingos intermediários. Falha do cron não deve provocar recuperação em massa dos domingos perdidos.
+3. Preservar a política existente: conteúdo até 12 meses após o cancelamento atual, identidade e pagamentos até cinco anos, com exclusão a pedido e anonimização conforme suas regras. A régua não prolonga esses prazos nem recria conteúdo apagado.
+4. Nunca dizer que histórico, reflexões ou conversas estão salvos quando já foram apagados. Nos textos e aviso de assinatura inativa, mostrar essa afirmação somente com confirmação do estado real de guarda; sem comprovação, usar texto neutro sem promessa de preservação. Pessoas excluídas, anonimizadas ou sem canal válido não entram no envio.
+
+## Verificação e ativação da versão completa
+
 ### Testes obrigatórios
 
 - Mandato autorizado e depois rejeitado/cancelado: uma oferta, sem recriação nas duas auditorias seguintes; pagamento posterior seguido de outra falha permite nova recuperação.
@@ -85,6 +129,11 @@ Isso preservará a distinção entre os 46 fallbacks imediatos e os 7 fallbacks 
 - Consulta do banner não cria oferta; convite válido reutiliza o mesmo código e convite inválido abre planos.
 - Controle desligado suprime somente pushes promocionais de `winback`, anual e novidades, sem alterar WhatsApp, recuperação de pagamento PIX ou avisos de serviço; controle nunca alterado permanece permitido. Desligar o push não cria WhatsApp adicional.
 - Novidades somente em D30–D60, uma tentativa, sem desconto e sem WhatsApp; motivos de não envio ficam registrados corretamente.
+- Domingo somente a partir de D31, às 20h30 BRT, sem preço, WhatsApp ou `retention_offer`; rotação dos quatro textos e abertura da conversa sem alteração da AURA.
+- Oito pushes de domingo enviados sem abertura passam a mensal; uma abertura retorna ao semanal. Falhas/supressões não contam, nem pushes de outras réguas; pagamento e opt-out interrompem os envios.
+- D60 uma única vez por cancelamento, somente Lite; WhatsApp apenas na ausência de push disponível, sem fallback por 48 horas ou por desligamento promocional. Janeiro uma campanha por ano, WhatsApp somente depois de D90; sem sobreposição diária e sem Base.
+- `not_satisfied` fica fora de domingo, D60 e janeiro. Guarda apagada nunca produz promessa de histórico salvo; a nova régua não altera a limpeza.
+- Agendamento semanal autenticado no horário correto; não recuperar em massa domingos ou marcos antigos que nunca rodaram.
 
 ### Ordem segura
 
@@ -93,3 +142,4 @@ Isso preservará a distinção entre os 46 fallbacks imediatos e os 7 fallbacks 
 3. Rodar testes e duas inspeções dry-run, exigindo quantidade estável de tarefas.
 4. Validar em computador e celular o banner, o controle e a entrega de novidades com dados controlados.
 5. Após aprovação e verificação, deixar a régua corrigida dos três mandatos executar uma vez para cada um, com uma oferta e encerramento normal se não regularizarem. Não fazer disparo em massa ou reproduzir as tarefas históricas; os demais envios seguem somente suas regras normais.
+6. Depois dos testes da fase pós-D30, criar o agendamento semanal e habilitar D60/janeiro no diário, sem disparo imediato à base nem recuperação dos envios históricos perdidos.
