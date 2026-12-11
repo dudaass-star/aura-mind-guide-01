@@ -20,7 +20,7 @@ Turma = primeira entrada paga da pessoa (R$6,90/9,90/19,90) entre 01/08 e 31/10,
 | 2ª → 3ª | 42/66 = 63,6% [51,6–74,2] | 6/7 = 85,7% | 44/74 ≈ 59% |
 | 3ª → 4ª | 4/6 = 66,7% [30,0–90,3] | 1/2 | 7/9 ≈ 78% |
 
-Diferenças para a referência: (a) denominadores aqui só contam pessoas maduras — a referência inclui turmas que ainda não tiveram tempo de pagar a próxima (ex.: outubro na 1ª→2ª); (b) identidade por pessoa unifica contratos; (c) entradas de valor cheio/retentção (R$29,90, R$20,93, anuais) ficam fora da turma de aquisição.
+Diferenças para a referência: (a) denominadores aqui só contam pessoas maduras — a referência inclui turmas que ainda não tiveram tempo de pagar a próxima (ex.: outubro na 1ª→2ª); (b) identidade por pessoa unifica contratos; (c) entradas de valor cheio/retenção (R$29,90, R$20,93, anuais) ficam fora da turma de aquisição.
 Por preço de entrada (PIX): R$6,90 147/257 = 57,2%; R$9,90 30/50 = 60,0%; R$19,90 2/5.
 Cartão: entradas de `weeklyPayments`; mensalidades = faturas pagas > 0, sem prorrata (8 faturas de prorrata excluídas). 9 pessoas aparecem nos dois meios: na união, contar uma vez (lote 2).
 
