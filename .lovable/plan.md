@@ -24,7 +24,7 @@ Auditoria de código/SQL/acessos/rotinas e aberturas com sessão admin, 1280×18
 
 Segunda abertura de Clientes falhou com 503 na autorização; causa ainda não confirmada. Saúde: memória 77%, conexões 34/60, sem alerta recente de esgotamento. Não há comprovação para recomendar aumentar instância.
 
-Código confirmado: análises iniciam com detalhes fechados; conversas faz três consultas por perfil de toda a base; Clientes busca lotes de 1.000 antes de paginar 20 na tela; recuperação pagina 50; suporte limita 200 sem paginação real; Previsão descarta cache na saída.
+Código: análises iniciam com detalhes fechados; conversas faz três consultas/perfil; Clientes lê lotes de 1.000 antes de paginar 20; recuperação pagina 50, suporte limita 200; Previsão descarta cache.
 
 Estatísticas acumuladas: leitura ampla de `admin_billing_provider_snapshots`, 5.988 chamadas, média/máximo 312 ms/7,23 s; `admin_ai_usage_aggregates`, 1.923, 835 ms/6,54 s; Previsão, 22, 4,12 s/6,37 s. Registrar janela/reset no lote 1; médias concorrentes não somam o tempo da tela.
 
@@ -32,7 +32,7 @@ Job 93: ativo a cada 5 min, até 288 partidas/1.440 cálculos por dia; últimas 
 
 ## 3. Medição completa: primeiro lote obrigatório
 
-Completar três aberturas e três reaberturas por tela: estrutura, primeiro/último número, erros, chamadas, bytes e linhas; separar autorização, SQL, função, API externa e apresentação.
+Três aberturas e três reaberturas por tela: primeiro/último número, erros, chamadas, bytes/linhas; separar autorização, SQL, função, API externa e desenho.
 
 Todas as seis abas de Indicadores; funil/`meta-insights`, cancelamentos/`admin_billing_retention_conversion`, PIX/disputas só leitura; recuperação “Precisa de humano”, conversas, suporte, clientes, sessões e Movimento. Completar Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Seus caminhos foram localizados; faltam tempos. Inspecionar efeitos antes de abrir, sem disparar sincronização, saúde, envio ou IA.
 
@@ -58,7 +58,7 @@ Preservar filtros até 366 dias. Receita soma dias; pessoas únicas, cancelament
 
 Reutilizar regras atuais, separando diagnóstico e churn mensal. Igualdade campo a campo com fontes congeladas no mesmo instante, contagens exatas e precisão atual. Fontes externas mostram horário próprio; pagamentos novos entre duas medições não são erro da foto.
 
-Leitura só admin; escrita serviço autorizado; negar anônimo/usuário comum. Validar formato/versão. Gravação atômica por conjunto, execução sem sobreposição e falhas isoladas. Conservar última foto boa; mostrar “atualizado em DD/MM HH:MM”, BRT, e atraso. Sem foto: “não informado”, nunca zero ou cálculo automático.
+Leitura admin/escrita serviço; negar demais. Validar formato/versão. Gravação atômica por conjunto, sem sobreposição; falha isolada conserva última foto. Mostrar “atualizado em DD/MM HH:MM”, BRT, e atraso. Sem foto: “não informado”, nunca zero/recálculo.
 
 Documentar em `docs/admin/politica-dados.md`: somente agregados, guarda indefinida, fora da limpeza pessoal, job 29255 intacto. Logs sem dados pessoais.
 
@@ -74,12 +74,12 @@ Disputas/defesa são intocáveis: medir apenas; gargalo interno exige escopo sep
 
 ## 6. Rotinas propostas — nenhuma autorizada agora
 
-| Rotina | Proposta / horário UTC (BRT) | Duração e custo esperado |
-|---|---|---|
-| Nova atualização analítica consolidada | Uma vez/dia, 03:38 (00:38), somente após OK explícito | Orçamento inicial 2–5 min, ainda a medir; Previsão 4–7 s, negócio 13–14 s por período observado. Demais conjuntos/intervalos precisam de orçamento no lote 1. Poucos conjuntos em paralelo, sem cinco varreduras concorrentes repetidas |
-| Job 93 existente | Depois do lote 4 de origem das vendas, integrar sua tarefa à execução diária e alterar de 5 min para diária, ou substituí-lo após teste de compatibilidade | Elimina partidas repetidas; até 288→1 por dia. Não é promessa de igual redução de créditos ou CPU |
-| Job 29255 | Manter 06:00 (03:00), corpo e frequência intactos | Nenhuma mudança; rotina analítica termina antes de 05:30 UTC e não inicia nova etapa próxima da limpeza |
-| Job 1840, `admin-billing-refresh-6h` | Só auditar: apesar do nome, está a cada 15 min | Não mudar: pode alimentar outras necessidades. Mapear consumidores antes de qualquer proposta separada |
+| Rotina | Horário proposto UTC (BRT) / duração e custo |
+|---|---|
+| Nova atualização consolidada | Diária 03:38 (00:38), só com OK. Orçamento provisório 2–5 min; Previsão medida 4–7 s, negócio 13–14 s/período. Custo dos intervalos será fechado no lote 1; concorrência limitada |
+| Job 93 | Após origem das vendas e OK: diário/integrado, em vez de 5 min. Até 288→1 partidas/dia; não equivale a mesma economia de CPU/créditos |
+| Job 29255 | Manter 06:00 (03:00) intacto. Encerrar análise antes de 05:30 UTC, sem nova etapa perto da limpeza |
+| Job 1840 | Só auditar consumidores: nome “6h”, mas frequência real 15 min. Nenhuma alteração proposta sem nova decisão |
 
 Um agendamento novo, piloto só Previsão com OK específico. Job 93 só muda após origem das vendas e autorização específica; preservar autenticação existente, pois não veio com metadados gerenciados. Confirmar dependências/execução antes de reduzir frequência. Sem dois responsáveis pelo mesmo conjunto; preservar hoje/ontem, revisão histórica e versões.
 
@@ -87,7 +87,7 @@ Foto pode ficar cerca de 24 h defasada; pagamentos tardios/coortes atualizam na 
 
 ## 7. Botão “atualizar agora”
 
-Não incluir recálculo manual. Pró: recuperar após incidente. Contras: custo imprevisível, concorrência e espera longa. Padrão: “reler foto”. Se solicitado depois, operação admin autenticada/assíncrona, sem concorrência e sem bloquear tela; fora destes lotes.
+Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após incidente; contras: custo, concorrência e espera. Se pedido depois, admin autenticado/assíncrono, sem bloquear tela; fora deste escopo.
 
 ## 8. Lotes, pausas e estimativas
 
@@ -108,8 +108,8 @@ Pausar cada lote: tempos antes/depois, igualdade, acessos e rotinas ligadas. Mig
 
 ## 9. Coordenação e conferência final
 
-Até concluir origem das vendas lote 4, não tocar: `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` e helpers de gravação. Depois reler versão final e preservar v1/v2, marcos e regras. Piloto Previsão e filas são independentes.
+Antes de terminar origem das vendas lote 4, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` ou helpers. Depois reler versão final e preservar v1/v2, marcos/regras. Previsão e filas são independentes.
 
-Testar igualdade dos intervalos/conjuntos, pessoas únicas, cancelamento prevalecente, coortes, datas BRT, precisão e pagamentos tardios; acesso, ausência de dados pessoais, falha/atraso/idempotência. Testes locais sem rede, tipos e compilação; navegador em 1280/393/320 comprova cache, filas e nenhuma chamada pesada ao abrir/trocar filtros. Sem pagamentos/envios/IA reais.
+Testes: igualdade por intervalo/conjunto, pessoas únicas, cancelamento prevalecente, coortes, BRT, precisão e pagamentos tardios; acesso, ausência de pessoas, falha/atraso/idempotência. Testes sem rede, tipos e compilação; navegador 1280/393/320 comprova cache, filas e ausência de chamadas pesadas ao abrir/filtrar. Sem pagamentos/envios/IA reais.
 
-Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Definições e churn intactos. Conferência final, sem publicação automática.
+Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Definições/churn intactos. Nada publicado automaticamente.
