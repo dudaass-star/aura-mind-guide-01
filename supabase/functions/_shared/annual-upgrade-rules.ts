@@ -4,7 +4,7 @@ export type AnnualContext = {
   status: string; plan: string; tier?: string | null; billing_cycle: string;
   gateway?: string | null; coverage_until?: string | null; contract_active: boolean;
   first_full_paid_at?: string | null; full_paid_count: number; cycle_key?: string | null;
-  last_activity_at?: string | null; session_in_cycle: boolean; retention_recent: boolean;
+  last_activity_at?: string | null; activity_in_cycle: boolean; session_in_cycle?: boolean; retention_recent: boolean;
   payment_problem?: boolean; hot_kind?: AnnualTrigger | null; hot_at?: string | null;
   active_session: boolean; dnd_until?: string | null;
 };
@@ -23,11 +23,11 @@ export function annualInUse(c: AnnualContext, now = Date.now()): boolean {
 export function annualTrigger(c: AnnualContext, now = Date.now()): AnnualTrigger | null {
   const hotAge = now - time(c.hot_at);
   if (c.hot_kind && hotAge >= 0 && hotAge <= 3_600_000) return c.hot_kind;
-  if (!annualInUse(c, now) || !c.session_in_cycle) return null;
+  if (!annualInUse(c, now) || !c.activity_in_cycle) return null;
   const age = Math.floor((now - time(c.first_full_paid_at)) / ANNUAL_DAY);
   const brt = new Date(now - 3 * 3_600_000);
   // Marcos de uso e datas neutras; nunca proximidade de vencimento ou campanhas de saúde.
-  if ([30, 90, 180, 365, 730].includes(age) || (brt.getUTCMonth() === 0 && brt.getUTCDate() <= 7)) return 'calendar';
+  if ([30, 60, 90, 180, 365, 730].some(mark => age >= mark && age < mark + 7) || (brt.getUTCMonth() === 0 && brt.getUTCDate() <= 7)) return 'calendar';
   return null;
 }
 

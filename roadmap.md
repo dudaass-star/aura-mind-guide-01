@@ -1,3 +1,8 @@
+## Incentivo anual — alcance aprovado
+- [x] Considerar atividade no ciclo atual, janela de sete dias e marco de 60 dias; preservar exclusões e cadência.
+- [x] Testar limites e fluxo, aplicar e conferir regra privada, implantar os quatro consumidores sem disparar ofertas manualmente.
+- Regra e acesso privado conferidos no Lovable Cloud; sem cobrança, envio manual, publicação ou nova validação Android. A primeira rodada automática continua aguardando seu horário abaixo.
+
 ## Incentivo anual — retentativas e avisos
 - [x] Incluir recuperação silenciosa do mandato PIX atual no bloqueio da oferta, sem alterar acesso ou cobrança.
 - [x] Preservar avisos específicos do PIX até a tela; fallback pelo suporte no App, sem WhatsApp.

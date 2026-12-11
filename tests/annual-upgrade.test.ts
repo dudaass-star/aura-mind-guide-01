@@ -6,7 +6,7 @@ import { nativePushDestination, nativePushOpensExternally } from '../src/lib/nat
 const now = Date.parse('2026-12-11T16:00:00Z');
 const day = 86_400_000;
 const iso = (days: number) => new Date(now - days * day).toISOString();
-const c: AnnualContext = { status: 'active', plan: 'essencial', billing_cycle: 'monthly', contract_active: true, coverage_until: '2026-12-21T16:00:00Z', first_full_paid_at: iso(40), full_paid_count: 2, cycle_key: 'cycle-two', last_activity_at: iso(11), session_in_cycle: true, retention_recent: false, active_session: false };
+const c: AnnualContext = { status: 'active', plan: 'essencial', billing_cycle: 'monthly', contract_active: true, coverage_until: '2026-12-21T16:00:00Z', first_full_paid_at: iso(40), full_paid_count: 2, cycle_key: 'cycle-two', last_activity_at: iso(11), activity_in_cycle: true, session_in_cycle: false, retention_recent: false, active_session: false };
 
 test('somente plano cheio mensal ativo e realmente vigente recebe incentivo', () => {
   expect(annualEligible(c, now)).toBe(true);
@@ -23,11 +23,32 @@ test('push frio aceita onze e doze dias, mas não treze', () => {
   expect(annualInUse({ ...c, last_activity_at: iso(12) }, now)).toBe(true);
   expect(annualInUse({ ...c, last_activity_at: iso(13) }, now)).toBe(false);
 });
-test('marco neutro exige uso recente e encontro no ciclo', () => {
+test('marco neutro exige atividade recente no ciclo, não encontro concluído', () => {
   const milestone = { ...c, first_full_paid_at: iso(90) };
   expect(annualTrigger(milestone, now)).toBe('calendar');
-  expect(annualTrigger({ ...milestone, session_in_cycle: false }, now)).toBeNull();
+  expect(annualTrigger({ ...milestone, activity_in_cycle: false, session_in_cycle: true }, now)).toBeNull();
   expect(annualTrigger({ ...milestone, last_activity_at: iso(13) }, now)).toBeNull();
+});
+test('cada marco aceita exatamente sete dias, incluindo o novo marco de 60', () => {
+  for (const mark of [30, 60, 90, 180, 365, 730]) {
+    expect(annualTrigger({ ...c, first_full_paid_at: iso(mark - 0.001) }, now)).toBeNull();
+    for (let offset = 0; offset < 7; offset++) {
+      expect(annualTrigger({ ...c, first_full_paid_at: iso(mark + offset) }, now)).toBe('calendar');
+    }
+    expect(annualTrigger({ ...c, first_full_paid_at: iso(mark + 6.999) }, now)).toBe('calendar');
+    expect(annualTrigger({ ...c, first_full_paid_at: iso(mark + 7) }, now)).toBeNull();
+  }
+});
+test('Ano Novo segue 1–7 de janeiro BRT e exige atividade no ciclo', () => {
+  for (const [date, expected] of [
+    ['2027-01-01T02:59:59Z', null], ['2027-01-01T03:00:00Z', 'calendar'],
+    ['2027-01-08T02:59:59Z', 'calendar'], ['2027-01-08T03:00:00Z', null],
+  ] as const) {
+    const at = Date.parse(date);
+    const holiday = { ...c, first_full_paid_at: new Date(at - 45 * day).toISOString(), last_activity_at: date };
+    expect(annualTrigger(holiday, at)).toBe(expected);
+    expect(annualTrigger({ ...holiday, activity_in_cycle: false }, at)).toBeNull();
+  }
 });
 test('momento quente usa a atividade validada sem excluir o ritmo quinzenal', () => {
   expect(annualTrigger({ ...c, hot_kind: 'session', hot_at: iso(0), last_activity_at: iso(13) }, now)).toBe('session');

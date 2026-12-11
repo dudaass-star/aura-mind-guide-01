@@ -7,7 +7,7 @@ afterEach(() => {
   if (originalDeno) Object.defineProperty(globalThis, 'Deno', originalDeno);
   else Reflect.deleteProperty(globalThis, 'Deno');
 });
-const context = { status: 'active', plan: 'essencial', billing_cycle: 'monthly', contract_active: true, full_paid_count: 2, cycle_key: 'paid-cycle', first_full_paid_at: '2026-10-01T16:00:00Z', coverage_until: '2026-12-21T16:00:00Z', last_activity_at: '2026-12-11T16:00:00Z', hot_kind: 'session', hot_at: '2026-12-11T16:00:00Z', active_session: false, session_in_cycle: true, retention_recent: false };
+const context = { status: 'active', plan: 'essencial', billing_cycle: 'monthly', contract_active: true, full_paid_count: 2, cycle_key: 'paid-cycle', first_full_paid_at: '2026-10-01T16:00:00Z', coverage_until: '2026-12-21T16:00:00Z', last_activity_at: '2026-12-11T16:00:00Z', hot_kind: 'session', hot_at: '2026-12-11T16:00:00Z', active_session: false, activity_in_cycle: true, session_in_cycle: true, retention_recent: false };
 function harness(change: Record<string, unknown> = {}, offerChange: Record<string, unknown> = {}) {
   setSystemTime(new Date('2026-12-11T16:45:00Z'));
   const calls: any[] = [], writes: any[] = [];
@@ -85,4 +85,15 @@ test('recuperação detectada impede criação de oferta e suprime envio já pen
   await deliverAnnualPush(h.admin,'owner','offer');
   expect(h.writes).toContainEqual({table:'annual_upgrade_offers',value:{push_status:'suppressed'}});
   expect(h.writes.some(w=>w.table==='notification_deliveries')).toBe(false);
+});
+test('fluxo encaminha calendário dentro da janela de 60 dias sem sessão concluída', async () => {
+  const h = harness({ first_full_paid_at: '2026-10-10T16:45:00Z', hot_kind: null, hot_at: null, session_in_cycle: false });
+  await readAnnualOffer(h.admin, 'owner');
+  expect(h.calls.find(c => c.name === 'manage_annual_upgrade')?.args._trigger).toBe('calendar');
+  expect(h.writes).toEqual([]);
+});
+test('atividade fora do ciclo não encaminha gatilho de calendário', async () => {
+  const h = harness({ first_full_paid_at: '2026-10-10T16:45:00Z', hot_kind: null, hot_at: null, activity_in_cycle: false });
+  await readAnnualOffer(h.admin, 'owner');
+  expect(h.calls.find(c => c.name === 'manage_annual_upgrade')?.args._trigger).toBeNull();
 });
