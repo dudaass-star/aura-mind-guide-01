@@ -50,11 +50,11 @@ Preservar churn: **“Cancelamentos recorrentes confirmados no mês”** = perda
 - Grátis: OlaAuraLALDegust 173/2 (1,16%), degustacao 11/0, movimento 8/0, campaignname 2/0, meta_ads_test 1/0: 195/2 marcadores, sem entrada Woovi nos dois perfis. Nomes não encontrados nas landings consultadas: não subtrair 173 visitas. Segregar leads/gasto/custos; só comprovado vira venda.
 - Taster: 42 ofertas/19 pagas, R$131,10, zero converted_subscription_at. Receita avulsa separada, não 19 aquisições recorrentes.
 - Demo: 16 convites ligados a um perfil; três demo, três emails internos, dois E2E, conjuntos sobrepostos. Excluir por união, não somar contagens.
-- Descontos: Woovi confirma um pagamento R$20,93 e um R$19,90; Stripe três faturas R$19,90 e duas R$9,90, estas a classificar como possível ajuste. Manter preço efetivamente pago no ticket; oferta enviada não é receita. Lite/base/winback separados na mistura.
+- Descontos: Woovi1×20,93/1×19,90; Stripe3×19,90/2×9,90 (classificar ajustes). Valor pago no ticket, não oferta enviada; lite/base/winback separados.
 - Native: 62 sem entrada/45 identidades; prefixos checkout36/offer9/reauthorize15/recovery_replace1/ausente1. Histórico anterior define retorno, não native. Sem entrada não entram nessa aquisição; troca não é perda.
 - ATIVA193: vencido >7 dias pela cobertura29/pagamento30/parcelas ACTIVE-SCHEDULED2. Não reproduziu31: conciliar no lote1. Cobertura vencida não é pagante, mesmo com acesso tolerado.
-- active: 315 perfis versus 167 pagantes, diferença bruta 148, não 148 gratuidades comprovadas. Referência 168/R$5.763,20 difere em uma pessoa/R$29,90; foto/horário distintos, sem causa individual confirmada.
-- Stripe: 295 faturas paid zero (293 create/2 update), todas subtotal zero; nenhuma total_discount_amounts positiva, uma assinatura antiga cancelada com referência de desconto. **Cupom 100% não confirmado**. Zero não é pagamento; trial não prova gratuidade.
+- active315/pagantes167: diferença148 não prova gratuidade. Referência168/R$5.763,20: −1/−R$29,90, foto distinta; causa individual pendente.
+- Stripe: 295 faturas zero (293create/2update), subtotal zero; sem total_discount_amounts positivo,1 contrato antigo com desconto. Cupom100% não confirmado. Zero não paga; trial não prova gratuidade.
 - Outros: Asaas21/Inter2 pagamentos históricos; código Inter concede trial grátis. Uma mensagem menciona dias grátis/22 perfis com reativação: não prova extensão. Quantificar acesso manual/concessões por cobertura no lote1, sem texto pessoal.
 
 ## 5. Anúncios e simulação
@@ -67,28 +67,28 @@ Premissas → projeção → metas → auditoria. Campos atual/fonte/período/n/
 
 Motor por turmas/plano/meio/BRT: entrada D0, mensalidade D7, seguintes mensais; r1/r2/r3/r4+. Base por idade/cobertura; desconhecido manual, não 167 constantes. Antecipados: caixa ≠ receita mensal equivalente.
 
-12 meses, tabela/gráfico: entradas novas, primeiras mensalidades, pagantes no fechamento, receita de entradas/renovações, anúncios, IA/voz/outros variáveis, taxas, impostos, fixos, resultado mensal/acumulado. Incluir custo dos não convertidos; alternar base atual/só novas turmas. Arredondar pessoas apenas na exibição.
+Tabela/gráfico: entradas/novos pagantes/ativos, receita entrada+mensalidades, anúncios/variáveis/taxas/impostos/fixos, resultado mensal/acumulado. Incluir não convertidos; base atual ou novas turmas; arredondar só na exibição.
 
-Resumo: pagantes mês12, receita/resultado 12 meses, equilíbrio mensal/acumulado, custo por entrada/primeiro pagante, payback por turma. LTV por pagante e por entrada: receita e contribuição identificadas, horizonte 12 meses + faixa de cauda; contribuição da entrada + r1×LTV recorrente. Não perpetuar 78% de amostra pequena.
+Resumo: ativos mês12, receita/resultado 12m, equilíbrio mensal/acumulado, CPA e payback por turma. LTV receita/contribuição por pagante e entrada, 12m + faixa da cauda; entrada líquida+r1×LTV recorrente. Não perpetuar 78%.
 
-Metas: +10% relativo em cada indicador isolado, taxas ≤100%, mistura renormalizada; custo maior piora resultado. Meta reversa para pagantes/resultado mês12, variando um indicador dentro dos limites; declarar inviável. Sem prometer causalidade. Avisos de amostra pequena, estimativa, cobertura e custos ausentes.
+Metas: +10% relativo isolado, taxas≤100%, mistura renormalizada; custos maiores pioram resultado. Reversa para ativos/resultado mês12 por indicador limitado; declarar inviável. Avisos: amostra/estimativa/cobertura/custos ausentes; sem causalidade prometida.
 
 ## 6. Técnica e construção em lotes
 
 RPC `admin_forecast_baseline`, STABLE SECURITY DEFINER/search_path fixo, has_role admin/service_role, sem EXECUTE PUBLIC/anon. Agregados/versão/cobertura, sem escrita/provedor/IA. Migração aditiva para RPC+tabela de gasto, RLS/grants admin; sem dados de clientes, guarda documentada fora da limpeza pessoal, sem cron.
 
-Nova AdminPrevisao, módulos de forecast/auditoria, componentes admin/forecast; App.tsx/AdminSidebar.tsx para acesso; testes, politica-dados.md/roadmap. Zero checkout com sale_origin na consulta: não depender dela para reconstruir passado. Nenhuma mudança nos indicadores atuais.
+Nova AdminPrevisao/módulos forecast/componentes admin/forecast; App.tsx/AdminSidebar; testes/politica-dados.md/roadmap. sale_origin tem zero registros: não reconstruir passado por ela; indicadores atuais intactos.
 
 | Lote, com pausa ao final | Entrega | Esforço |
 |---|---|---|
 | 1 | SQL por variável, conciliação das diferenças, efeitos antes/depois e cobertura; sem tela | 8–12 h |
 | 2 | RPC/registro de anúncios; testes admin/anon e guarda | 8–12 h |
-| 3 | Motor puro, calendário/base/retencão/escala/caixa/custos; testes simulados | 6–10 h |
+| 3 | Motor puro, calendário/base/retenção/escala/caixa/custos; testes simulados | 6–10 h |
 | 4 | Campos, retorno ao atual, tabela/gráfico/avisos; visual | 6–10 h |
 | 5 | Metas, LTV/faixas/payback e revisão integrada | 6–10 h |
 
-34–54 horas de esforço técnico, não prazo automático/créditos. Aprovação entre lotes; indicador incompleto não autoriza preenchimento fictício.
+34–54 h de esforço, não prazo/créditos. Conferência entre lotes; sem preenchimento fictício.
 
-Testes: pessoa/contratos, E2E duplicado/ambíguo, grátis/demo/taster, descontos, maturidade/atraso/cartão/ciclos, D7 em virada de mês, orçamento zero/escala/mistura/custos ausentes/cauda/meta inviável. Build e visual 1280/393/320 após construir; sem pagamento, envio ou IA real.
+Testes simulados: pessoa/contratos/E2E, exclusões/desconto/maturidade/atraso/cartão/ciclos/D7, orçamento zero/escala/mistura/custos/cauda/metas. Build e visual1280/393/320; sem pagamento/envio/IA real.
 
-Nada publicado sem aprovação; nenhuma implantação de funções. Reversão: retirar menu/rota e revogar RPC, conservar gasto registrado. Intactos: pagamentos/webhooks, agentes/TTS/micro-agentes, crons, ai_model, templates, DisputasPixPanel e admin-engagement-metrics-snapshot/admin-page-metrics/admin-page-history/admin-page-rates/ConversionTab.
+Sem publicação/implantação de funções. Reversão: remover acesso/revogar RPC, conservar gastos. Intactos: pagamentos/webhooks/agentes/TTS/micro-agentes/crons/ai_model/templates/DisputasPixPanel e admin-engagement-metrics-snapshot/admin-page-metrics/admin-page-history/admin-page-rates/ConversionTab.
