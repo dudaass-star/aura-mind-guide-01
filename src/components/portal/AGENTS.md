@@ -25,3 +25,5 @@
 - Today journey continuation uses the selected, unpaused journey and prioritizes last reading then the first pending episode; bulk season availability must not recommend an arbitrary newly created row.
 
 - The legacy release_next_journey_episode RPC is a no-op; old periodic-content schedules must never resume release notifications for full-season access.
+
+- Annual upgrade UI reuses ChangePlanDialog with an initial cycle and the existing native external-payment boundary; billing and manual cancellation stay independent from promotional state.

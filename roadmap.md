@@ -1,8 +1,11 @@
 ## Incentivo anual — plano aprovado
-- [ ] Persistir elegibilidade, ofertas e cadência por cliente; gatilhos neutros e push sem WhatsApp.
-- [ ] Cartão de 48h no Início e incentivo em Gerenciar assinatura; abrir anual, mantendo pagamento externo nas lojas.
-- [ ] Preservar dias pagos na migração mensal→anual PIX e conferir cancelamento remoto com retentativa.
-- [ ] Testar regras, acesso, telas e tipos; implantar somente as funções afetadas, sem compra/envio de teste ou publicação.
+- [x] Persistir elegibilidade, ofertas e cadência por cliente; gatilhos neutros e push sem WhatsApp.
+- [x] Cartão de 48h no Início e incentivo em Gerenciar assinatura; abrir anual, mantendo pagamento externo nas lojas.
+- [x] Preservar dias pagos na migração mensal→anual PIX e conferir cancelamento remoto com retentativa.
+- [x] Testar regras, acesso, telas e tipos; implantar somente as funções afetadas, sem compra/envio de teste ou publicação.
+
+- [ ] Conferir a primeira rodada diária: aguarda 12/12 às 11h BRT; não antecipar com disparo manual.
+- Telas/regras e funções conferidas; detalhes em docs/annual-upgrade/validacao.md. Sem publicação, compra ou push de teste; pacote Android e aparelho real não conferidos.
 
 ## Previsão — plano aprovado (11/12/2026)
 - [x] Lote 1: auditoria somente leitura (docs/admin/previsao-lote-1.md): livro-razão por pessoa, retenção madura PIX/cartão, ATIVA vencidas e exclusões. Parado para conferência.

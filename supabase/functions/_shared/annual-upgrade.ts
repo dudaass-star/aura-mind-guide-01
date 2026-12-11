@@ -17,7 +17,7 @@ export async function readAnnualOffer(admin: any, userId: string) {
     _trigger: annualTrigger(context!), _cycle: context!.cycle_key, _hot_at: context!.hot_at,
   });
   if (error) throw error;
-  return { eligible: !data?.suppressed, offer: data?.offer ?? null, plan: context!.plan };
+  return { eligible: !data?.suppressed, offer: data?.offer?.plan === context!.plan ? data.offer : null, plan: context!.plan };
 }
 
 export function annualPushCopy(plan: string) {
