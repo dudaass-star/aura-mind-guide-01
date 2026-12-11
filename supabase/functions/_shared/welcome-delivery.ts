@@ -5,6 +5,7 @@
 // sucesso em profiles.welcome_sent_at e registro da falha em failed_message_log
 // (que é o que a rede de segurança e o admin leem).
 import { sendProactive } from "./whatsapp-provider.ts";
+import type { TemplateCategory } from "./whatsapp-official.ts";
 
 // deno-lint-ignore no-explicit-any
 type Supa = any;
@@ -32,7 +33,7 @@ export async function logWhatsappFailure(
  */
 export async function sendWelcomeWhatsApp(
   supabase: Supa,
-  args: { phone: string; name: string; userId: string; functionName: string; templateCategory?: string },
+  args: { phone: string; name: string; userId: string; functionName: string; templateCategory?: TemplateCategory },
 ): Promise<boolean> {
   // Texto do template aprovado no WhatsApp — não alterar sem novo template aprovado.
   const templateText = `Olá, ${args.name}. Seu acesso ao app Olá Aura foi liberado. Abra o app para conversar com a AURA e começar.`;

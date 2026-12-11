@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { z } from "npm:zod@3.25.76";
+import { readAnnualOffer } from "../_shared/annual-upgrade.ts";
 
 const BodySchema = z.object({
   action: z.enum(["start", "switch", "pause", "resume", "open", "progress", "reflect", "discuss", "complete"]),
@@ -63,6 +64,12 @@ Deno.serve(async (req) => {
       event_type: `journey_${parsed.data.action}`,
       metadata: { journey_id: parsed.data.journeyId || null, episode_id: parsed.data.episodeId || null },
     }).then(() => undefined, () => undefined);
+    if (parsed.data.action === "complete") {
+      const invite = readAnnualOffer(admin, userId).catch(() => console.warn("Convite anual indisponível; jornada preservada"));
+      const runtime = (globalThis as any).EdgeRuntime;
+      if (runtime?.waitUntil) runtime.waitUntil(invite);
+      else await invite;
+    }
     return json({ result: data });
   } catch (error) {
     console.error("Falha ao gerenciar jornada no aplicativo:", error);

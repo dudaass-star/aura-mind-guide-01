@@ -7,6 +7,7 @@ import { routeNotification } from "../_shared/notification-router.ts";
 import { canRunWooviTask } from './woovi-task-policy.ts';
 import { recordAIUsage } from "../_shared/ai-usage.ts";
 import { shouldSkipTasterForHuman } from './taster-human-takeover.ts';
+import { deliverAnnualPush, scanAnnualOffers } from '../_shared/annual-upgrade.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Recuperação do PIX Automático (Woovi): utilitários
@@ -123,6 +124,8 @@ const PHONELESS_TASK_TYPES = new Set([
   // O push usa o aparelho já registrado; telefone só é necessário se houver
   // fallback para WhatsApp e já segue preservado no payload da entrega.
   'notification_delivery',
+  'annual_upgrade_push',
+  'annual_upgrade_scan',
   'meta_audience_sync',
   'first14_batch',
   'woovi_cycle_recycle',
@@ -342,7 +345,7 @@ Deno.serve(async (req) => {
         const profile = (profileRow ?? { phone: '', name: null, whatsapp_instance_id: null }) as
           { phone: string; name: string | null; whatsapp_instance_id: string | null };
 
-        if (!['first14_batch', 'meta_audience_sync'].includes(task.task_type)) {
+        if (!['first14_batch', 'meta_audience_sync', 'annual_upgrade_push', 'annual_upgrade_scan'].includes(task.task_type)) {
           try {
             await getInstanceConfigForUser(supabase, task.user_id);
           } catch (e) {
@@ -354,6 +357,16 @@ Deno.serve(async (req) => {
         // TASK TYPE HANDLERS
         // ====================================================================
         switch (task.task_type) {
+          case 'annual_upgrade_push': {
+            if (typeof payload.offer_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.offer_id)) throw new Error('Convite anual inválido');
+            await deliverAnnualPush(supabase, task.user_id, payload.offer_id);
+            break;
+          }
+          case 'annual_upgrade_scan': {
+            if (typeof payload.after_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.after_id)) throw new Error('Cursor anual inválido');
+            await scanAnnualOffers(supabase, payload.after_id);
+            break;
+          }
           case 'meta_audience_sync': {
             const syncResponse = await fetch(`${supabaseUrl}/functions/v1/sync-meta-customer-audience`, {
               method: 'POST',

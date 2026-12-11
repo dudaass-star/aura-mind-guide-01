@@ -1615,6 +1615,15 @@ div.percurso-letter-clamp { display: block; max-height: 11rem; -webkit-mask-imag
   background: hsl(var(--home-canvas));
   font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
+.portal-annual-offer {
+  background: hsl(0 0% 100%);
+  color: hsl(220 38% 17%);
+  border-color: hsl(145 30% 66%);
+  --primary: 150 26% 31%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 145 30% 92%;
+  --accent-foreground: 220 38% 17%;
+}
 .portal-home-surface h1,
 .portal-home-surface h2,
 .portal-home-surface h3,

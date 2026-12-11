@@ -44,6 +44,7 @@ interface Props {
   minimumSessionLimit?: number;
   onSwitchToCard?: () => Promise<void>;
   cardMigrationLoading?: boolean;
+  initialBilling?: "yearly";
 }
 
 const PLAN_SESSION_LIMITS: Record<PlanId, number> = { essencial: 2, direcao: 4, transformacao: 8 };
@@ -59,6 +60,7 @@ export function ChangePlanDialog({
   minimumSessionLimit,
   onSwitchToCard,
   cardMigrationLoading = false,
+  initialBilling,
 }: Props) {
   const [billing, setBilling] = useState<BillingCycle>(planChangeInitialCycle(currentBilling));
   const [selected, setSelected] = useState<PlanId | null>(null);
@@ -77,10 +79,10 @@ export function ChangePlanDialog({
 
   useEffect(() => {
     if (open) {
-      setBilling(planChangeInitialCycle(currentBilling));
-      setSelected(null);
+      setBilling(initialBilling ?? planChangeInitialCycle(currentBilling));
+      setSelected(initialBilling === "yearly" ? currentPlan : null);
     }
-  }, [open, currentBilling]);
+  }, [open, currentBilling, initialBilling, currentPlan]);
 
   const isInter = paymentGateway === "inter-pix";
   // PIX Automático da Woovi: mesma natureza do Inter (mandato Bacen com valor

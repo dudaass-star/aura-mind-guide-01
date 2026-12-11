@@ -13,5 +13,11 @@ export function recordPracticeAudio(userId: string | undefined, kind: PracticeKi
     event_type: event,
     source: "app",
     metadata: { kind, track_id: track.id, title: track.title ?? null, category: track.category ?? null, ...(kind === "meditation" ? { meditation_id: track.id } : { prayer_id: track.id }) },
-  }).then(() => undefined);
+  }).then(({ error }) => {
+    if (!error && event === "audio_completed") {
+      void supabasePortal.functions.invoke("annual-upgrade", { body: { action: "get" } }).then(() => {
+        window.dispatchEvent(new Event("aura:annual-upgrade-changed"));
+      });
+    }
+  });
 }

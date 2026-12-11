@@ -381,7 +381,13 @@ export function ConversarTab({
   fullName = "",
   degustacaoCard,
   subscriptionSummary,
+  annualCard,
+  annualPlan,
+  onOpenAnnual,
 }: {
+  annualCard?: React.ReactNode;
+  annualPlan?: import("@/lib/plan-pricing").PlanId;
+  onOpenAnnual?: () => void;
   subscriptionSummary?: SubscriptionSummary;
   userId: string;
   firstName: string;
@@ -577,6 +583,7 @@ export function ConversarTab({
       return;
     }
     recordConversationEvent(userId, "rated", { session_id: pendingRating.id, rating, source: "conversation" });
+    window.dispatchEvent(new Event("aura:annual-upgrade-changed"));
     setPendingRating(null);
     if (!isDemo) setScheduleNextFor(pendingRating.id);
     setRatingSaving(false);
@@ -1462,6 +1469,8 @@ export function ConversarTab({
             canCancel={canManageSubscription(profileStatus)}
             onOpenBilling={onOpenBilling}
             onChangePlan={onChangePlan}
+            annualPlan={annualPlan}
+            onOpenAnnual={onOpenAnnual}
             onCancel={() => { setManageOpen(false); navigate("/cancelar?from=app"); }}
           />}
           </div>
@@ -1524,6 +1533,7 @@ export function ConversarTab({
       </div>
 
       <div className="shrink-0 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        {annualCard && <div className="pb-5">{annualCard}</div>}
         <PortalHomeAreas onNavigate={navigateFromConversation} onPrefetch={onPrefetch} hasJoinedMovement={hasJoinedMovement} movementIsNew={movementIsNew} isActive={isActive && !chatOpen} />
       </div>
     </aside>

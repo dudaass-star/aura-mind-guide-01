@@ -1,3 +1,9 @@
+## Incentivo anual — plano aprovado
+- [ ] Persistir elegibilidade, ofertas e cadência por cliente; gatilhos neutros e push sem WhatsApp.
+- [ ] Cartão de 48h no Início e incentivo em Gerenciar assinatura; abrir anual, mantendo pagamento externo nas lojas.
+- [ ] Preservar dias pagos na migração mensal→anual PIX e conferir cancelamento remoto com retentativa.
+- [ ] Testar regras, acesso, telas e tipos; implantar somente as funções afetadas, sem compra/envio de teste ou publicação.
+
 ## Previsão — plano aprovado (11/12/2026)
 - [x] Lote 1: auditoria somente leitura (docs/admin/previsao-lote-1.md): livro-razão por pessoa, retenção madura PIX/cartão, ATIVA vencidas e exclusões. Parado para conferência.
 - [x] Lote 2: RPC viva, registro mensal de anúncios e testes de acesso/regras aplicados; relatório em docs/admin/previsao-lote-2.md. Sem tela, implantação de funções ou publicação.

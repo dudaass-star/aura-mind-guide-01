@@ -17,6 +17,7 @@
 //   2. Replay: cobrança paga na Woovi sem `paid_at` local (webhook perdido).
 //   3. Abandono: QR expirado sem entrada e sem mandato → cancela na Woovi.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { retireWooviMandate } from "../_shared/woovi-replacement.ts";
 import {
   wooviFetch, brtDate, getSubscriptionCustomerCorrelation, listInstallments, listTransactions,
   MANDATE_ACTIVE_STATUSES, WOOVI_PAID_STATUSES,
@@ -976,15 +977,24 @@ Deno.serve(async (req) => {
           sub: row.subscription_id, email: row.customer_email, mantido: keeper, dryRun,
         });
         if (dryRun) continue;
-        await wooviFetch(
-          `/api/v1/subscriptions/${encodeURIComponent(String(row.subscription_id))}/cancel`,
-          { method: "PUT" },
-        ).catch(() => {});
-        await supabase.from("woovi_subscriptions").update({
-          status: "CANCELADA",
-          replaced_by_subscription_id: keeper,
-          last_error: `substituído pelo mandato ${keeper}`,
-        }).eq("id", row.id);
+        await retireWooviMandate(supabase, row, keeper, () => wooviFetch(
+          `/api/v1/subscriptions/${encodeURIComponent(String(row.subscription_id))}/cancel`, { method: "PUT" },
+        ));
+      }
+      // Contratos substituídos com falha remota continuam visíveis para retentativa.
+      const { data: pending, error: pendingError } = await supabase.from("woovi_subscriptions")
+        .select("id,user_id,subscription_id,replaced_by_subscription_id")
+        .not("replaced_by_subscription_id", "is", null).like("last_error", "replacement_cancel_pending%").limit(100);
+      if (pendingError) throw pendingError;
+      for (const old of pending || []) {
+        if (dryRun) continue;
+        const { data: successor, error } = await supabase.from("woovi_subscriptions").select("user_id,mandate_approved_at")
+          .eq("subscription_id", old.replaced_by_subscription_id).maybeSingle();
+        if (error) throw error;
+        if (!successor?.mandate_approved_at || successor.user_id !== old.user_id) continue;
+        await retireWooviMandate(supabase, old, old.replaced_by_subscription_id, () => wooviFetch(
+          `/api/v1/subscriptions/${encodeURIComponent(old.subscription_id)}/cancel`, { method: "PUT" },
+        ));
       }
     }
 

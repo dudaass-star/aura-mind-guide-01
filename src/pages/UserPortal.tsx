@@ -1,5 +1,5 @@
 import { useSearchParams, Navigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 import { Helmet } from "react-helmet-async";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -15,6 +15,8 @@ import { clearResumeIntent, setResumeIntent } from "@/lib/chat-resume-intent";
 import { toast } from "@/hooks/use-toast";
 import { PLAN_LABELS, CYCLE_LABELS } from "@/lib/plan-pricing";
 import { ChangePlanDialog } from "@/components/portal/ChangePlanDialog";
+import { AnnualUpgradeBanner, type AnnualOffer } from "@/components/portal/AnnualUpgradeBanner";
+import type { PlanId } from "@/lib/plan-pricing";
 import { DegustacaoPlansDialog } from "@/components/portal/DegustacaoPlansDialog";
 import { DegustacaoScheduleNextDialog } from "@/components/portal/DegustacaoScheduleNextDialog";
 import { DegustacaoWelcomeDialog } from "@/components/portal/DegustacaoWelcomeDialog";
@@ -86,6 +88,7 @@ const UserPortal = () => {
   const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(() => new Set(["conversar", initialTab]));
   const [portalLoading, setPortalLoading] = useState(false);
   const [changePlanOpen, setChangePlanOpen] = useState(false);
+  const [annualIntent, setAnnualIntent] = useState(false);
   const [minimumSessionLimit, setMinimumSessionLimit] = useState<number | undefined>();
   const [conversationDraftRequest, setConversationDraftRequest] = useState<string>();
   const [degustacaoPlans, setDegustacaoPlans] = useState<{ open: boolean; reason: DegustacaoReason }>({ open: false, reason: "manual" });
@@ -368,11 +371,52 @@ const UserPortal = () => {
     if (!intent) return;
     const next = new URLSearchParams(searchParams);
     next.delete("open_plans");
+    const annual = searchParams.get("annual") === "true";
+    next.delete("annual");
     setSearchParams(next, { replace: true });
-    if (intent === "external") openInExternalBrowser("/meu-espaco?open_plans=true");
-    else if (intent === "change") setChangePlanOpen(true);
+    if (intent === "external") openInExternalBrowser(`/meu-espaco?open_plans=true${annual ? "&annual=true" : ""}`);
+    else if (intent === "change") { setAnnualIntent(annual); setChangePlanOpen(true); }
     else openDegustacaoPlans(intent);
   }, [userId, linkStatus, profileLoading, profile?.status, searchParams, setSearchParams]);
+  const { data: annualData } = useQuery({
+    queryKey: ["portal-annual-upgrade", userId],
+    enabled: Boolean(userId && linkStatus === "linked" && profile?.status === "active"),
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabasePortal.functions.invoke("annual-upgrade", { body: { action: "get" } });
+      if (error || data?.error) throw error || new Error(data.error);
+      return data as { eligible: boolean; plan?: PlanId; offer: AnnualOffer | null };
+    },
+  });
+  const annualMutation = useMutation({
+    mutationFn: async ({ action, offerId }: { action: "view" | "dismiss"; offerId: string }) => {
+      const { data, error } = await supabasePortal.functions.invoke("annual-upgrade", { body: { action, offerId } });
+      if (error || data?.error) throw error || new Error(data.error);
+    },
+    onSuccess: (_, { action }) => {
+      if (action === "dismiss") void queryClient.invalidateQueries({ queryKey: ["portal-annual-upgrade", userId] });
+    },
+    onError: (_, { action }) => {
+      if (action === "dismiss") toast({ title: "Não consegui guardar sua escolha", description: "Tente dispensar o convite novamente.", variant: "destructive" });
+    },
+  });
+  useEffect(() => {
+    const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["portal-annual-upgrade", userId] }); };
+    window.addEventListener("aura:annual-upgrade-changed", refresh);
+    const expires = annualData?.offer?.expires_at;
+    const timer = expires ? window.setTimeout(refresh, Math.max(0, Date.parse(expires) - Date.now())) : undefined;
+    return () => { window.removeEventListener("aura:annual-upgrade-changed", refresh); if (timer !== undefined) window.clearTimeout(timer); };
+  }, [annualData?.offer?.expires_at, queryClient, userId]);
+  const openAnnual = () => {
+    if (annualData?.offer) annualMutation.mutate({ action: "view", offerId: annualData.offer.id });
+    setMinimumSessionLimit(undefined);
+    setAnnualIntent(true);
+    setChangePlanOpen(true);
+  };
+  const annualCard = profile?.status === "active" && profile?.billing_cycle === "monthly" && annualData?.eligible && annualData.offer && Date.parse(annualData.offer.expires_at) > Date.now()
+    ? <AnnualUpgradeBanner plan={annualData.offer.plan} onOpen={openAnnual} onDismiss={() => annualMutation.mutate({ action: "dismiss", offerId: annualData.offer!.id })} dismissing={annualMutation.isPending} />
+    : undefined;
   // Chegou na hora do encontro marcado: abre a ativação sozinha, sem caçar botão.
   useEffect(() => {
     const nextAt = degustacaoState?.nextAt;
@@ -403,8 +447,8 @@ const UserPortal = () => {
   // App da loja: contratação/troca de plano acontece no site, fora do app.
   useEffect(() => {
     if (!isNativeApp()) return;
-    if (changePlanOpen) { setChangePlanOpen(false); openInExternalBrowser("/meu-espaco"); }
-  }, [changePlanOpen]);
+    if (changePlanOpen) { setChangePlanOpen(false); openInExternalBrowser(`/meu-espaco?open_plans=true${annualIntent ? "&annual=true" : ""}`); }
+  }, [changePlanOpen, annualIntent]);
   useEffect(() => {
     if (!isNativeApp()) return;
     const handler = () => openInExternalBrowser("/meu-espaco?open_plans=true");
@@ -693,7 +737,10 @@ const UserPortal = () => {
               onNavigate={handleTabClick}
               onPrefetch={prefetchArea}
               onOpenBilling={() => void handleOpenBillingPortal()}
-              onChangePlan={() => { setMinimumSessionLimit(undefined); setChangePlanOpen(true); }}
+              onChangePlan={() => { setAnnualIntent(false); setMinimumSessionLimit(undefined); setChangePlanOpen(true); }}
+              annualCard={annualCard}
+              annualPlan={profile?.status === "active" && profile?.billing_cycle === "monthly" && annualData?.eligible ? annualData.plan : undefined}
+              onOpenAnnual={openAnnual}
               onSignOut={() => void signOut()}
               billingLabel={isCanceled ? "Reativar assinatura" : isWooviPix ? "Passar a pagar no cartão" : "Atualizar forma de pagamento"}
               accountLoading={portalLoading}
@@ -836,7 +883,7 @@ const UserPortal = () => {
           open={changePlanOpen}
           onOpenChange={(open) => {
             setChangePlanOpen(open);
-            if (!open) setMinimumSessionLimit(undefined);
+            if (!open) { setMinimumSessionLimit(undefined); setAnnualIntent(false); void queryClient.invalidateQueries({ queryKey: ["portal-annual-upgrade", userId] }); }
           }}
           userId={userId}
           currentPlan={(profile?.plan as "essencial" | "direcao" | "transformacao" | null) ?? null}
@@ -859,6 +906,7 @@ const UserPortal = () => {
                 : "stripe-card"
           }
           minimumSessionLimit={minimumSessionLimit}
+          initialBilling={annualIntent ? "yearly" : undefined}
           onSwitchToCard={handleSwitchToCard}
           cardMigrationLoading={portalLoading}
         />

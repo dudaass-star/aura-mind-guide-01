@@ -34,3 +34,9 @@ export function nativePushDestination(raw: unknown): string | null {
     return url.pathname + url.search + url.hash;
   } catch { return null; }
 }
+
+/** Links de planos abrem no navegador, mantendo ciclo e atribuição. */
+export function nativePushOpensExternally(path: string): boolean {
+  const url = new URL(path, "https://olaaura.com.br");
+  return url.pathname === "/meu-espaco" && url.searchParams.get("open_plans") === "true";
+}

@@ -1,6 +1,8 @@
 import { ChevronRight, CreditCard, Loader2, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { AnnualUpgradeBanner } from "./AnnualUpgradeBanner";
+import type { PlanId } from "@/lib/plan-pricing";
 
 export interface SubscriptionSummary {
   planName: string;
@@ -20,6 +22,8 @@ export function ManageSubscriptionDialog({
   onOpenBilling,
   onChangePlan,
   onCancel,
+  annualPlan,
+  onOpenAnnual,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +34,8 @@ export function ManageSubscriptionDialog({
   onOpenBilling: () => void;
   onChangePlan: () => void;
   onCancel: () => void;
+  annualPlan?: PlanId;
+  onOpenAnnual?: () => void;
 }) {
   const actions = [
     { label: billingLabel, icon: billingLoading ? Loader2 : CreditCard, spin: billingLoading, onClick: onOpenBilling },
@@ -48,6 +54,7 @@ export function ManageSubscriptionDialog({
           {summary.detail && <p className="mt-0.5 text-sm text-muted-foreground">{summary.detail}</p>}
           <p className="mt-2 text-xs text-muted-foreground">Pagamento: {summary.paymentLabel}</p>
         </div>
+        {annualPlan && onOpenAnnual && <AnnualUpgradeBanner plan={annualPlan} onOpen={() => { onOpenChange(false); onOpenAnnual(); }} />}
         <div className="space-y-2">
           {actions.map(({ label, icon: Icon, spin, onClick }) => (
             <button key={label} type="button" onClick={onClick} disabled={billingLoading && spin}

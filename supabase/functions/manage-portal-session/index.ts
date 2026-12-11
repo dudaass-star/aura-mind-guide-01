@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { z } from "npm:zod@3.25.76";
+import { readAnnualOffer } from "../_shared/annual-upgrade.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -107,6 +108,13 @@ Deno.serve(async (req) => {
           _session_id: parsed.data.sessionId || null,
         });
     if (error) return json({ error: publicError(error.message) }, 409);
+
+    if (parsed.data.action === "rate" && (parsed.data.rating || 0) >= 4) {
+      const invite = readAnnualOffer(admin, userId).catch(() => console.warn("Convite anual indisponível; avaliação preservada"));
+      const runtime = (globalThis as any).EdgeRuntime;
+      if (runtime?.waitUntil) runtime.waitUntil(invite);
+      else await invite;
+    }
 
     return json({ result: data });
   } catch (error) {

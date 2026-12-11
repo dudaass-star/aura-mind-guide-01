@@ -12,6 +12,7 @@
 //
 // Idempotência: woovi_webhook_events.event_key. A Woovi reenvia até receber 200.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { annualReplacementExpiry, retireWooviMandate } from "../_shared/woovi-replacement.ts";
 import { sendProactive } from "../_shared/whatsapp-provider.ts";
 import { sendWelcomeWhatsApp, logWhatsappFailure } from "../_shared/welcome-delivery.ts";
 import { resolveMetaIdentity } from "../_shared/meta-identity.ts";
@@ -429,7 +430,7 @@ async function activateAccess(
     }
 
     const now = new Date();
-    const profileCols = "id, user_id, plan, status, plan_expires_at, phone, email, name, card_gateway";
+    const profileCols = "id, user_id, plan, status, plan_expires_at, phone, email, name, card_gateway, billing_cycle";
     let profile: Record<string, any> | null = null;
     if (sub.user_id) {
       const { data: byId } = await supabase
@@ -461,7 +462,7 @@ async function activateAccess(
     // antigo reconciliado depois (webhook perdido) não pode empilhar um mês a
     // mais sobre um ciclo seguinte já pago.
     const paidAtDate = opts.paidAt ? new Date(opts.paidAt) : null;
-    const newExpiry = opts.trialEntry
+    let newExpiry = opts.trialEntry
       ? addDaysUTC(base, TRIAL_DAYS).toISOString()
       : paidAtDate && !Number.isNaN(paidAtDate.getTime())
         ? new Date(Math.max(
@@ -469,6 +470,16 @@ async function activateAccess(
           addMonths(paidAtDate, CYCLE_MONTHS[billing] ?? 1).getTime(),
         )).toISOString()
         : addMonths(base, CYCLE_MONTHS[billing] ?? 1).toISOString();
+    if (!opts.trialEntry && opts.isFirstPayment && billing === "yearly" && sub.replacement_from_subscription_id && sub.replacement_paid_until && profile) {
+      const paidUntil = profile.billing_cycle === "monthly" && currentExpiry
+        ? new Date(Math.max(currentExpiry.getTime(), Date.parse(sub.replacement_paid_until))).toISOString()
+        : sub.replacement_paid_until;
+      const target = annualReplacementExpiry(paidAtDate?.toISOString() || now.toISOString(), paidUntil, sub.replacement_access_until);
+      // Guarda o resultado antes do perfil; um replay sempre reaplica o mesmo saldo.
+      const { error } = await supabase.from("woovi_subscriptions").update({ replacement_access_until: target }).eq("id", sub.id);
+      if (error) throw error;
+      newExpiry = new Date(Math.max(Date.parse(newExpiry), Date.parse(target))).toISOString();
+    }
     const today = now.toISOString().split("T")[0];
     const sessionsCount = PLAN_SESSIONS[plan] ?? 0;
 
@@ -1009,17 +1020,9 @@ Deno.serve(async (req) => {
                   .neq("id", sub.id)
                   .or(or);
                 for (const old of siblings || []) {
-                  if (old.subscription_id) {
-                    await wooviFetch(
-                      `/api/v1/subscriptions/${encodeURIComponent(old.subscription_id)}/cancel`,
-                      { method: "PUT" },
-                    ).catch(() => {});
-                  }
-                  await supabase.from("woovi_subscriptions").update({
-                    status: "CANCELADA",
-                    replaced_by_subscription_id: sub.subscription_id,
-                    last_error: `substituído pelo mandato ${sub.subscription_id}`,
-                  }).eq("id", old.id);
+                  await retireWooviMandate(supabase, old, sub.subscription_id, () => wooviFetch(
+                    `/api/v1/subscriptions/${encodeURIComponent(old.subscription_id)}/cancel`, { method: "PUT" },
+                  ));
                   console.log(`[webhook-woovi] mandato antigo ${old.subscription_id} aposentado → ${sub.subscription_id}`);
                 }
               }

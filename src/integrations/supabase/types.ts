@@ -355,6 +355,93 @@ export type Database = {
         }
         Relationships: []
       }
+      annual_upgrade_offers: {
+        Row: {
+          created_at: string
+          cycle_key: string
+          dismissed_at: string | null
+          expires_at: string
+          id: string
+          plan: string
+          push_due_at: string
+          push_status: string
+          trigger_kind: string
+          user_id: string
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cycle_key: string
+          dismissed_at?: string | null
+          expires_at: string
+          id?: string
+          plan: string
+          push_due_at: string
+          push_status?: string
+          trigger_kind: string
+          user_id: string
+          viewed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          cycle_key?: string
+          dismissed_at?: string | null
+          expires_at?: string
+          id?: string
+          plan?: string
+          push_due_at?: string
+          push_status?: string
+          trigger_kind?: string
+          user_id?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "annual_upgrade_offers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      annual_upgrade_states: {
+        Row: {
+          dismissed_count: number
+          last_offered_at: string | null
+          last_push_at: string | null
+          last_push_cycle: string | null
+          suppressed_until: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dismissed_count?: number
+          last_offered_at?: string | null
+          last_push_at?: string | null
+          last_push_cycle?: string | null
+          suppressed_until?: string | null
+          user_id: string
+        }
+        Update: {
+          dismissed_count?: number
+          last_offered_at?: string | null
+          last_push_at?: string | null
+          last_push_cycle?: string | null
+          suppressed_until?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "annual_upgrade_states_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       asaas_payments: {
         Row: {
           amount_cents: number
@@ -5616,6 +5703,9 @@ export type Database = {
           reauth_notified_at: string | null
           recurrency_id: string | null
           replaced_by_subscription_id: string | null
+          replacement_access_until: string | null
+          replacement_from_subscription_id: string | null
+          replacement_paid_until: string | null
           request_key: string | null
           retention_offer_id: string | null
           start_date: string | null
@@ -5664,6 +5754,9 @@ export type Database = {
           reauth_notified_at?: string | null
           recurrency_id?: string | null
           replaced_by_subscription_id?: string | null
+          replacement_access_until?: string | null
+          replacement_from_subscription_id?: string | null
+          replacement_paid_until?: string | null
           request_key?: string | null
           retention_offer_id?: string | null
           start_date?: string | null
@@ -5711,6 +5804,9 @@ export type Database = {
           reauth_notified_at?: string | null
           recurrency_id?: string | null
           replaced_by_subscription_id?: string | null
+          replacement_access_until?: string | null
+          replacement_from_subscription_id?: string | null
+          replacement_paid_until?: string | null
           request_key?: string | null
           retention_offer_id?: string | null
           start_date?: string | null
@@ -5877,6 +5973,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      annual_upgrade_context: { Args: { _user_id: string }; Returns: Json }
       claim_chat_response_recovery: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6006,6 +6103,18 @@ export type Database = {
       increment_recovery_kb_usage: {
         Args: { _ids: string[] }
         Returns: undefined
+      }
+      manage_annual_upgrade: {
+        Args: {
+          _action: string
+          _cycle?: string
+          _hot_at?: string
+          _offer_id?: string
+          _plan?: string
+          _trigger?: string
+          _user_id: string
+        }
+        Returns: Json
       }
       manage_portal_journey_internal: {
         Args: {

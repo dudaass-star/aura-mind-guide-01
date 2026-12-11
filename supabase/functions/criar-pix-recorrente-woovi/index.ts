@@ -389,13 +389,14 @@ Deno.serve(async (req) => {
     // ---- Reautorização: mandato revogado pelo cliente no app do banco --------
     let reauthUserId: string | null = null;
     let previousSubscriptionId: string | null = null;
+    let annualReplacementPaidUntil: string | null = null;
     if (isReauth) {
       if (!reauthToken) return json({ error: "Token ausente" }, 400);
       const { data: tokenRow } = await supabase
         .from("user_portal_tokens").select("user_id").eq("token", reauthToken).maybeSingle();
       if (!tokenRow?.user_id) return json({ error: "Link inválido ou expirado" }, 400);
       const { data: prof } = await supabase
-        .from("profiles").select("id, user_id, name, email, phone, plan, billing_cycle")
+        .from("profiles").select("id, user_id, name, email, phone, plan, billing_cycle, plan_expires_at, plan_tier, card_gateway, status")
         .eq("user_id", tokenRow.user_id).maybeSingle();
       if (!prof?.id) return json({ error: "Cadastro não encontrado" }, 404);
       reauthUserId = prof.id;
@@ -408,6 +409,10 @@ Deno.serve(async (req) => {
 
       plan = plan || prev?.plan || prof?.plan || "";
       billing = retentionBillingCycle(offerTier, billing || prev?.billing_period || prof?.billing_cycle || "monthly");
+      if (mode === "reauthorize" && deferReplacement && billing === "yearly" && previousSubscriptionId
+          && prof.billing_cycle === "monthly" && !prof.plan_tier && prof.card_gateway === "woovi" && prof.status === "active") {
+        annualReplacementPaidUntil = prof.plan_expires_at;
+      }
       name = name || prev?.customer_name || prof?.name || "Cliente";
       email = email || prev?.customer_email || prof?.email || "";
       phone = phone || prev?.customer_phone || prof?.phone || "";
@@ -777,6 +782,8 @@ Deno.serve(async (req) => {
       qr_expires_at: qrExpiresAt,
       authorization_url: sub?.paymentLinkUrl || null,
       raw_payload: rawPayload,
+      replacement_from_subscription_id: annualReplacementPaidUntil ? previousSubscriptionId : null,
+      replacement_paid_until: annualReplacementPaidUntil,
       // Composto: liga a cobrança de entrada ao mandato e marca o modo de criação
       // para o webhook saber pular o bump de valor (mandato já é valor cheio).
       entry_charge_correlation_id: cobCorrelationId,
