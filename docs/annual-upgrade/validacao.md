@@ -54,3 +54,11 @@ As telas não foram publicadas nesta entrega. A primeira execução da rotina, a
 - 33 testes Bun e 123 asserções passaram, incluindo o bloco real de reserva. `deno check` da função PIX passou. Sete casos SQL reproduziram a expressão pura aplicada de prática, sete casos verificaram vínculos de recuperação. A execução direta da função privada pela ferramenta de leitura foi recusada, como esperado; nenhuma permissão foi ampliada para testar.
 - Navegador autenticado com pessoas fictícias e rede interceptada: PIX, texto completo, controles, Início, assinatura, dispensa e três planos em 1280/393/320px, sem transbordamento nem erro de página. Nenhuma troca confirmada, cobrança ou envio. A função PIX foi implantada; chamada com token fictício retornou 400 antes do provedor.
 - Nenhuma oferta anual existia na consulta, portanto não havia oferta legada de prática a suprimir. Performance e classificação de entrada permanecem fora deste ajuste. Sem publicação das telas, compra real ou teste em aparelho Android.
+
+## Retentativas e mensagens — revisão complementar de 11/12
+
+- Migração 0066 inclui recuperação silenciosa e confirmação de retentativa, junto às etapas finais, em estado pendente/em execução e vinculadas ao mandato atual não substituído. Não altera acesso, retentativas ou pagamentos.
+- Troca de plano repassa apenas avisos PIX revisados e mantém o status; resposta inesperada orienta suporte no App, sem WhatsApp nem promessa de resolução imediata. A tela lê o JSON da resposta de erro antes do texto genérico da biblioteca.
+- Proteção adicional da função afetada: JWT válido e identidade igual à solicitada, antes de consultas privilegiadas. Anônimo, token inválido e conta divergente exercitados nos testes; token inválido recusado também na função implantada com HTTP401.
+- 41 testes Bun/151 asserções, 13 casos SQL e deno check passaram. Definição efetiva conferida via pg_proc. Build OK. Aviso 409 conferido na tela em 1280/393px e fallback 502 pelo suporte no App com todas as operações interceptadas.
+- Sem geração de QR, cobrança, envio de mensagem ou publicação. Compra real, push real, Android em aparelho e primeira rodada automática permanecem com os limites anteriores.

@@ -1,3 +1,10 @@
+## Incentivo anual — retentativas e avisos
+- [x] Incluir recuperação silenciosa do mandato PIX atual no bloqueio da oferta, sem alterar acesso ou cobrança.
+- [x] Preservar avisos específicos do PIX até a tela; fallback pelo suporte no App, sem WhatsApp.
+- [x] Testar regras e aviso na tela, aplicar migração e implantar função afetada; sem cobrança ou envio.
+
+- 41 testes/151 asserções e 13 casos SQL passaram; aviso 409 em 1280/393px e suporte no App para 502 conferidos com rede interceptada. Migração 0066 e função ativas, JWT inválido recusado antes de consultas; sem publicação, cobrança ou envio.
+
 ## Correções do incentivo anual — 11/12
 - [x] Corrigir retomada de PIX expirado e troca posterior do contrato vigente, mantendo reserva única e histórico.
 - [x] Informar total à vista, renovação automática anual e cancelamento na confirmação.

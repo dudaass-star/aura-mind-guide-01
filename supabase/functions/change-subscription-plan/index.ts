@@ -7,6 +7,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { stripeSubscriptionDescription } from "../_shared/stripe-invoice-kind.ts";
+import { pixPlanChangeError } from "./pix-plan-change-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -131,6 +132,12 @@ serve(async (req) => {
       { auth: { persistSession: false } },
     );
 
+    const authorization = req.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ")) return jsonError("Entre no App para trocar seu plano.", 401);
+    const { data: claims, error: claimsError } = await supabase.auth.getClaims(authorization.slice(7));
+    if (claimsError || !claims?.claims?.sub) return jsonError("Entre no App para trocar seu plano.", 401);
+    if (claims.claims.sub !== userId) return jsonError("Esta assinatura não pertence à sua conta.", 403);
+
     const { data: profile, error: profileErr } = await supabase
       .from("profiles")
       .select("id, user_id, email, phone, plan, asaas_customer_id")
@@ -182,10 +189,8 @@ serve(async (req) => {
       );
       if (qrErr || (newQr as any)?.error) {
         logStep("ERROR creating new Woovi mandate", { message: qrErr?.message || (newQr as any)?.error });
-        return jsonError(
-          "Não consegui gerar a nova autorização de PIX agora. Me chama no WhatsApp que eu resolvo na hora.",
-          502,
-        );
+        const failure = await pixPlanChangeError(newQr, qrErr);
+        return jsonError(failure.message, failure.status);
       }
 
       // Só cancelamos o mandato antigo depois que o novo QR existe: nunca
@@ -241,7 +246,7 @@ serve(async (req) => {
           status: "all",
           limit: 10,
         });
-        const sub = subs.data.find((s) =>
+        const sub = subs.data.find((s: Stripe.Subscription) =>
           ["active", "trialing", "past_due"].includes(s.status)
         );
         if (sub) {
@@ -275,7 +280,7 @@ serve(async (req) => {
         status: "all",
         limit: 10,
       });
-      activeSub = subs.data.find((s) =>
+      activeSub = subs.data.find((s: Stripe.Subscription) =>
         ["active", "trialing", "past_due"].includes(s.status)
       ) ?? null;
     }

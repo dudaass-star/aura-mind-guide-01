@@ -27,3 +27,4 @@
 - The legacy release_next_journey_episode RPC is a no-op; old periodic-content schedules must never resume release notifications for full-season access.
 
 - Annual upgrade UI reuses ChangePlanDialog with an initial cycle and the existing native external-payment boundary; billing and manual cancellation stay independent from promotional state.
+- Plan-change errors read the function response body before generic SDK text; approved PIX notices must reach the client unchanged.

@@ -139,7 +139,13 @@ export function ChangePlanDialog({
         body: { userId, targetPlan: selected, plan: selected, billing },
       });
       if (error) {
+        let responseError: unknown;
+        const context = (error as any)?.context;
+        if (context instanceof Response) {
+          try { responseError = (await context.clone().json())?.error; } catch { /* Mantém o aviso disponível se a resposta não for JSON. */ }
+        }
         const msg =
+          responseError ||
           (error as any)?.context?.error ||
           (data as any)?.error ||
           error.message ||

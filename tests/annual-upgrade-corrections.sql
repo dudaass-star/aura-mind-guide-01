@@ -8,6 +8,12 @@ WITH cases(task_status,task_type,task_sub,current_sub,replaced,mandate_status,ex
  ('executed','woovi_recovery_offer','live','live',NULL,'ATIVA',false),
  ('pending','woovi_recovery_offer','old','live',NULL,'ATIVA',false),
  ('pending','woovi_recovery_offer','live','live','new','ATIVA',false),
- ('pending','woovi_next_cycle_cobr','live','live',NULL,'ATIVA',false),
+ ('pending','woovi_next_cycle_cobr','live','live',NULL,'ATIVA',true),
+ ('pending','woovi_cycle_recycle','live','live',NULL,'ATIVA',true),
+ ('pending','woovi_retry_confirm','live','live',NULL,'ATIVA',true),
+ ('executing','woovi_retry_confirm','live','live',NULL,'ATIVA',true),
+ ('canceled','woovi_retry_confirm','live','live',NULL,'ATIVA',false),
+ ('pending','woovi_retry_confirm','old','live',NULL,'ATIVA',false),
+ ('pending','woovi_retry_confirm','live','live','new','ATIVA',false),
  ('pending','woovi_recovery_final','live','live',NULL,'CANCELADA',false))
-SELECT bool_and((task_status='pending' AND task_type IN ('woovi_recovery_offer','woovi_recovery_final') AND task_sub=current_sub AND replaced IS NULL AND mandate_status IN ('ATIVA','APROVADA'))=expected) AS all_passed,count(*) AS cases FROM cases;
+SELECT bool_and((task_status IN ('pending','executing') AND task_type IN ('woovi_cycle_recycle','woovi_next_cycle_cobr','woovi_retry_confirm','woovi_recovery_offer','woovi_recovery_final') AND task_sub=current_sub AND replaced IS NULL AND mandate_status IN ('ATIVA','APROVADA'))=expected) AS all_passed,count(*) AS cases FROM cases;
