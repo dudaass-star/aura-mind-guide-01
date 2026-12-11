@@ -4,27 +4,27 @@
 
 **Previsão**, grupo Negócio, `/admin/previsao`: 12 meses, premissas editáveis e metas. Certificar a base antes da tela; lacuna não vira zero.
 
-Auditoria de leitura em 11/12 UTC, ainda 10/12/2026 BRT: código, SQL independente, RPC vigente, políticas e fotos financeiras. Retenção consolidada/custo por pagante ainda não certificados: resolver no lote 1.
+Leitura em 11/12 UTC, 10/12/2026 BRT: código, SQL próprio, RPC/políticas/fotos. Retenção/custo por pagante não certificados: lote1.
 
 ## 2. Variáveis e auditoria atual
 
-Períodos: aquisição set–nov; preços/custos nov; retenção ago–out madura; estoque na última foto. Corte: **01/08/2026 BRT**, excluindo era antiga das novas turmas, mantendo pagantes legados no estoque. Não extrapolar dezembro parcial.
+Períodos: aquisição set–nov; preços/custos nov; retenção ago–out madura; estoque atual. Corte **01/08/2026 BRT**; legado pago só no estoque. Dezembro parcial não extrapolado.
 
 | Variável / fórmula | Fonte e valor conferido por SQL | Amostra, exclusões e confiança |
 |---|---|---|
-| Visitas mensais | `checkout_funnel_events` (sid/step/meta/data), primeira landing/sessão/mês; `admin_page_metrics_daily` landing v1: humanos 3.951/3.247/4.208, checkouts 757/658/745, pagos 137/132/117; cobertura completa. | Visitas, **não pessoas únicas** entre dispositivos; confiança média. |
+| Visitas mensais | `checkout_funnel_events` (sid/step/meta/data), primeira landing/sessão/mês; `admin_page_metrics_daily` landing v1: humanos 3.951/3.247/4.208, checkouts 757/658/745, pagos 137/132/117; cobertura completa. | Sessões, não pessoas únicas; média. |
 | Automação | SQL sem contar `landing_exit` como interação: humanos 3.702/3.161/4.190; mais 249/86/18 suspeitos retirados; média 3.684/mês. | Excluir 1920×1080 sem interação, não todo viewport. Painel atual considera saída interação; não alterá-lo. |
-| % anúncio | fbclid/gclid ou utm_medium pago: 3.110/2.783/3.585 após filtro; 9.478/11.053 = 85,75%. | Marcador de anúncio não comprova gasto; desconhecido separado de orgânico. Média. |
-| Visita → checkout | `page_view` na mesma sessão: 2.160/11.053 = 19,54%; novembro 745/4.190 = 17,78%. | Sem prewarm/form_submit. Excluir testes, sid indisponível e grátis identificáveis. Média. |
+| % anúncio | fbclid/gclid ou utm_medium pago: 3.110/2.783/3.585 após filtro; 9.478/11.053 = 85,75%. | Marcador ≠ gasto; desconhecido ≠ orgânico. Média. |
+| Visita → checkout | `page_view` na mesma sessão: 2.160/11.053 = 19,54%; novembro 745/4.190 = 17,78%. | Sem prewarm/form_submit/testes/sid inválido/grátis identificado; média. |
 | Checkout → entrada | Fotos: 386/2.160 = 17,87%. PIX 368/739 modais = 49,80%; cartão 18/96 montagens = 18,75%. | Etapas por meio ≠ checkout geral. PIX: vínculo único/completed; cartão: retorno, não pagamento. Provisórias; conciliar. |
 | Preço/mistura de entrada | Nov Woovi: 101/32/5 entradas a 6,90/9,90/19,90; Stripe weeklyPayments: 5/2/1. Total 146/R$1.187,40; média R$8,13; planos 72,60%/23,29%/4,11%. | 138 pessoas +8 pagamentos: validar união. Sem taster/native/renovação; média. |
 | Retenção por vida | `woovi_charges` (kind/status/paid_at/value/payload) + `admin_billing_provider_snapshots.installments`; `woovi_subscriptions`→profiles.id/user_id/email único. | 308 entradas mensais compostas ago–out, turmas 49/141/118. Não usar cycle_index local; pendente de certificação, seção 3. |
-| Ticket/base atual | `admin_metrics_daily`: 167 pagantes, R$5.733,30 recorrentes, conciliação completa, v10; ticket R$34,33. | Uma foto; não caixa realizado. Ticket real = mensalidades após descontos / pessoas-mês cobertas, normalizando antecipados. Média; realizado pendente. |
+| Ticket/base atual | `admin_metrics_daily`: 167 pagantes, R$5.733,30 recorrentes, conciliação completa, v10; ticket R$34,33. | Uma foto; não caixa. Ticket real = mensalidades após descontos / pessoas-mês cobertas, normalizando antecipados. Média; realizado pendente. |
 | IA | `token_usage_logs` + `system_config.ai_pricing/usd_to_brl`: tokens sem cache×tarifa + cache×tarifa + saída×tarifa, por milhão; câmbio 5,10. Nov: texto R$577,51, 51.082 chamadas. | 135 cobrados Woovi: R$195,62/R$1,45 por cliente, exploratório. Incluir cartão/pessoas-mês; separar grátis/aquisição/operação/conteúdo. |
-| Voz | `aura-tts` grava caracteres em prompt_tokens; tarifa inworld/aura US$25/1M. Nov R$38,69, 1.139 chamadas. | 1.139 sem user_id: rateio manual, sem duplicar texto; baixa. |
-| Taxas de pagamento | Cobranças/fotos têm valores brutos; não localizada tarifa efetiva conciliável por transação. | Manual por meio: percentual + valor fixo por cobrança. Sem tarifa inventada/API no simulador. |
-| Impostos/fixos/anúncios | Manuais: alíquota/base tributável, custos mensais e orçamento. SQL não encontrou tabela de gasto publicitário. | Sem valor atual; obrigatório informar para resultado completo. Modelos sem preço não têm custo zero. |
-| Outras premissas | Base por idade/plano/meio/cobertura, ciclos, orgânico/sazonalidade, D7, crescimento/escala/cauda, custo de não convertido. | Financeiro para base/ciclos; demais manuais quando ausentes. Escala/cauda sem valor certificado. |
+| Voz | `aura-tts` grava caracteres em prompt_tokens; tarifa inworld/aura US$25/1M. Nov R$38,69, 1.139 chamadas. | Sem user_id: rateio manual, sem duplicar; baixa. |
+| Taxas de pagamento | Cobranças/fotos têm valores brutos; não localizada tarifa efetiva conciliável por transação. | Manual: % + fixa/cobrança, por meio; sem API. |
+| Impostos/fixos/anúncios | Manuais: alíquota/base tributável, custos mensais e orçamento. SQL não encontrou tabela de gasto publicitário. | Sem valor; informar para resultado. Sem preço ≠ custo zero. |
+| Outras premissas | Base por idade/plano/meio/cobertura, ciclos, orgânico/sazonalidade, D7, crescimento/escala/cauda, custo de não convertido. | Base/ciclos: financeiro; ausentes: manual. Escala/cauda não certificadas. |
 
 ## 3. Retenção: conferir a conta do dono antes de usar
 
@@ -75,13 +75,13 @@ Metas: +10% relativo isolado, taxas≤100%, mistura renormalizada; custos maiore
 
 ## 6. Técnica e construção em lotes
 
-RPC `admin_forecast_baseline`, STABLE SECURITY DEFINER/search_path fixo, has_role admin/service_role, sem EXECUTE PUBLIC/anon. Agregados/versão/cobertura, sem escrita/provedor/IA. Migração aditiva para RPC+tabela de gasto, RLS/grants admin; sem dados de clientes, guarda documentada fora da limpeza pessoal, sem cron.
+RPC `admin_forecast_baseline`, STABLE SECURITY DEFINER/search_path fixo, has_role admin/service_role, sem EXECUTE PUBLIC/anon. Agregados/cobertura, sem escrita/provedor/IA. Migração aditiva para RPC+tabela de gasto, RLS/grants admin; sem dados de clientes, guarda documentada fora da limpeza pessoal, sem cron.
 
 Nova AdminPrevisao/módulos forecast/componentes admin/forecast; App.tsx/AdminSidebar; testes/politica-dados.md/roadmap. sale_origin tem zero registros: não reconstruir passado por ela; indicadores atuais intactos.
 
 | Lote, com pausa ao final | Entrega | Esforço |
 |---|---|---|
-| 1 | SQL por variável, conciliação das diferenças, efeitos antes/depois e cobertura; sem tela | 8–12 h |
+| 1 | SQL por variável, diferenças, efeito de cada exclusão por indicador e cobertura; sem tela | 8–12 h |
 | 2 | RPC/registro de anúncios; testes admin/anon e guarda | 8–12 h |
 | 3 | Motor puro, calendário/base/retenção/escala/caixa/custos; testes simulados | 6–10 h |
 | 4 | Campos, retorno ao atual, tabela/gráfico/avisos; visual | 6–10 h |
