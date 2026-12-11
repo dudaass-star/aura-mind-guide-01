@@ -30,7 +30,7 @@ Estatísticas acumuladas: leitura ampla de `admin_billing_provider_snapshots`, 5
 
 Job 93: ativo a cada 5 min, até 288 partidas/1.440 cálculos por dia; últimas fotos 17–73 s/janela, cinco em paralelo. Isso não mede CPU. `admin_metrics_daily` só contém resumo de pagantes/contratos/receita, duas datas; páginas: 289 linhas desde 01/09 até 10/12; tabela versionada vazia. RLS admin confirmada. Fotos atuais não cobrem todos os filtros personalizados.
 
-## 3. Medição completa: primeiro lote obrigatório
+## 3. Medição completa
 
 Três aberturas e três reaberturas por tela: primeiro/último número, erros, chamadas, bytes/linhas; separar autorização, SQL, função, API externa e desenho.
 
@@ -106,7 +106,7 @@ Funcionamento: pedidos registrados de 05–11/12 parcial, projeto inteiro: banco
 
 Pausar cada lote: tempos antes/depois, igualdade, acessos e rotinas ligadas. Migração/implantação afetam Cloud compartilhado e exigem autorização. Desligar só rotina nova, conservar foto com aviso; não restaurar recálculo na abertura sem decisão.
 
-## 9. Coordenação e conferência final
+## 9. Conferência
 
 Antes de terminar origem das vendas lote 4, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` ou helpers. Depois reler versão final e preservar v1/v2, marcos/regras. Previsão e filas são independentes.
 
