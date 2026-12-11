@@ -1,3 +1,5 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { adminAnalyticsCache, adminAnalyticsKeys } from '@/lib/admin-analytics-cache';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -137,12 +139,10 @@ interface ChurnDiagnosis {
 }
 
 export default function AdminEngagement() {
-  const { isLoading, isAdmin, redirectIfNotAdmin } = useAdminAuth();
-  const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { isLoading, isAdmin, userId, redirectIfNotAdmin } = useAdminAuth();
+  const queryClient = useQueryClient();
   // 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos
-  const [churnDiag, setChurnDiag] = useState<ChurnDiagnosis | null>(null);
-  const [churnDiagLoading, setChurnDiagLoading] = useState(false);
+
   const churnWindowDays = 60;
   const [searchParams, setSearchParams] = useSearchParams();
   const periodState = adminPeriodFromUrl(searchParams);
@@ -174,6 +174,7 @@ export default function AdminEngagement() {
   const [recoveryStats, setRecoveryStats] = useState<{ emailsSent: number; emailPeople: number; emailSkipped: number; emailFailed: number }>({ emailsSent: 0, emailPeople: 0, emailSkipped: 0, emailFailed: 0 });
   const [whatsappStats, setWhatsappStats] = useState<{ stage1: number; stage2: number; errors: number; skipped: number; unique: number; converted: number }>({ stage1: 0, stage2: 0, errors: 0, skipped: 0, unique: 0, converted: 0 });
   const [resultStats, setResultStats] = useState<{ recovered: number; byEmail: number; byWhatsapp: number; organic: number; notReturned: number }>({ recovered: 0, byEmail: 0, byWhatsapp: 0, organic: 0, notReturned: 0 });
+  const [instrumentationOpen, setInstrumentationOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [showAllRecovery, setShowAllRecovery] = useState(false);
   const [retentionStats, setRetentionStats] = useState<{
@@ -186,7 +187,6 @@ export default function AdminEngagement() {
   const retentionData = useRetentionData(dateRange, refreshKey, isAdmin && activeTab === 'cancellations');
   const { toast } = useToast();
   const navigate = useNavigate();
-  const requestIdRef = useRef(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   // Cobertura de identificadores de navegador no Purchase (qualidade do match no Meta).
   const [capiCoverage, setCapiCoverage] = useState<{
@@ -196,6 +196,63 @@ export default function AdminEngagement() {
   } | null>(null);
   const hasRecoveryActivity = recoveryTotal > 0 || recoveryStats.emailsSent > 0 || whatsappStats.stage1 > 0 || whatsappStats.stage2 > 0 || whatsappStats.errors > 0 || whatsappStats.skipped > 0;
 
+  // Qualidade dos Purchase no mesmo período, sem recorte silencioso.
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'trial' || !instrumentationOpen) return;
+    let current = true;
+    (async () => {
+      const { start, end } = adminPeriodBounds(dateRange);
+      const data = await queryClient.fetchQuery({ queryKey: ['admin-capi-coverage', userId, dateFrom, dateTo, refreshKey], ...adminAnalyticsCache, queryFn: () => fetchAllPages<{ fbc_present: boolean; fbp_present: boolean }>((from, to) => supabase.from('meta_capi_log').select('fbc_present, fbp_present').eq('event_name', 'Purchase').gte('created_at', start).lt('created_at', end).order('id').range(from, to)) });
+      if (current) setCapiCoverage({ total: data.length, fbc: data.filter(r => r.fbc_present).length, fbp: data.filter(r => r.fbp_present).length });
+    })().catch(() => { if (current) setCapiCoverage(null); });
+    return () => { current = false; };
+  }, [isAdmin, activeTab, instrumentationOpen, dateFrom, dateTo, refreshKey]);
+
+  useEffect(() => {
+    if (!isLoading) redirectIfNotAdmin();
+  }, [isLoading, isAdmin]);
+
+  const metricsQuery = useQuery({
+    queryKey: ['admin-engagement-metrics', userId, dateFrom, dateTo],
+    enabled: isAdmin,
+    ...adminAnalyticsCache,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke('admin-engagement-metrics', { body: { dateFrom, dateTo, forceRefresh: false } });
+      if (error) throw error;
+      return data as Metrics;
+    },
+  });
+  useEffect(() => { if (metricsQuery.error) toast({ title: 'Erro ao carregar métricas', description: metricsQuery.error.message, variant: 'destructive' }); }, [metricsQuery.error]);
+  const metrics = metricsQuery.data ?? null;
+  const loading = metricsQuery.isFetching;
+  const fetchMetrics = async (_from = dateFrom, _to = dateTo, forceRefresh = false) => {
+    if (!forceRefresh) return metricsQuery.refetch();
+    await queryClient.invalidateQueries({ queryKey: ['admin-engagement-metrics', userId, dateFrom, dateTo], refetchType: 'none' });
+    try {
+      await queryClient.fetchQuery({ queryKey: ['admin-engagement-metrics', userId, dateFrom, dateTo], queryFn: async () => {
+        const { data, error } = await supabase.functions.invoke('admin-engagement-metrics', { body: { dateFrom, dateTo, forceRefresh: true } });
+        if (error) throw error;
+        return data as Metrics;
+      }});
+    } catch { toast({ title: 'Erro ao carregar métricas', variant: 'destructive' }); }
+  };
+  const diagnosisQuery = useQuery({
+    queryKey: ['admin-churn-diagnosis', userId, churnWindowDays, refreshKey],
+    enabled: isAdmin && activeTab === 'cancellations',
+    ...adminAnalyticsCache,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke('admin-churn-diagnosis', { body: { windowDays: churnWindowDays, forceRefresh: false } });
+      if (error) throw error;
+      return data as ChurnDiagnosis;
+    },
+  });
+  const churnDiag = diagnosisQuery.data ?? null;
+  const churnDiagLoading = diagnosisQuery.isFetching;
+  const fetchChurnDiagnosis = async (windowDays = churnWindowDays, forceRefresh = false) => {
+    const { data, error } = await supabase.functions.invoke('admin-churn-diagnosis', { body: { windowDays, forceRefresh } });
+    if (error) { toast({ title: 'Erro ao carregar diagnóstico de churn', variant: 'destructive' }); return; }
+    queryClient.setQueryData(['admin-churn-diagnosis', userId, churnWindowDays, refreshKey], data);
+  };
   // Cronômetro do botão "Atualizar" para feedback visual durante esperas longas.
   useEffect(() => {
     if (!loading) {
@@ -209,96 +266,13 @@ export default function AdminEngagement() {
     return () => clearInterval(id);
   }, [loading]);
 
-  // Qualidade dos Purchase no mesmo período, sem recorte silencioso.
-  useEffect(() => {
-    if (!isAdmin) return;
-    let current = true;
-    (async () => {
-      const { start, end } = adminPeriodBounds(dateRange);
-      const data = await fetchAllPages<{ fbc_present: boolean; fbp_present: boolean }>((from, to) => supabase.from('meta_capi_log').select('fbc_present, fbp_present').eq('event_name', 'Purchase').gte('created_at', start).lt('created_at', end).order('id').range(from, to));
-      if (current) setCapiCoverage({ total: data.length, fbc: data.filter(r => r.fbc_present).length, fbp: data.filter(r => r.fbp_present).length });
-    })().catch(() => { if (current) setCapiCoverage(null); });
-    return () => { current = false; };
-  }, [isAdmin, dateFrom, dateTo, refreshKey]);
-
-  useEffect(() => {
-    if (!isLoading) redirectIfNotAdmin();
-  }, [isLoading, isAdmin]);
-
-  const fetchMetrics = async (from: string = dateFrom, to: string = dateTo, forceRefresh = false) => {
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('No session');
-
-      const { data, error } = await supabase.functions.invoke('admin-engagement-metrics', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        body: {
-          dateFrom: from,
-          dateTo: to,
-          forceRefresh,
-        },
-      });
-
-      if (error) throw error;
-      if (requestId === requestIdRef.current) {
-        setMetrics(data);
-      }
-    } catch (err: unknown) {
-      if (requestId === requestIdRef.current) {
-        console.error('Error fetching metrics:', err);
-        toast({
-          title: 'Erro ao carregar métricas',
-          description: err instanceof Error ? err.message : 'Erro desconhecido',
-          variant: 'destructive',
-        });
-      }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (isAdmin) fetchMetrics();
-  }, [isAdmin, dateFrom, dateTo]);
-
-  // 🔍 Diagnóstico de Churn Precoce (D8-D30) · últimos 60 dias fixos
-  const fetchChurnDiagnosis = async (windowDays = churnWindowDays, forceRefresh = false) => {
-    setChurnDiagLoading(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('No session');
-      const { data, error } = await supabase.functions.invoke('admin-churn-diagnosis', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        body: { windowDays, forceRefresh },
-      });
-      if (error) throw error;
-      setChurnDiag(data);
-    } catch (err) {
-      console.error('Error fetching churn diagnosis:', err);
-      toast({
-        title: 'Erro ao carregar diagnóstico de churn',
-        description: err instanceof Error ? err.message : 'Erro desconhecido',
-        variant: 'destructive',
-      });
-    } finally {
-      setChurnDiagLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isAdmin) fetchChurnDiagnosis(churnWindowDays);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, churnWindowDays]);
-
   const fetchRecoverySessions = async () => {
     try {
-      const { data, error } = await supabase.rpc('admin_checkout_recovery_summary', { _limit: 100 });
-      if (error) throw error;
+      const data = await queryClient.fetchQuery({ queryKey: ['admin-checkout-recovery-summary', userId, refreshKey], ...adminAnalyticsCache, queryFn: async () => {
+        const { data, error } = await supabase.rpc('admin_checkout_recovery_summary', { _limit: 100 });
+        if (error) throw error;
+        return data;
+      }});
       const summary = data as unknown as { total: number; sessions: RecoverySession[]; recoveryStats: typeof recoveryStats; whatsappStats: typeof whatsappStats; resultStats: typeof resultStats };
       setRecoverySessions(summary.sessions);
       setRecoveryTotal(summary.total);
@@ -313,10 +287,10 @@ export default function AdminEngagement() {
   };
 
   useEffect(() => {
-    if (isAdmin) {
+    if (isAdmin && activeTab === 'trial' && instrumentationOpen) {
       fetchRecoverySessions();
     }
-  }, [isAdmin, refreshKey]);
+  }, [isAdmin, activeTab, instrumentationOpen, refreshKey]);
 
   // Os detalhes continuam por eventos; cartões de retenção usam pessoas com cancelamento prevalecente.
   useEffect(() => {
@@ -412,7 +386,7 @@ export default function AdminEngagement() {
             <label className={cn('text-xs', activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:block')}>De · BRT<Input aria-label="Data inicial dos indicadores" type="date" value={draftFrom} onChange={e => setDraftFrom(e.target.value)} className="w-[150px]" /></label>
             <label className={cn('text-xs', activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:block')}>Até · BRT<Input aria-label="Data final dos indicadores" type="date" value={draftTo} onChange={e => setDraftTo(e.target.value)} className="w-[150px]" /></label>
             <Button variant="outline" size="sm" className={cn(activeTab === 'overview' && periodState.preset !== 'custom' && 'hidden sm:inline-flex')} onClick={() => applyPeriod('custom')}>Aplicar período</Button>
-            <Button variant="outline" size="sm" onClick={() => { fetchMetrics(dateFrom, dateTo, true); setRefreshKey(key => key + 1); }} disabled={loading}>
+            <Button variant="outline" size="sm" onClick={() => { void queryClient.invalidateQueries({ predicate: q => adminAnalyticsKeys.includes(String(q.queryKey[0])) && q.queryKey[0] !== 'forecast-source' && q.queryKey[0] !== 'recovery-conversion', refetchType: 'none' }); fetchMetrics(dateFrom, dateTo, true); setRefreshKey(key => key + 1); }} disabled={loading}>
               <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} />{loading ? `Atualizando${elapsedSec > 2 ? ` ${elapsedSec}s` : '...'}` : 'Atualizar'}
             </Button>
             {periodError && <p role="alert" className="text-xs text-destructive">{periodError}</p>}
@@ -657,7 +631,7 @@ export default function AdminEngagement() {
             <PaymentDunningPanel dateRange={dateRange} />
 
 
-            <AdminDetails title="Diagnósticos de instrumentação e recuperação histórica">
+            <AdminDetails title="Diagnósticos de instrumentação e recuperação histórica" onOpenChange={setInstrumentationOpen}>
             {metrics && <Card>
                     <CardHeader className="flex flex-row items-center justify-between p-3 pb-1">
                       <CardTitle className="text-xs font-medium text-muted-foreground">📡 Match Meta (Purchase) · período</CardTitle>

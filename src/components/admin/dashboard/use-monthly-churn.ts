@@ -1,3 +1,4 @@
+import { adminAnalyticsCache } from '@/lib/admin-analytics-cache';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -33,7 +34,7 @@ export interface MonthlyChurnData {
 export function useMonthlyChurn() {
   return useQuery({
     queryKey: ['admin-monthly-churn', 6],
-    staleTime: 300_000,
+    ...adminAnalyticsCache,
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke('admin-monthly-churn', { body: {} });
       if (error || data?.error) throw new Error('Não foi possível carregar o churn.');

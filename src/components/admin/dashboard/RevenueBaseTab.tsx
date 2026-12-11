@@ -1,3 +1,4 @@
+import { adminAnalyticsCache } from '@/lib/admin-analytics-cache';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
@@ -33,7 +34,7 @@ export default function RevenueBaseTab({ metrics, loading, dateRange, refreshKey
 }) {
   const today = adminBrtDay();
   const comparison = adminComparisonRanges(dateRange, today);
-  const historyQuery = useQuery({ queryKey: ['admin-revenue-daily-history', refreshKey], queryFn: readHistory, enabled: Boolean(metrics), staleTime: 300_000, retry: false });
+  const historyQuery = useQuery({ queryKey: ['admin-revenue-daily-history', refreshKey], queryFn: readHistory, enabled: Boolean(metrics), ...adminAnalyticsCache, retry: false });
   const history = buildAdminRevenueHistory(historyQuery.data ?? [], comparison, metrics?._metricsVersion, today);
   const revenue = metrics?.revenueReconciliation;
   const warnings = [...(metrics?.metricWarnings ?? [])];

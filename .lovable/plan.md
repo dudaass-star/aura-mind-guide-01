@@ -96,20 +96,9 @@ Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após 
 
 ## 8. Lotes, pausas e estimativas
 
-| Lote | Entrega | Esforço | Créditos estimados de implementação |
-|---|---|---:|---:|
-| 1 | Completar medição já iniciada; confirmar períodos fixos/custo diário, dependências e horários | 2–4 h | 4–8 |
-| 2 | Piloto Previsão: estrutura comum, acesso, igualdade, primeira foto autorizada e leitura/cache. Sem peças de origem das vendas | 5–7 h | 12–20 |
-| 3 | Indicadores/Visão geral/churn/uso, hoje vivo e cron 93. SÓ após origem das vendas lote 4: se pendente, parar e avisar | 7–10 h | 18–30 |
-| 4 | Filas ao vivo: recuperação/conversas, clientes, suporte e sessões; consultas/paginação por aba | 6–9 h | 14–24 |
-| 5 | Degustação, conversões de cobrança/recuperação, funil/Meta e demais leituras do inventário; separar resumo e operação | 5–8 h | 12–22 |
-| 6 | Comparação integrada, acessos, falha/atraso, visual 1280/393/320, documentação e conferência final | 3–5 h | 6–10 |
-
-Faixa mantida: 70–120 créditos, 28–43 h; lote 1 reduzido. Reestimar após lote 1; não garantido, parar no limite. Até duas migrações consolidadas: estrutura/acesso e índices comprovados.
-
-Funcionamento: pedidos registrados de 05–11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin/economia comprovada.
-
-Pausas: tempos, igualdade, acessos/rotinas. Migração/implantação no Cloud compartilhado exige autorização. Desligar rotina nova, conservar foto com aviso, sem recálculo automático.
+1. Ganhos rápidos somente frontend: cache analítico de 30 minutos, limpeza ao sair/trocar conta e carregamento por aba/detalhe. Sem foto ou rotina; meta 3–6 créditos. Parar para conferência.
+2. Foto diária somente Visão geral e Previsão, após lote 4 da origem das vendas e OK explícito da rotina. Parar para conferência.
+3. Reduzir frequência do cron 93, após lote 4 da origem das vendas e OK explícito. Sem ampliar para telas secundárias; não publicar sem autorização.
 
 ## 9. Conferência
 

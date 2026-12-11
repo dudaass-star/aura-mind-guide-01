@@ -1,3 +1,4 @@
+import { AdminAnalyticsCacheBoundary, adminAnalyticsCache, adminAnalyticsKeys } from "@/lib/admin-analytics-cache";
 import { NativeBackButton } from "@/components/NativeBackButton";
 import { NativePushBridge } from "@/components/NativePushBridge";
 import { Toaster } from "@/components/ui/toaster";
@@ -83,6 +84,8 @@ const queryClient = new QueryClient({
   },
 });
 
+adminAnalyticsKeys.forEach(key => queryClient.setQueryDefaults([key], adminAnalyticsCache));
+
 /**
  * Redireciona a raiz e as versões anteriores preservando query string e hash.
  * Sem isso o fbclid do anúncio é descartado e o Meta perde a atribuição
@@ -108,6 +111,7 @@ const LegacyCheckoutRedirect = () => (
 const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
+      <AdminAnalyticsCacheBoundary />
       <TooltipProvider>
         <Toaster />
         <Sonner />

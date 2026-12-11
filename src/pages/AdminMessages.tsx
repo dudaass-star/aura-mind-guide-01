@@ -73,8 +73,8 @@ export default function AdminMessages() {
   }, [authLoading, isAdmin]);
 
   useEffect(() => {
-    if (isAdmin) fetchUsers();
-  }, [isAdmin]);
+    if (isAdmin && activeTab === 'oficial') fetchUsers();
+  }, [isAdmin, activeTab]);
 
   // Conta conversas de recuperação não lidas (badge da aba)
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { adminAnalyticsCache } from '@/lib/admin-analytics-cache';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -138,12 +139,12 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
     if (error || data?.error) throw new Error(data?.error || 'Não foi possível carregar os gráficos.');
     return data as DashboardData;
   }
-  const query = useQuery({ queryKey: ['admin-business-dashboard', range.from, range.to, refreshKey], queryFn: () => loadDashboard(range), staleTime: 300_000 });
+  const query = useQuery({ queryKey: ['admin-business-dashboard', range.from, range.to, refreshKey], queryFn: () => loadDashboard(range), ...adminAnalyticsCache });
   const previousQuery = useQuery({
     queryKey: ['admin-business-dashboard', comparison?.previous.from, comparison?.previous.to, refreshKey],
     queryFn: () => loadDashboard(comparison!.previous),
     enabled: !onlyUsage && Boolean(comparison),
-    staleTime: 300_000,
+    ...adminAnalyticsCache,
   });
   const payingHistoryQuery = useQuery({
     queryKey: ['admin-metrics-daily', comparison?.previous.from, todayStr, refreshKey],
@@ -158,7 +159,7 @@ export default function BusinessDashboard({ onlyUsage = false, dateRange, refres
       return data;
     },
     enabled: !onlyUsage && Boolean(comparison),
-    staleTime: 300_000,
+    ...adminAnalyticsCache,
   });
   const churnQuery = useMonthlyChurn();
   const refresh = async () => {

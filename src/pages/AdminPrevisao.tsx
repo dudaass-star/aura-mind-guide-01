@@ -1,3 +1,4 @@
+import { adminAnalyticsCache } from '@/lib/admin-analytics-cache';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TrendingUp, RotateCcw, ShieldCheck } from 'lucide-react';
@@ -24,7 +25,7 @@ export default function AdminPrevisao() {
   const auth=useAdminAuth();
   useEffect(()=>{if(!auth.isLoading)auth.redirectIfNotAdmin();},[auth.isLoading,auth.isAdmin]);
   const key=['forecast-source',auth.userId];
-  const query=useQuery({queryKey:key,queryFn:fetchForecastSource,enabled:auth.isAdmin,staleTime:Infinity,gcTime:0,refetchOnMount:'always',refetchOnWindowFocus:false,refetchOnReconnect:false,retry:false});
+  const query=useQuery({queryKey:key,queryFn:fetchForecastSource,enabled:auth.isAdmin,...adminAnalyticsCache,retry:false});
   return <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8"><header className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary"><TrendingUp className="h-4 w-4"/>Negócio · 12 meses</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Previsão</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Transforme os números atuais em cenários. Ajuste as premissas sem mudar os indicadores do negócio.</p></div><span className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>Somente administradores</span></header>
   {auth.isLoading||(auth.isAdmin&&query.isPending)?<div role="status" aria-label="Carregando base da Previsão" className="space-y-5"><p className="text-sm text-muted-foreground">Consultando a base atual uma vez. As simulações seguintes são locais.</p><Skeleton className="h-28 w-full"/><Skeleton className="h-64 w-full"/><Skeleton className="h-64 w-full"/></div>:!auth.isAdmin?null:query.isError?<Card className="p-6" role="alert"><h2 className="font-semibold">Não foi possível carregar a base</h2><p className="mt-2 text-sm text-muted-foreground">Nenhum número foi inventado. Você pode tentar novamente.</p><Button className="mt-4" onClick={()=>query.refetch()}>Tentar novamente</Button></Card>:query.data?<ForecastWorkspace key={query.data.baseline.calculated_at} source={query.data} queryKey={key}/>:null}</div>;
 }
