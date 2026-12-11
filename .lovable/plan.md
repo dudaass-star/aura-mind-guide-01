@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Admin quase imediato, sem reconstruir análises ao abrir. Fotos diárias; cartões existentes de hoje e filas ao vivo. Personalizado só após escolha explícita. Fórmulas, filtros e churn intactos. Agora só plano, sem implementação/publicação.
+Admin quase imediato, sem recalcular análises na abertura. Fotos diárias; cartões existentes de hoje e filas ao vivo. Personalizado só após escolha explícita. Fórmulas, filtros e churn intactos. Agora só plano, sem implementação/publicação.
 
 Metas a validar: navegação interna/estrutura ≤500 ms; foto ≤1 s no percentil 95; reabertura em cache ≤200 ms; primeira página operacional ≤1 s. Separar autenticação, rede, consulta e desenho; primeira visita pode incluir download.
 
@@ -109,12 +109,12 @@ Faixa mantida: 70–120 créditos, 28–43 h; lote 1 reduzido. Reestimar após l
 
 Funcionamento: pedidos registrados de 05–11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin/economia comprovada.
 
-Pausar cada lote: tempos antes/depois, igualdade, acessos e rotinas ligadas. Migração/implantação afetam Cloud compartilhado e exigem autorização. Desligar só rotina nova, conservar foto com aviso; sem recálculo automático.
+Pausas: tempos, igualdade, acessos/rotinas. Migração/implantação no Cloud compartilhado exige autorização. Desligar rotina nova, conservar foto com aviso, sem recálculo automático.
 
 ## 9. Conferência
 
 Antes de origem das vendas lote 4 concluir, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab`/helpers. Depois preservar v1/v2/marcos/regras; Previsão/filas independentes.
 
-Testes: igualdade por intervalo/conjunto, pessoas únicas, cancelamento prevalecente, coortes, BRT, precisão e pagamentos tardios; acesso, ausência de pessoas, falha/atraso/idempotência. Testes sem rede, tipos e compilação; navegador 1280/393/320 comprova cache, filas e ausência de chamadas pesadas ao abrir/selecionar fixos; personalizado só após ação com aviso e hoje <300 ms. Sem pagamentos/envios/IA reais.
+Testes sem rede: igualdade/precisão/BRT/coortes/pessoas únicas/cancelamento prevalecente/tardios; acesso, anonimato, falha/atraso/idempotência; tipos/compilação. Navegador 1280/393/320: cache/filas, sem chamadas pesadas na abertura/fixos; personalizado explícito com aviso, hoje <300 ms. Sem pagamentos/envios/IA reais.
 
 Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Definições/churn intactos. Nada publicado automaticamente.
