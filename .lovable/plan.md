@@ -24,7 +24,7 @@ Auditoria de código/SQL/acessos/rotinas e aberturas com sessão admin, 1280×18
 
 Segunda abertura de Clientes falhou com 503 na autorização; causa ainda não confirmada. Saúde: memória 77%, conexões 34/60, sem alerta recente de esgotamento. Não há comprovação para recomendar aumentar instância.
 
-Código: análises iniciam com detalhes fechados; conversas faz três consultas/perfil; Clientes lê lotes de 1.000 antes de paginar 20; recuperação pagina 50, suporte limita 200; Previsão descarta cache.
+Código: análises com detalhes fechados; conversas três consultas/perfil; Clientes lê 1.000 antes de paginar 20; recuperação 50, suporte 200; Previsão sem cache na saída.
 
 Estatísticas acumuladas: leitura ampla de `admin_billing_provider_snapshots`, 5.988 chamadas, média/máximo 312 ms/7,23 s; `admin_ai_usage_aggregates`, 1.923, 835 ms/6,54 s; Previsão, 22, 4,12 s/6,37 s. Registrar janela/reset no lote 1; médias concorrentes não somam o tempo da tela.
 
@@ -32,7 +32,7 @@ Job 93: ativo a cada 5 min, até 288 partidas/1.440 cálculos por dia; últimas 
 
 ## 3. Medição completa
 
-Reaproveitar medições feitas; completar até três aberturas/reaberturas por tela, separando SQL, função, API externa e desenho. Confirmar períodos fixos abaixo e seu custo diário; sem estudar pré-cálculo de qualquer intervalo.
+Reaproveitar medições; completar três aberturas/reaberturas, separando SQL/função/API/desenho. Confirmar períodos fixos/custo diário; sem estudo de intervalos arbitrários.
 
 Medir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas só leitura; filas e telas secundárias: Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Faltam esses tempos; inspecionar antes de abrir, sem ações externas/IA.
 
@@ -51,19 +51,15 @@ Personalizado → escolha explícita → cálculo atual com aviso
 Filas → consultas paginadas ao vivo
 ```
 
-Uma tabela comum, chave conjunto/versão/data BRT/período exato; resultado agregado, atualização das fontes, cobertura e duração. Reutilizar históricos suficientes. Conjuntos: negócio, uso/custos, churn mensal, diagnóstico, degustação, funil/Meta, conversões de cobrança/recuperação e Previsão.
+Tabela comum por conjunto/versão/data BRT/período: agregado, fontes, cobertura/duração; reutilizar históricos. Conjuntos: negócio, uso/custos, churn, diagnóstico, degustação, funil/Meta, cobrança/recuperação e Previsão.
 
-Não copiar respostas inteiras: algumas incluem pessoas. Fotos sem nomes, contatos, IDs de pessoas/checkout, textos ou URLs livres. A cópia de provedores existente não é uma foto anônima.
+Não copiar respostas com pessoas: fotos sem nomes/contatos/IDs/textos/URLs livres. Cópia de provedores não é foto anônima.
 
-Períodos fixos confirmados → fotos:
-- Indicadores: 7/30/90 dias, mês atual completo e mês anterior + atual; incluir comparações anteriores exatas já usadas.
-- Panorama isolado: os mesmos, mais mês anterior fechado. Conversão/páginas: meses desde 01/09/2026. Churn: 12 meses, incluindo atual; diagnóstico: 60 dias. Meta/CAPI: 7 dias. PIX: 14 dias anteriores + hoje.
-- Recuperação: 7/30 dias e mês atual até hoje. Degustação: padrão de 30 dias. Previsão: base única, preservando janelas internas da RPC.
-Não criar seletores novos; manter diferenças atuais de datas. A janela legada 14d do cron não vira novo filtro.
+Fotos fixas: Indicadores 7/30/90 dias, mês atual completo, mês anterior + atual e comparações anteriores; Panorama isolado também mês anterior fechado; páginas meses desde 01/09/2026; churn 12 meses incluindo atual; diagnóstico 60 dias; Meta/CAPI 7 dias; PIX 14 dias anteriores + hoje; recuperação 7/30 dias/mês atual até hoje; degustação padrão 30 dias; Previsão base única/janelas atuais. Preservar datas e seletores; 14d legado do cron não cria filtro.
 
-Personalizado (até 366 dias): só calcular após o dono escolher/aplicar intervalo, com “calculando, pode levar alguns segundos”. Nunca na abertura, inclusive URL salva; exigir confirmação. Mesma regra atual e cache do resultado; sem pré-calcular intervalos arbitrários. Pessoas únicas/coortes não somam dias nem médias de taxas.
+Personalizado até 366 dias: só após escolha/aplicação explícita, com “calculando, pode levar alguns segundos”; nunca na abertura, mesmo URL salva. Regra atual/cache preservados, sem pré-calcular intervalos. Pessoas únicas/coortes não somam dias/taxas.
 
-Reutilizar regras atuais, separando diagnóstico e churn mensal. Igualdade campo a campo com fontes congeladas no mesmo instante, contagens exatas e precisão atual. Fontes externas mostram horário próprio; pagamentos novos entre duas medições não são erro da foto.
+Mesmas regras, diagnóstico/churn separados. Igualdade campo a campo, fontes congeladas no mesmo instante/precisão atual. Fontes externas têm horário próprio; pagamentos entre medições não são erro.
 
 Leitura admin/escrita serviço; negar demais. Validar formato/versão. Gravação atômica por conjunto, sem sobreposição; falha isolada conserva última foto. Mostrar “atualizado em DD/MM HH:MM”, BRT, e atraso. Sem foto fixa: “não informado”, nunca zero ou recálculo automático.
 
@@ -75,7 +71,7 @@ Cache por admin/conjunto/versão/período, limpo no logout/troca de conta. Reabe
 
 Previsão: trocar só leitura da base em `src/lib/forecast/source.ts`; preservar motor/simulações. Gastos/custos continuam vivos e editáveis, invalidando só seu cache. Mostrar idade da base/fontes.
 
-Hoje: só cartões do dia que já existem, como PIX Venceram/Pagos/Aguardando/Sem cobrança; vendas/receita/novos pagantes apenas onde já houver. Consulta admin agregada, dia BRT, sem pessoas, meta SQL <300 ms, rótulo “ao vivo”. Não alterar definição nem substituir por contagem aproximada; testar igualdade. Demais números/séries vêm da foto, sem misturar hoje vivo com acumulados defasados. Nenhuma métrica nova.
+Hoje: cartões existentes (PIX Venceram/Pagos/Aguardando/Sem cobrança; vendas/receita/novos pagantes onde houver) usam consulta admin agregada, BRT, sem pessoas, meta SQL <300 ms, rótulo “ao vivo”. Mesma regra/teste de igualdade, nenhuma métrica nova. Demais números vêm da foto; não misturar acumulados defasados.
 
 Operação: colunas necessárias, filtros/ordenação globais no servidor, páginas 20–50, mensagens progressivas e contadores agrupados por página. Recuperação não carrega conversas da Aura; conversão diária independente. Examinar índices antes de propor novos. Preservar ações e atualização viva.
 
@@ -109,7 +105,7 @@ Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após 
 | 5 | Degustação, conversões de cobrança/recuperação, funil/Meta e demais leituras do inventário; separar resumo e operação | 5–8 h | 12–22 |
 | 6 | Comparação integrada, acessos, falha/atraso, visual 1280/393/320, documentação e conferência final | 3–5 h | 6–10 |
 
-Faixa mantida: 70–120 créditos, esforço revisto 28–43 h; lote 1 reduzido por medição já feita. Reestimar após lote 1; valores não garantidos, parar no limite. Até duas migrações consolidadas: estrutura/acesso e índices comprovados.
+Faixa mantida: 70–120 créditos, 28–43 h; lote 1 reduzido. Reestimar após lote 1; não garantido, parar no limite. Até duas migrações consolidadas: estrutura/acesso e índices comprovados.
 
 Funcionamento: pedidos registrados de 05–11/12 parcial, projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Sem atribuição ao admin/economia comprovada.
 
