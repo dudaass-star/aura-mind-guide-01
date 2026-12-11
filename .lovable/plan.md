@@ -26,29 +26,19 @@ Leitura das telas, funções, SQL, políticas de acesso, memória, rotina de fot
 
 Clientes teve uma segunda abertura interrompida por 503 na verificação de autorização. Não atribuir esse erro à paginação nem considerá-lo corrigido. A saúde consultada mostrou memória 77%, conexões 34/60 e nenhum alerta recente de esgotamento; isso não comprova saturação nem justifica aumentar a instância agora.
 
-Outras descobertas confirmadas:
-- Indicadores inicia métricas, diagnóstico de churn, recuperação histórica e leitura de `meta_capi_log` mesmo sem abrir os respectivos detalhes.
-- `admin-messages` busca todos os perfis e faz três consultas de mensagens por perfil. É trabalho proporcional ao total de clientes, não ao tamanho da primeira página.
-- Clientes pagina visualmente 20 pessoas, mas primeiro percorre a base filtrada em blocos de 1.000, além de sessões/avaliações. Suporte limita 200 tickets, sem paginação real; recuperação já pagina 50, mas detalhes chegam a 500 mensagens.
-- Previsão usa `gcTime: 0` e recarrega a cada montagem. Há cache compartilhado em outras partes, mas não cobre todos os caminhos.
+Confirmado no código: Indicadores inicia análises mesmo com seus detalhes fechados; `admin-messages` busca todos os perfis e faz três consultas por pessoa; Clientes percorre perfis em lotes de 1.000 antes de paginar visualmente 20. Recuperação já pagina 50; suporte limita 200 sem paginação real. Previsão descarta cache ao desmontar.
 
-### Banco e fotos existentes
+Banco: `admin_billing_provider_snapshots`, 5.988 leituras amplas, média 312 ms/máximo 7,23 s; `admin_ai_usage_aggregates`, 1.923 chamadas, 835 ms/6,54 s; Previsão, 22 chamadas, 4,12 s/6,37 s. São estatísticas acumuladas; registrar janela/reset no lote 1. Não somar médias de consultas concorrentes.
 
-Estatísticas acumuladas confirmadas: leitura ampla de `admin_billing_provider_snapshots`, 5.988 chamadas, média 312 ms/máximo 7,23 s; `admin_ai_usage_aggregates`, 1.923 chamadas, média 835 ms/máximo 6,54 s; Previsão, 22 chamadas, média 4,12 s/máximo 6,37 s. Não somar essas médias para obter tempo da tela; há consultas concorrentes. A janela/reset das estatísticas ainda precisa ser registrada no lote 1.
-
-O job 93 está ativo a cada cinco minutos: até 288 partidas/dia e cinco cálculos por partida, até 1.440 cálculos/dia. As últimas fotos registram 17,04–73,01 s por janela. São tempos de cálculo, não consumo medido de CPU. O código dispara as cinco janelas em paralelo e depois grava os históricos.
-
-`admin_metrics_daily` contém somente um resumo de pagantes/contratos/receita, não o painel completo: duas datas, 10 e 11/12. `admin_page_metrics_daily` tem 289 linhas desde 01/09 até 10/12; a tabela versionada está vazia. As quatro tabelas auditadas têm RLS e leitura admin. As janelas de `admin_metrics_snapshots` não cobrem todos os filtros personalizados: nesses casos a função pode calcular ao vivo. Existirem fotos não significa que todas as telas as utilizem.
+O job 93 está ativo a cada cinco minutos: até 288 partidas e 1.440 cálculos/dia. Últimas fotos: 17–73 s por janela, cinco janelas em paralelo. Isso não mede CPU. `admin_metrics_daily` tem apenas pagantes/contratos/receita, duas datas; não é foto do painel inteiro. `admin_page_metrics_daily` tem 289 linhas desde 01/09 até 10/12; tabela versionada vazia. Fotos auditadas têm RLS admin. Filtros personalizados podem cair no cálculo ao vivo.
 
 ## 3. Medição completa: primeiro lote obrigatório
 
-Antes de implementar, completar o inventário com três aberturas sem cache e três reaberturas por tela/aba, sequencialmente, sem teste de carga. Registrar: estrutura, primeiro número, último bloco, erros, chamadas, duração, bytes e quantidade de linhas; separar consulta SQL, função, API externa e apresentação. Usar logs disponíveis, sem inferir duração interna pelo tempo de rede.
+Completar três aberturas sem cache e três reaberturas por tela/aba, sequencialmente: estrutura, primeiro número, último bloco, erros, chamadas, bytes e linhas. Separar autorização, SQL, função, API externa e apresentação pelos registros disponíveis.
 
-Cobrir todas as seis abas de Indicadores e seus detalhes: CheckoutFunnelPanel/`meta-insights`, cancelamentos/`admin_billing_retention_conversion`, PIX e disputas somente leitura. Completar recuperação no filtro “Precisa de humano”, conversas, suporte, clientes, sessões e Movimento. Não medir ações que enviem ou alterem dados.
+Cobrir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas somente leitura; recuperação “Precisa de humano”, conversas, suporte, clientes, sessões e Movimento. Completar Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Seus caminhos foram localizados, mas os tempos restantes não foram medidos. Inspecionar efeitos automáticos antes de abrir; não disparar saúde, sincronização, envio ou IA para medir.
 
-Completar também Conhecimento do suporte (`support_knowledge_base`), Perguntas sem cobertura (`support_kb_gaps`, limite 100), Templates (`whatsapp_templates`), E-mails (`admin-preview-emails`), Meditações (catálogo/áudios), Instâncias (instâncias/logs), Configurações, Instagram (interações/configuração), Testes e prévia do popup. Para telas com efeito automático externo, inspecionar antes de abrir; não disparar saúde, sincronização, testes ou IA apenas para medir. Configurações/templates são leituras leves cacheáveis, não fotos diárias nem conteúdo a modificar.
-
-Entrega: matriz por tela, tempos reais restantes e ordem ajustada. Não há evidência de frequência de uso para chamar uma tela de “mais usada”: a prioridade inicial segue o pedido do dono e a demora medida.
+Entrega: matriz por tela, orçamento das fotos e ordem ajustada. Prioridade inicial segue pedido e demora medida; frequência real de uso ainda não foi comprovada.
 
 ## 4. Arquitetura proposta
 
@@ -62,35 +52,29 @@ Admin → cache compartilhado → números + data da atualização
 Filas → consultas paginadas ao vivo → ações e atualização existentes
 ```
 
-### Fotos e períodos: sem mudar a conta
+### Dados e igualdade
 
-Uma nova tabela comum de fotos analíticas, com chave por conjunto, versão, data BRT e período exato. Guardar somente resultado agregado validado, horário do cálculo, horário das fontes, cobertura e duração. Reutilizar os históricos diários existentes onde realmente atendem; não transformar o JSON atual de provedores, que inclui identidade, em foto pública de análise.
+Uma tabela comum de fotos, chave por conjunto/versão/data BRT/período exato; resultado agregado, cálculo, atualização das fontes, cobertura e duração. Reutilizar históricos existentes quando suficientes. Conjuntos: negócio, uso/custos, churn mensal, diagnóstico precoce, degustação, funil/Meta, conversão de cobrança/retenção, recuperação e Previsão.
 
-Conjuntos: negócio/receita, uso/custos, churn mensal, diagnóstico precoce, degustação, funil/Meta, conversão de cobrança/retenção, conversão de recuperação e base da Previsão. Não gravar nomes, contatos, IDs de pessoas/checkout, textos, URLs livres ou listas individuais. Validar o formato permitido; copiar integralmente respostas atuais seria inseguro porque várias misturam números com pessoas.
+Não copiar respostas inteiras: algumas incluem pessoas. Fotos sem nomes, contatos, IDs de pessoas/checkout, textos ou URLs livres. A cópia de provedores existente não é uma foto anônima.
 
-Preservar filtros de 7/30/90 dias, mês atual, meses anteriores e personalizado até 366 dias. Somar dias funciona para receita e contagens aditivas, NÃO para pessoas únicas, cancelamento prevalecente ou coortes.
+Preservar filtros atuais até 366 dias. Receita pode somar dias; pessoas únicas, cancelamento prevalecente e coortes NÃO. Lote 1 fecha resultados exatos por intervalo ou resumos anônimos suficientes, sem consultar eventos/pessoas na abertura. Não chamar milhares de vezes os handlers completos nem tirar média de taxas. Medir tamanho/custo antes da migração. Se cobertura personalizada não couber, parar para decisão do dono; não remover filtro, aproximar ou voltar silenciosamente ao cálculo ao vivo.
 
-O lote 1 deve fechar a solução exata desses filtros: resultados pré-calculados por intervalo ou resumos anônimos suficientes para reconstruir a mesma conta, sem acessar eventos/pessoas na abertura. Não executar milhares de chamadas completas, nem tirar média de taxas. Validar custo/tamanho da cobertura de intervalos antes de criar a tabela. Se um filtro exato não couber no orçamento diário, parar e apresentar a limitação ao dono; não retirar filtros, aproximar ou reintroduzir cálculo ao vivo silenciosamente. Esse é um bloqueio de arquitetura, não um detalhe a adiar para depois da tela.
+Reutilizar regras atuais; diagnóstico precoce não vira churn mensal. Igualdade por campo com mesmas fontes congeladas e instante de observação: contagens exatas e precisão monetária atual. Meta/Stripe mostram horário da fonte. Comparar cálculos em instantes diferentes pode refletir pagamentos novos, não erro.
 
-Mesma lógica de hoje: reaproveitar calculadores atuais; não fundir diagnóstico precoce com churn mensal. Testes de igualdade por campo usando as mesmas fontes congeladas e o mesmo instante de observação; contagens exatas e valores monetários na precisão atual. Não comparar dois cálculos separados por pagamentos/alterações e chamar a diferença de erro da foto. Meta/Stripe devem indicar o horário da cópia de origem.
+Leitura só admin; escrita serviço autorizado; negar anônimo/usuário comum. Validar formato/versão. Gravação atômica por conjunto, execução sem sobreposição e falhas isoladas. Conservar última foto boa; mostrar “atualizado em DD/MM HH:MM”, BRT, e atraso. Sem foto: “não informado”, nunca zero ou cálculo automático.
 
-### Acesso, falha e guarda
-
-Leitura só admin, escrita só serviço autorizado; negar anônimo e usuário comum. Fotos com versão incompatível não são apresentadas como atuais. Cada conjunto conclui independentemente: uma falha conserva sua última foto boa e não bloqueia os demais. Publicar cada resultado atomicamente; impedir duas execuções simultâneas. Mostrar “atualizado em DD/MM HH:MM”, BRT, e alerta discreto se houver atraso; sem foto, “não informado”, nunca zero nem cálculo automático.
-
-Documentar em `docs/admin/politica-dados.md`: agregados sem dados pessoais, guarda histórica indefinida, fora da limpeza pessoal e sem alterar o job 29255. Logs apenas de conjunto, versão, duração e erro técnico, sem respostas pessoais.
+Documentar em `docs/admin/politica-dados.md`: somente agregados, guarda indefinida, fora da limpeza pessoal, job 29255 intacto. Logs sem dados pessoais.
 
 ## 5. Tela e operação
 
-Cache em memória compartilhado entre telas, com chaves de admin/conjunto/versão/período; reaproveitar a foto enquanto válida. Verificar sua atualização com leitura pequena ao retornar, sem reconstruir indicadores. Limpar cache no logout/troca de conta. Sem dados pessoais persistidos no navegador e sem pré-carregar todas as páginas.
+Cache em memória compartilhado por admin/conjunto/versão/período, limpo no logout/troca de conta; reabrir usa cache e verifica atualização por leitura pequena. Sem dados pessoais persistidos no navegador nem pré-carga de todo o admin. Esqueleto por cartão; uma métrica não bloqueia menu, filtros ou filas. “Atualizar” relê foto, não recalcula. Reduzir verificações redundantes de autorização sem enfraquecer servidor/RLS.
 
-Esqueleto por cartão; menu, filtros e filas ficam utilizáveis. Uma métrica lenta ou indisponível não bloqueia a tela inteira. “Atualizar” passa a reler a foto, não a recalcular o negócio. Preservar ações operacionais e atualização em tempo real; reunir verificações redundantes de autorização sem enfraquecer validações do servidor/RLS.
+Previsão: trocar apenas leitura da base em `src/lib/forecast/source.ts`; preservar motor, adaptador e simulações. Custos/gastos administrativos continuam vivos/editáveis e invalidam só seu cache. Mostrar idade da base e de cada fonte.
 
-Previsão: substituir somente a leitura da base em `src/lib/forecast/source.ts`; preservar motor, adaptador, simulações, metas e custos editáveis. Custos/gastos salvos continuam sendo lidos diretamente e invalidam apenas seu cache; não precisam esperar a madrugada. Mostrar idade da base e de cada fonte.
+Operação: colunas necessárias, filtros/ordenação globais no servidor, páginas de 20–50 e mensagens progressivas. Última mensagem/contadores agrupados para a página, não três buscas por cliente. Recuperação não carrega conversas da Aura; conversão diária independente da fila. Examinar índices/plano antes de propor índice. Suporte e clientes mantêm ações, busca e atualização viva.
 
-Operação: consultas com colunas necessárias, filtros e ordenação no servidor; páginas de 20–50 e histórico de mensagens carregado progressivamente. Última mensagem/contadores em consulta agrupada da página, não três buscas por cliente. Examinar plano de consulta e índices existentes antes de propor índice; somente os comprovadamente necessários, numa migração consolidada. Recuperação não deve carregar a lista completa de conversas da Aura; conversão diária fica independente da fila viva. Clientes preserva filtros e ordenação global, não só da página.
-
-Disputas continuam vivas. `woovi-dispute-defense` e `DisputasPixPanel` são intocáveis: somente medir; se a lentidão estiver dentro deles, registrar e pedir escopo separado, sem alterar seu funcionamento neste trabalho.
+Disputas continuam vivas; `woovi-dispute-defense`/`DisputasPixPanel` só leitura na auditoria. Gargalo dentro deles exige escopo separado, não alteração neste trabalho.
 
 ## 6. Rotinas propostas — nenhuma autorizada agora
 
@@ -101,13 +85,13 @@ Disputas continuam vivas. `woovi-dispute-defense` e `DisputasPixPanel` são into
 | Job 29255 | Manter 06:00 (03:00), corpo e frequência intactos | Nenhuma mudança; rotina analítica termina antes de 05:30 UTC e não inicia nova etapa próxima da limpeza |
 | Job 1840, `admin-billing-refresh-6h` | Só auditar: apesar do nome, está a cada 15 min | Não mudar: pode alimentar outras necessidades. Mapear consumidores antes de qualquer proposta separada |
 
-A atualização nova é um único agendamento, sem um cron para cada tela. Antes da integração do job 93, o piloto de Previsão pode usar esse mesmo agendamento com somente esse conjunto, mas apenas com autorização específica. A alteração/substituição do 93 depende também de autorização específica; seu callback não veio com metadados de agendamento gerenciado. Preservar autenticação existente, sem troca cega de segredo.
+Um único agendamento novo, não um por tela. Piloto pode ligar só Previsão com OK específico. Job 93 só muda após origem das vendas e autorização específica; veio sem metadados gerenciados, portanto preservar autenticação, sem trocar segredo cegamente. Não manter dois responsáveis pelo mesmo conjunto. Confirmar dependências e primeira execução completa antes de reduzir frequência. Preservar hoje/ontem, revisão histórica e versões aprovadas.
 
-Não manter dois responsáveis atualizando o mesmo conjunto. Confirmar primeiro uma execução diária completa e todas as dependências do 93 antes de reduzir sua frequência. Preservar revisão de hoje/ontem, históricos, versões e rotatividade histórica já aprovadas. A foto diária pode ficar até cerca de 24 h defasada; pagamentos tardios e turmas em observação atualizam na próxima rodada. Não usar foto para decidir ações operacionais.
+Foto pode ficar cerca de 24 h defasada; pagamentos tardios/coortes atualizam na próxima rodada. Nunca usar foto para decidir atendimento. Frequência menor reduz trabalho recorrente, mas não garante mesma redução de créditos.
 
 ## 7. Botão “atualizar agora”
 
-Recomendação: NÃO incluir recálculo manual. Vantagem potencial: corrigir uma foto após incidente; desvantagens: custo imprevisível, concorrência com rotinas e retorno da espera longa. Manter apenas “reler foto”. Se o dono pedir depois, tratar como operação admin separada, autenticada, assíncrona, sem concorrência e sem bloquear a tela; não faz parte dos lotes abaixo.
+Não incluir recálculo manual. Pró: recuperar após incidente. Contras: custo imprevisível, concorrência e espera longa. Padrão: “reler foto”. Se solicitado depois, operação admin autenticada/assíncrona, sem concorrência e sem bloquear tela; fora destes lotes.
 
 ## 8. Lotes, pausas e estimativas
 
@@ -120,16 +104,16 @@ Recomendação: NÃO incluir recálculo manual. Vantagem potencial: corrigir uma
 | 5 | Degustação, conversões de cobrança/recuperação, funil/Meta e demais leituras do inventário; separar resumo e operação | 5–8 h | 12–22 |
 | 6 | Comparação integrada, acessos, falha/atraso, visual 1280/393/320, documentação e conferência final | 3–5 h | 6–10 |
 
-Total provisório: 30–45 h e 70–120 créditos, não orçamento garantido nem conversão de horas em créditos. Reestimar após lote 1; parar ao exceder faixa acordada. Economia: uma estrutura de fotos e no máximo duas migrações consolidadas planejadas (estrutura/acesso; índices apenas se medidos), não dezenas de tentativas.
+Total provisório: 30–45 h e 70–120 créditos de implementação, não orçamento garantido nem conversão horas→créditos. Reestimar após lote 1 e parar ao exceder faixa acordada. Uma estrutura comum, no máximo duas migrações planejadas: estrutura/acesso; índices somente se comprovados. Sem dezenas de tentativas.
 
-Créditos de funcionamento são separados: no intervalo consultado de 05/12 a 11/12 parcial, foram registrados pedidos de 15,46 créditos de banco, 19,45 de rede e 0,63 de funções no projeto inteiro. Não são custos atribuídos ao admin nem economia comprovada. Reduzir varreduras/bytes deve reduzir trabalho; economia financeira depende de medição posterior, não apenas de menos partidas do cron.
+Funcionamento separado: entre 05/12 e 11/12 parcial, pedidos registrados do projeto inteiro: banco 15,46 créditos, rede 19,45, funções 0,63. Não atribuídos ao admin; economia ainda não comprovada. Menos varreduras/bytes reduzem trabalho, não necessariamente horas da instância ou cobrança.
 
-Pausar após cada lote com tempos antes/depois, igualdade, acessos, rotinas efetivamente ligadas e instrução para desligar. Implantação administrativa/migração atingem o Cloud compartilhado, mesmo sem publicar o site: exigem autorização no lote correspondente. Para desligar, parar só a rotina nova e manter a última foto com aviso; não religar cálculo pesado na abertura sem decisão explícita.
+Cada lote para com tempos antes/depois, igualdade, acessos e rotinas ligadas. Migração/implantação atingem o Cloud compartilhado mesmo sem publicar; exigem autorização correspondente. Desligamento: parar só rotina nova, manter última foto com aviso; não restaurar cálculo pesado na abertura sem decisão.
 
 ## 9. Coordenação e conferência final
 
-Não tocar até concluir origem das vendas lote 4: `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` e seus helpers de gravação. Depois, reler a versão final, preservar v1/v2, marcos de cobertura e regras; nenhuma alteração concorrente nessas peças.
+Até concluir origem das vendas lote 4, não tocar: `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab` e helpers de gravação. Depois reler versão final e preservar v1/v2, marcos e regras. Piloto Previsão e filas são independentes.
 
-Testes: igualdade dos conjuntos/intervalos, pessoas únicas, coortes, cancelamento prevalecente, arredondamento, datas BRT e pagamentos tardios; permissões; ausência de dados pessoais; atraso/falha/idempotência. Testes locais sem rede, tipos e compilação; navegador comprova ausência de chamadas pesadas ao abrir e troca de filtros, cache e listas vivas. Não executar envios, pagamentos ou IA real. Nada publicado sem aprovação.
+Testar igualdade dos intervalos/conjuntos, pessoas únicas, cancelamento prevalecente, coortes, datas BRT, precisão e pagamentos tardios; acesso, ausência de dados pessoais, falha/atraso/idempotência. Testes locais sem rede, tipos e compilação; navegador em 1280/393/320 comprova cache, filas e nenhuma chamada pesada ao abrir/trocar filtros. Sem pagamentos/envios/IA reais.
 
-Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Não mudar definições nem churn atual. A proposta termina em conferência, não publicação automática.
+Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Definições e churn intactos. Conferência final, sem publicação automática.
