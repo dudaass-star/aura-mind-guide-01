@@ -3,8 +3,9 @@
 - [x] Lote 2: RPC viva, registro mensal de anúncios e testes de acesso/regras aplicados; relatório em docs/admin/previsao-lote-2.md. Sem tela, implantação de funções ou publicação.
 - [x] Lote 2 conferido pelo dono: acessos, escopo e valores aceitos. Base em reconciliação (192 × 167) permanece isolada; não otimizar RPC no lote 3.
 - [x] Lote 3: motor puro e adaptador tipado; 24 testes Vitest passaram, 12 meses + faixas em 14,09 ms, exemplos com CPV hipotético R$1/R$2 documentados. Build OK.
-- [ ] Conferência do lote 3 pelo dono; parado sem tela, migração, RPC/rotina diária, função implantada ou publicação.
-- [ ] Lotes 4–5: tela e metas/LTV; aguardam conferência e liberação. Foto diária futura, sem rotina/RPC/cron neste lote.
+- [x] Lote 3 conferido pelo dono.
+- [ ] Lote 4: reconciliar autorização/cobertura, tela, gastos e custos salvos; testes, tipos e visual; parar para conferência.
+- [ ] Lote 5: metas/LTV/payback aguarda liberação; foto diária futura, sem rotina/cron neste lote.
 - Não publicar.
 
 ## Origem das vendas novas — plano aprovado

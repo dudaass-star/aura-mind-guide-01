@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
+  TrendingUp,
   Users,
   CalendarDays,
   MessageSquare,
@@ -46,6 +47,7 @@ const groups: { label: string; items: Item[] }[] = [
     label: "Negócio",
     items: [
       { title: "Indicadores", url: "/admin/engajamento", icon: LayoutDashboard },
+      { title: "Previsão", url: "/admin/previsao", icon: TrendingUp },
       { title: "Clientes", url: "/admin/usuarios", icon: Users },
       { title: "Degustação", url: "/admin/degustacao", icon: Sparkles },
       { title: "Sessões", url: "/admin/sessoes", icon: CalendarDays },

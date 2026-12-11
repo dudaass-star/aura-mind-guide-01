@@ -61,6 +61,40 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_forecast_business_assumptions: {
+        Row: {
+          card_fee_fixed_cents: number | null
+          card_fee_percent: number | null
+          fixed_costs_cents: number | null
+          id: boolean
+          pix_fee_fixed_cents: number | null
+          pix_fee_percent: number | null
+          tax_percent: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_fee_fixed_cents?: number | null
+          card_fee_percent?: number | null
+          fixed_costs_cents?: number | null
+          id?: boolean
+          pix_fee_fixed_cents?: number | null
+          pix_fee_percent?: number | null
+          tax_percent?: number | null
+          updated_at?: string
+        }
+        Update: {
+          card_fee_fixed_cents?: number | null
+          card_fee_percent?: number | null
+          fixed_costs_cents?: number | null
+          id?: boolean
+          pix_fee_fixed_cents?: number | null
+          pix_fee_percent?: number | null
+          tax_percent?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_metrics_daily: {
         Row: {
           computed_at: string

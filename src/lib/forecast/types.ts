@@ -1,7 +1,7 @@
 /** Contrato agregado da versão 1; nenhuma identidade de cliente atravessa o adaptador. */
 export type Provider = 'pix' | 'card';
 export interface Transition { stage: number; rate: number | null; low: number | null; high: number | null; numerator: number; denominator: number }
-export interface BaseGroup { life: number; plan: string; provider: Provider; people: number; monthly_cents: number }
+export interface BaseGroup { life: number; plan: string; provider: Provider; people: number; monthly_cents: number; authorization_class?: 'normal' | 'no_authorization' }
 export interface ForecastBaseline {
   version: number; calculated_at: string; timezone: string;
   periods: { cost_from: string; cost_to: string; acquisition_from: string; acquisition_to: string; product_cutoff: string };
@@ -17,6 +17,8 @@ export interface ForecastBaseline {
   ai_per_paying_person_month: number | null;
   ai_costs: Array<{ cost_group: string; brl: number | null; calls: number; unpriced_calls: number }>;
   ad_spend: Array<{ month: string; amount_cents?: number; total_cents?: number; non_sales_cents: number }>;
+  base_reconciliation?: { paid_before_exclusions: number; without_profile_excluded: number; excluded_pix_suspicious_coverage: number; excluded_card_without_profile: number; normal: number; no_authorization: number; rejected_without_replacement: number; canceled_without_replacement: number; card_without_live: number; multiple_live_contracts: number; due_coverage_ended?: number; paid_after_due: number; rule: string };
+  reauthorization?: {rate: number; measured: boolean; n: number; rejected_recovered: number; rejected_only_rate: number | null; period_from: string | null; period_to: string | null; reason: string};
   warnings: string[];
 }
 export type Confidence = 'alta' | 'média' | 'baixa' | 'manual' | 'não informado';
@@ -26,7 +28,7 @@ export interface PaymentFee { percent: number; fixed: number }
 export interface Assumptions {
   budget: Premise<number>; growth: Premise<number>; scale: Premise<number>; referenceBudget: Premise<number>; adVisitCost: Premise<number>;
   organicVisits: Premise<number>; visitCheckout: Premise<number>; checkoutEntry: Premise<number>; mix: Premise<MixItem[]>; ticket: Premise<number>;
-  r1: Premise<number>; r2: Premise<number>; r3: Premise<number>; tailLow: Premise<number>; tail: Premise<number>; tailHigh: Premise<number>;
+  reauthorize: Premise<number>; r1: Premise<number>; r2: Premise<number>; r3: Premise<number>; tailLow: Premise<number>; tail: Premise<number>; tailHigh: Premise<number>;
   base: Premise<BaseGroup[]>; aiPaying: Premise<number>; aiNonConverted: Premise<number>; monthlyAllocation: Premise<number>;
   fees: Premise<Record<Provider, PaymentFee>>; taxes: Premise<number>; fixedCosts: Premise<number>;
 }

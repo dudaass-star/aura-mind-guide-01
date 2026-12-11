@@ -29,6 +29,7 @@ const AdminTests = lazy(() => import("./pages/AdminTests"));
 const AdminInstances = lazy(() => import("./pages/AdminInstances"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings"));
+const AdminPrevisao = lazy(() => import("./pages/AdminPrevisao"));
 const AdminEngagement = lazy(() => import("./pages/AdminEngagement"));
 const AdminMessages = lazy(() => import("./pages/AdminMessages"));
 const AdminTemplates = lazy(() => import("./pages/AdminTemplates"));
@@ -140,6 +141,7 @@ const App = () => (
               <Route path="/admin/testes" element={<AdminTests />} />
               <Route path="/admin/instancias" element={<AdminInstances />} />
               <Route path="/admin/configuracoes" element={<AdminSettings />} />
+              <Route path="/admin/previsao" element={<AdminPrevisao />} />
               <Route path="/admin/engajamento" element={<AdminEngagement />} />
               <Route path="/admin/mensagens" element={<AdminMessages />} />
               <Route path="/admin/templates" element={<AdminTemplates />} />

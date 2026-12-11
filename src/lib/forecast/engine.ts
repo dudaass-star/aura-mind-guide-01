@@ -24,7 +24,7 @@ export function normalizeMix(items: MixItem[]): MixItem[] {
 export function projectForecast(b: ForecastBaseline, a: Assumptions, startMonth?: string): Projection {
   const start = monthDay(startMonth ?? new Date(Date.parse(b.calculated_at) - 3 * 3600000).toISOString().slice(0, 7));
   for (const key of ['budget','referenceBudget','adVisitCost','organicVisits','ticket','aiPaying','aiNonConverted','monthlyAllocation','fixedCosts','scale'] as const) positive(a[key].value, key);
-  for (const key of ['r1','r2','r3','tailLow','tail','tailHigh','visitCheckout','checkoutEntry','taxes'] as const) ratio(a[key].value, key);
+  for (const key of ['reauthorize','r1','r2','r3','tailLow','tail','tailHigh','visitCheckout','checkoutEntry','taxes'] as const) ratio(a[key].value, key);
   if (a.growth.value !== null && (!Number.isFinite(a.growth.value) || a.growth.value < -1)) throw new Error('Crescimento deve ser maior ou igual a −100%.');
   if (a.tailLow.value !== null && a.tailHigh.value !== null && a.tailLow.value > a.tailHigh.value) throw new Error('Faixa da cauda invertida.');
   if (a.tail.value !== null && ((a.tailLow.value !== null && a.tail.value < a.tailLow.value) || (a.tailHigh.value !== null && a.tail.value > a.tailHigh.value))) throw new Error('Cauda central fora da faixa.');
@@ -47,6 +47,7 @@ export function projectForecast(b: ForecastBaseline, a: Assumptions, startMonth?
     const missing = new Set<string>();
     for (const k of ['budget','growth','scale','organicVisits','visitCheckout','checkoutEntry','mix','ticket','r1','r2','r3','base'] as const) if (a[k].value === null) missing.add(k);
     if (tail === null) missing.add('cauda');
+    if (a.base.value?.some(g => g.authorization_class === 'no_authorization') && a.reauthorize.value === null) missing.add('volta a autorizar');
     const rows: ForecastMonth[] = bounds.slice(0, 12).map((day, m) => {
       const budget = a.budget.value === null || a.growth.value === null ? null : a.budget.value * (1 + a.growth.value) ** m;
       const ref = a.referenceBudget.value ?? a.budget.value;
@@ -115,6 +116,7 @@ export function projectForecast(b: ForecastBaseline, a: Assumptions, startMonth?
           for (let step = 0; step < 13; step++) {
             const due = dates[step]; if (due >= end) break;
             people *= rateFor(g.life + step + 1);
+            if (step === 0 && g.authorization_class === 'no_authorization') people *= a.reauthorize.value!;
             charge(due, people, ticket, g.provider, false);
             coverage(due, dates[step + 1], people, ticket);
           }

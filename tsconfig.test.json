@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "types": ["vitest/globals", "node"] },
+  "include": ["src/lib/forecast/**/*.ts", "src/components/admin/forecast/**/*.test.tsx"]
+}

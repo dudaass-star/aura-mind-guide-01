@@ -414,6 +414,27 @@
       "when": 1796956952202,
       "tag": "0058_forecast_align_card_recurring_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796958314677,
+      "tag": "0059_forecast_business_assumptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796958728377,
+      "tag": "0060_forecast_base_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796958859662,
+      "tag": "0061_forecast_reconciliation_due_coverage",
+      "breakpoints": true
     }
   ]
 }
