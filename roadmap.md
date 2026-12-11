@@ -1,6 +1,7 @@
 ## Previsão — plano aprovado (11/12/2026)
 - [x] Lote 1: auditoria somente leitura (docs/admin/previsao-lote-1.md): livro-razão por pessoa, retenção madura PIX/cartão, ATIVA vencidas e exclusões. Parado para conferência.
-- [ ] Lote 2: RPC `admin_forecast_baseline` viva + registro de anúncios; aguarda conferência do lote 1.
+- [x] Lote 2: RPC viva, registro mensal de anúncios e testes de acesso/regras aplicados; relatório em docs/admin/previsao-lote-2.md. Sem tela, implantação de funções ou publicação.
+- [ ] Conferência do lote 2: alvo de 2 s não atingido (3,20–3,28 s nas três leituras finais); conversão do cartão sem vínculo exato; união reproduziu 8, não 9 compartilhados na turma; base observada 192 versus foto 167, sem reconciliação individual concluída. Aguardando conferência do dono, sem avançar.
 - [ ] Lotes 3–5: motor, tela, metas/LTV.
 - Não publicar.
 

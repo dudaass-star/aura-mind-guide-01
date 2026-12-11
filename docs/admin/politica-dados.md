@@ -195,3 +195,10 @@ Somente admin pode ler, escrita somente service_role da foto; anon sem grant e u
 - Testes unitários executam o montador real com dependências isoladas e passam seus objetos pelo `validateSaleOrigin` real. Corpos TSX reais são comparados à fixture dos corpos do lote 2 e executados em mocks: idênticos exceto sale_origin e source do PIX da degustação; sem envio indevido a outros meios ou consultas.
 - Navegador em 1280/393/320: quatro páginas (V6, checkout, Orações, Quiz), primeira entrada preservada, busca limpa e nenhum formulário preenchido ou botão de pagamento acionado. Todas as requisições à Cloud (inclusive warmup/CAPI), WebSocket e serviços de tracking foram interceptadas; zero criação de compra.
 - Reversão: retirar apenas o envio/captura frontend; as funções continuam aceitando ausência. Não reverter a limpeza com volta à query crua. Sem backfill, cron, migração, implantação ou mudança em retenção. Lote 4 aguarda conferência.
+
+
+## Previsão — lote 2 (11/12/2026)
+- `admin_forecast_ad_spend` guarda só mês BRT, total em centavos, parcela de campanhas sem venda, observação administrativa e atualização. Não registrar nomes, telefones, e-mails ou outras informações de clientes na observação. Guarda indefinida de fatos agregados do negócio, fora de R1–R4; nenhum vínculo pessoal novo, nenhum cron nem alteração do job29255.
+- Leitura/criação/edição/exclusão somente admin por RLS; anon sem grants. A infraestrutura service_role mantém o acesso previsto. Não há gastos fictícios nem reais preenchidos neste lote.
+- `admin_forecast_baseline` é somente leitura e devolve agregados. Identidades são resolvidas transitóriamente dentro do banco a partir das fontes existentes; não são retornadas nem persistidas em nova tabela. A guarda das fontes pessoais não muda. Exclusões/anonimizações podem reduzir a capacidade de ligar históricos; a RPC informa lacunas em vez de reconstruir identidade.
+- Regras da Previsão não substituem a Visão geral, churn ou históricos existentes. Sem atualização de provedor, envio, IA ou publicação. Testes SQL de anúncios foram revertidos internamente e a tabela terminou vazia.

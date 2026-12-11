@@ -77,3 +77,5 @@
 - Page-metric history is an admin-only read RPC and service-written aggregate table; the existing snapshot job refreshes today/yesterday every run and uses table coverage to gate the longer daily review, avoiding new schedules and preventing history failure from affecting existing snapshots.
 - Sale-origin validation and first-write persistence live in `_shared/sale-origin.ts`; callers must schedule the optional id-scoped null-only update after the payment response, never include context in the critical insert or provider call.
 - New sale-origin page aggregates use `admin_page_metrics_daily_versions` with version in the key; preserve the existing v1 table and exclude both aggregate tables from personal-data retention.
+
+- Forecast reads stay isolated in admin_forecast_baseline and private SQL helpers; only aggregate ad spend persists, so forecasts cannot change billing or existing metrics.
