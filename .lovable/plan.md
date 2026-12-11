@@ -43,7 +43,7 @@ Elegíveis: vencimento seguinte +7 dias; censurados fora. Comparar turmas comple
 
 Cartão disponível: stripe:billing, 323 contratos/865 faturas/188 entradas. SQL por contrato (entrada/1ª/2ª/3ª/4ª): ago 5/4/3/2/1; set 16/10/4/4/1; out 12/8/6/2/0. Incluir unindo pessoas, sem prorrata/zero/legado.
 
-Preservar churn: **“Cancelamentos recorrentes confirmados no mês”** = perdas/(base inicial + convertidos). Ao lado **“Renovação paga por mês de vida”** para previsão. Calendário/fim contratual ≠ sobrevivência econômica: inadimplência sem cancelamento pode explicar diferenças; não trocar 15–20% por ~40%.
+Preservar churn: **“Cancelamentos recorrentes confirmados no mês”** = perdas/(base inicial + convertidos). **“Renovação paga por mês de vida”** aparece somente dentro da Previsão, com rótulo próprio. A Visão geral e o churn atual não mudam. Calendário/fim contratual ≠ sobrevivência econômica: inadimplência sem cancelamento pode explicar diferenças; não trocar 15–20% por ~40%.
 
 ## 4. Contaminações e tratamento
 
@@ -63,7 +63,9 @@ Registro admin: mês BRT, centavos, observação e parcela para campanhas sem ve
 
 CPA atribuído = gasto aquisição/entradas de anúncio comprovadas. Sem vínculo, custo misto = gasto/vendas, não CAC de anúncios. Sem gasto-base, CPA/custo-visita manual.
 
-Premissas → projeção → metas → auditoria. Campos atual/fonte/período/n/confiança e “Voltar ao atual”; cenário em memória. B[m]=B[1]×(1+g)^(m−1); C[m]=C[ref]×(B[m]/B[ref])^log2(1+Y): dobra orçamento, custo sobe Y%. Orgânico separado; sem contar CPA/conversão duas vezes.
+Premissas → projeção → metas → auditoria. Todos os campos continuam editáveis, com atual/fonte/período/n/confiança, data e hora da última atualização de cada fonte e “Voltar ao atual”; cenário em memória. “Voltar ao atual” restaura a base real mais recente carregada, não valores fixos no código. B[m]=B[1]×(1+g)^(m−1); C[m]=C[ref]×(B[m]/B[ref])^log2(1+Y): dobra orçamento, custo sobe Y%. Orgânico separado; sem contar CPA/conversão duas vezes.
+
+Nenhum cenário de app de loja nem melhoria presumida pelo lançamento. Quando o app for lançado, os dados reais entram pela mesma RPC, conforme as mesmas regras de auditoria e elegibilidade.
 
 Motor por turmas/plano/meio/BRT: entrada D0, mensalidade D7, seguintes mensais; r1/r2/r3/r4+. Base por idade/cobertura; desconhecido manual, não 167 constantes. Antecipados: caixa ≠ receita mensal equivalente.
 
@@ -75,7 +77,7 @@ Metas: +10% relativo isolado, taxas≤100%, mistura renormalizada; custos maiore
 
 ## 6. Técnica e construção em lotes
 
-RPC `admin_forecast_baseline`, STABLE SECURITY DEFINER/search_path fixo, has_role admin/service_role, sem EXECUTE PUBLIC/anon. Agregados/cobertura, sem escrita/provedor/IA. Migração aditiva para RPC+tabela de gasto, RLS/grants admin; sem dados de clientes, guarda documentada fora da limpeza pessoal, sem cron.
+RPC `admin_forecast_baseline`, STABLE SECURITY DEFINER/search_path fixo, has_role admin/service_role, sem EXECUTE PUBLIC/anon. A cada abertura da tela, a RPC é chamada e recalcula os números de hoje a partir dos dados disponíveis, sem valor fixo no código. Retorna agregados/cobertura e a data e hora da última atualização de cada fonte para exibição na tela; horário da consulta não substitui a atualização da fonte. Fonte sem horário verificável é indicada como tal, sem inventar atualização. Sem escrita/provedor/IA. Migração aditiva para RPC+tabela de gasto, RLS/grants admin; sem dados de clientes, guarda documentada fora da limpeza pessoal, sem cron.
 
 Nova AdminPrevisao/módulos forecast/componentes admin/forecast; App.tsx/AdminSidebar; testes/politica-dados.md/roadmap. sale_origin tem zero registros: não reconstruir passado por ela; indicadores atuais intactos.
 
