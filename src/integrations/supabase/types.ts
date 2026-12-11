@@ -61,6 +61,31 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_forecast_baseline_snapshots: {
+        Row: {
+          computed_at: string
+          day: string
+          duration_ms: number
+          payload: NonNullable<Json>
+          rpc_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          computed_at: string
+          day: string
+          duration_ms: number
+          payload: NonNullable<Json>
+          rpc_version: number
+        }
+        Update: {
+          computed_at?: string
+          day?: string
+          duration_ms?: number
+          payload?: NonNullable<Json>
+          rpc_version?: number
+        }
+        Relationships: []
+      }
       admin_forecast_business_assumptions: {
         Row: {
           card_fee_fixed_cents: number | null
@@ -6097,6 +6122,10 @@ export type Database = {
         Returns: undefined
       }
       recovery_phone_key: { Args: { _phone: string }; Returns: string }
+      refresh_admin_forecast_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       release_next_journey_episode: {
         Args: { _user_id: string }
         Returns: Json
