@@ -80,7 +80,7 @@ Isso preservará a distinção entre os 46 fallbacks imediatos e os 7 fallbacks 
 
 - Mandato autorizado e depois rejeitado/cancelado: uma oferta, sem recriação nas duas auditorias seguintes; pagamento posterior seguido de outra falha permite nova recuperação.
 - Deduplicação comprovada para `pending`, `executing`, `completed`, `executed` e `canceled`, inclusive com auditorias concorrentes, limitada às tarefas posteriores ao último pagamento confirmado do mesmo mandato. Carimbo `reauth_notified_at` anterior ao pagamento não bloqueia nova falha; pagamento de outro mandato não reinicia a régua.
-- Os testes de `b265086d` continuam válidos: outro dono, cartão, substituto e cobertura paga bloqueiam a ação; mandato cancelado continua bloqueado fora da exceção específica da oferta.
+- Preservar as proteções dos testes de `b265086d`: outro dono, cartão, substituto e cobertura paga bloqueiam a ação. Mandato cancelado continua sem permissão de débito; somente a oferta específica e sua conclusão local protegida têm a exceção estreita.
 - Cancelamento voluntário nunca entra na exceção; limpeza gera zero envios imediatos e deixa uma única régua corrigida por mandato do laço, com uma oferta e encerramento normal agendado. Testar especificamente os dois perfis ativos com acesso vencido, evitando estado sem continuidade. Regularização anterior ao envio cancela a tarefa única.
 - Consulta do banner não cria oferta; convite válido reutiliza o mesmo código e convite inválido abre planos.
 - Controle desligado suprime somente pushes promocionais de `winback`, anual e novidades, sem alterar WhatsApp, recuperação de pagamento PIX ou avisos de serviço; controle nunca alterado permanece permitido. Desligar o push não cria WhatsApp adicional.
