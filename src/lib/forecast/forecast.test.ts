@@ -161,13 +161,13 @@ describe('motor puro mensal BRT', () => {
 
 
 describe('autorização da base inicial', () => {
-  it('aplica volta a autorizar uma única vez, além da renovação por vida', () => {
+  it('primeira renovação usa somente volta a autorizar, sem dupla penalidade', () => {
     const a=scenario(); a.reauthorize.value=.5;
     a.base.value=[{life:1,plan:'essencial',provider:'pix',people:10,monthly_cents:30000,authorization_class:'no_authorization'}];
     a.r2.value=.8;
     const r=project(a).months;
-    expect(r[0].active).toBeCloseTo(4);
-    expect(r[1].active).toBeCloseTo(4);
+    expect(r[0].active).toBeCloseTo(5);
+    expect(r[1].active).toBeCloseTo(5);
     expect(r[0].recurringRevenue!).toBeGreaterThan(120);
   });
   it('zero conservador preserva cobertura já paga sem cobrar renovação', () => {
@@ -187,4 +187,17 @@ describe('autorização da base inicial', () => {
     const a=adaptBaseline(baseline);
     for (const k of ['ticket','base','mix','r1','r2','r3','tail'] as const) expect(a[k].updatedAt).toBe(baseline.sources.woovi_snapshot.latest_fetched_at);
   });
+});
+
+it('reautorização 1 preserva todo o grupo na primeira renovação; depois usa a curva', () => {
+ const a=scenario(); a.reauthorize.value=1; a.r2.value=.2; a.r3.value=.5;
+ a.base.value=[{life:1,plan:'essencial',provider:'pix',people:10,monthly_cents:30000,authorization_class:'no_authorization'}];
+ const r=project(a).months;
+ expect(r[0].active).toBeCloseTo(10); expect(r[1].active).toBeCloseTo(5);
+});
+it('adaptador usa rejected_only_rate com amostra, período e confiança baixa', () => {
+ const b=structuredClone(baseline); b.reauthorization={rate:0,measured:false,n:119,rejected_recovered:15,rejected_only_rate:15/119,period_from:'2026-08-16',period_to:'2026-11-03',reason:'auxiliar'};
+ const p=adaptBaseline(b).reauthorize;
+ expect(p.value).toBe(15/119); expect(p.n).toBe(119); expect(p.confidence).toBe('baixa'); expect(p.period).toBe('2026-08-16 — 2026-11-03'); expect(p.note).toBe('medido nas autorizações rejeitadas; cancelamentos sem histórico');
+ b.reauthorization.rejected_only_rate=null; expect(adaptBaseline(b).reauthorize.value).toBe(0);
 });

@@ -43,3 +43,9 @@ describe('premissas administrativas isoladas', () => {
     expect(data.business).toBeNull();
   });
 });
+it('recusa negativos e mês inválido antes de acessar a rede', async () => {
+ await expect(saveBusinessCosts({...costs,tax_percent:-.1})).rejects.toThrow();
+ await expect(saveBusinessCosts({...costs,fixed_costs_cents:-1})).rejects.toThrow();
+ for (const row of [{month:'2026-13-01',amount_cents:100,non_sales_cents:0,observation:null},{month:'2026-11-02',amount_cents:100,non_sales_cents:0,observation:null},{month:'2026-11-01',amount_cents:-1,non_sales_cents:0,observation:null}]) await expect(saveAdSpend(row)).rejects.toThrow();
+ expect(mocks.from).not.toHaveBeenCalled();
+});

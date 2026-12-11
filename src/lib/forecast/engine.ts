@@ -115,8 +115,7 @@ export function projectForecast(b: ForecastBaseline, a: Assumptions, startMonth?
           coverage(previous, anchor, people, ticket);
           for (let step = 0; step < 13; step++) {
             const due = dates[step]; if (due >= end) break;
-            people *= rateFor(g.life + step + 1);
-            if (step === 0 && g.authorization_class === 'no_authorization') people *= a.reauthorize.value!;
+            people *= step === 0 && g.authorization_class === 'no_authorization' ? a.reauthorize.value! : rateFor(g.life + step + 1);
             charge(due, people, ticket, g.provider, false);
             coverage(due, dates[step + 1], people, ticket);
           }

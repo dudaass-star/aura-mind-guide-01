@@ -4,7 +4,7 @@
 - [x] Lote 2 conferido pelo dono: acessos, escopo e valores aceitos. Base em reconciliação (192 × 167) permanece isolada; não otimizar RPC no lote 3.
 - [x] Lote 3: motor puro e adaptador tipado; 24 testes Vitest passaram, 12 meses + faixas em 14,09 ms, exemplos com CPV hipotético R$1/R$2 documentados. Build OK.
 - [x] Lote 3 conferido pelo dono.
-- [x] Lote 4: autorização/cobertura separadas, tela /admin/previsao, gastos/custos administrativos; 33 testes, tipos e navegador real em 1280/393/320px. Gravações interceptadas, tabelas vazias; relatório previsao-lote-4.md. Parado para conferência, sem publicar/implantar funções.
+- [x] Lote 4: autorização/cobertura separadas, tela /admin/previsao, gastos/custos administrativos; 36 testes, duas configurações de tipos e compilação; reautorização histórica sem dupla penalidade; navegador real em 1280/393/320px. Gravações interceptadas, tabelas vazias; relatório previsao-lote-4.md. Parado para conferência, sem publicar/implantar funções.
 - [ ] Lote 5: metas/LTV/payback aguarda liberação; foto diária futura, sem rotina/cron neste lote.
 - Não publicar.
 
