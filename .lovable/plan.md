@@ -76,8 +76,6 @@ Enriquecer os metadados da entrega antes de qualquer fallback, sem conteúdo emo
 
 Isso preservará a distinção entre os 46 fallbacks imediatos e os 7 fallbacks posteriores encontrados na auditoria, sem precisar reconstruir o motivo a partir do estado atual dos aparelhos.
 
-## Verificação e ativação
-
 ## 6. Régua pós-D30: domingos, D60 e janeiro
 
 ### Situação confirmada
