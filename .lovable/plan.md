@@ -4,7 +4,7 @@
 
 Admin quase imediato, sem recalcular análises na abertura. Fotos diárias; cartões existentes de hoje e filas ao vivo. Personalizado só após escolha explícita. Fórmulas, filtros e churn intactos. Agora só plano, sem implementação/publicação.
 
-Metas a validar: navegação interna/estrutura ≤500 ms; foto ≤1 s no percentil 95; reabertura em cache ≤200 ms; primeira página operacional ≤1 s. Separar autenticação, rede, consulta e desenho; primeira visita pode incluir download.
+Metas: estrutura ≤500 ms; foto P95 ≤1 s; cache ≤200 ms; fila ≤1 s. Separar autenticação/rede/consulta/desenho; primeira visita inclui download.
 
 ## 2. Auditoria já realizada
 
@@ -36,7 +36,7 @@ Reaproveitar medições; completar três aberturas/reaberturas, separando SQL/fu
 
 Medir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas só leitura; filas e telas secundárias: Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Faltam esses tempos; inspecionar antes de abrir, sem ações externas/IA.
 
-Entrega: matriz e orçamento. Prioridade por demora/pedido; frequência de uso não comprovada.
+Entrega: matriz/orçamento; prioridade por demora, uso não comprovado.
 
 ## 4. Arquitetura proposta
 
