@@ -26,7 +26,7 @@ Períodos: aquisição set–nov; preços/custos nov; retenção ago–out madur
 | Impostos/fixos/anúncios | Manuais: alíquota/base tributável, custos mensais e orçamento. SQL não encontrou tabela de gasto publicitário. | Sem valor; informar para resultado. Sem preço ≠ custo zero. |
 | Outras premissas | Base por idade/plano/meio/cobertura, ciclos, orgânico/sazonalidade, D7, crescimento/escala/cauda, custo de não convertido. | Base/ciclos: financeiro; ausentes: manual. Escala/cauda não certificadas. |
 
-## 3. Retenção: conferir a conta do dono antes de usar
+## 3. Retenção: conferir antes de usar
 
 | Transição | Referência do dono | SQL só da foto oficial Woovi, mesma seleção de entradas |
 |---|---|---|
@@ -87,8 +87,8 @@ Nova AdminPrevisao/módulos forecast/componentes admin/forecast; App.tsx/AdminSi
 | 4 | Campos, retorno ao atual, tabela/gráfico/avisos; visual | 6–10 h |
 | 5 | Metas, LTV/faixas/payback e revisão integrada | 6–10 h |
 
-34–54 h de esforço, não prazo/créditos. Conferência entre lotes; sem preenchimento fictício.
+34–54 h, não prazo/créditos. Conferência entre lotes; sem preenchimento fictício.
 
 Testes simulados: pessoa/contratos/E2E, exclusões/desconto/maturidade/atraso/cartão/ciclos/D7, orçamento zero/escala/mistura/custos/cauda/metas. Build e visual1280/393/320; sem pagamento/envio/IA real.
 
-Sem publicação/implantação de funções. Reversão: remover acesso/revogar RPC, conservar gastos. Intactos: pagamentos/webhooks/agentes/TTS/micro-agentes/crons/ai_model/templates/DisputasPixPanel e admin-engagement-metrics-snapshot/admin-page-metrics/admin-page-history/admin-page-rates/ConversionTab.
+Sem publicação/implantação. Reversão: remover acesso/revogar RPC, conservar gastos. Intactos: pagamentos/webhooks/agentes/TTS/micro-agentes/crons/ai_model/templates/DisputasPixPanel e admin-engagement-metrics-snapshot/admin-page-metrics/admin-page-history/admin-page-rates/ConversionTab.
