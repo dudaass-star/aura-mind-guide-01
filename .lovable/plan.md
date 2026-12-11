@@ -105,7 +105,7 @@ O agendamento gerenciado existente executa somente `mode: daily`, às 10h BRT. N
 ### Janeiro — campanha sazonal
 
 1. Criar uma única campanha de virada de ano por janeiro, com janela proposta de 1 a 7 de janeiro BRT, integrada ao executor diário. Não incluir Setembro Amarelo, Black Friday ou outros eventos neste escopo.
-2. Push para cancelados elegíveis a partir de D31; WhatsApp sazonal somente depois de D90. Não criar WhatsApp semanal nem repetir o resgate D60 por esse canal. Respeitar “parar” e opt-out de retorno em ambos; “Ofertas e novidades” governa somente o push.
+2. Somente push para cancelados elegíveis a partir de D31. Não enviar WhatsApp sazonal para ninguém. Respeitar “parar”, opt-out de retorno e “Ofertas e novidades”.
 3. Usar convite de retorno válido e condições comerciais já existentes, sem inventar desconto anual, Base ou promessa nova. Reutilizar a oferta quando aplicável e não duplicar contato com D60 ou domingo na mesma data.
 4. Excluir `not_satisfied`. Manter a campanha separada da cadência adaptativa: um disparo sazonal não reinicia sozinho a contagem dos oito domingos.
 
@@ -113,6 +113,7 @@ O agendamento gerenciado existente executa somente `mode: daily`, às 10h BRT. N
 
 1. Criar um único agendamento gerenciado semanal, `30 23 * * 0` UTC, equivalente a domingo 20h30 BRT, chamando `winback-canceled-users` em modo semanal. Corrigir a validação de horário do handler para 20h30, mantendo autenticação gerenciada. D60 e janeiro reutilizam o diário existente; não criar novos crons para esses marcos.
 2. A escolha semanal/mensal acontece dentro desse executor; clientes mensais não recebem mensagem nos domingos intermediários. Falha do cron não deve provocar recuperação em massa dos domingos perdidos.
+   - Nenhum WhatsApp de convite de volta será enviado após D90, inclusive fallback pendente de convite anterior. Revalidar o tempo desde o fim do acesso no momento do envio, em todos os caminhos de winback. Essa restrição não altera as mensagens independentes de recuperação de pagamento PIX.
 3. Preservar a política existente: conteúdo até 12 meses após o cancelamento atual, identidade e pagamentos até cinco anos, com exclusão a pedido e anonimização conforme suas regras. A régua não prolonga esses prazos nem recria conteúdo apagado.
 4. Nunca dizer que histórico, reflexões ou conversas estão salvos quando já foram apagados. Nos textos e aviso de assinatura inativa, mostrar essa afirmação somente com confirmação do estado real de guarda; sem comprovação, usar texto neutro sem promessa de preservação. Pessoas excluídas, anonimizadas ou sem canal válido não entram no envio.
 
@@ -129,7 +130,8 @@ O agendamento gerenciado existente executa somente `mode: daily`, às 10h BRT. N
 - Novidades somente em D30–D60, uma tentativa, sem desconto e sem WhatsApp; motivos de não envio ficam registrados corretamente.
 - Domingo somente a partir de D31, às 20h30 BRT, sem preço, WhatsApp ou `retention_offer`; rotação dos quatro textos e abertura da conversa sem alteração da AURA.
 - Oito pushes de domingo enviados sem abertura passam a mensal; uma abertura retorna ao semanal. Falhas/supressões não contam, nem pushes de outras réguas; pagamento e opt-out interrompem os envios.
-- D60 uma única vez por cancelamento, somente Lite; WhatsApp apenas na ausência de push disponível, sem fallback por 48 horas ou por desligamento promocional. Janeiro uma campanha por ano, WhatsApp somente depois de D90; sem sobreposição diária e sem Base.
+- D60 uma única vez por cancelamento, somente Lite; WhatsApp apenas na ausência de push disponível, sem fallback por 48 horas ou por desligamento promocional. Janeiro uma campanha por ano entre 1 e 7 de janeiro BRT, exclusivamente por push, sem WhatsApp sazonal para ninguém; sem sobreposição diária e sem Base.
+- Após D90, zero WhatsApp de convite de volta, inclusive fallback de convite anterior; os pushes continuam conforme a cadência aprovada.
 - `not_satisfied` fica fora de domingo, D60 e janeiro. Guarda apagada nunca produz promessa de histórico salvo; a nova régua não altera a limpeza.
 - Agendamento semanal autenticado no horário correto; não recuperar em massa domingos ou marcos antigos que nunca rodaram.
 
