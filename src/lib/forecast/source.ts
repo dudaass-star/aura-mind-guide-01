@@ -2,18 +2,18 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Assumptions, ForecastBaseline, Premise } from './types';
 export interface BusinessCosts { id: boolean; pix_fee_percent: number | null; pix_fee_fixed_cents: number | null; card_fee_percent: number | null; card_fee_fixed_cents: number | null; tax_percent: number | null; fixed_costs_cents: number | null; updated_at?: string }
 export interface AdSpend { month: string; amount_cents: number; non_sales_cents: number; observation: string | null; updated_at?: string }
-export interface ForecastSource { baseline: ForecastBaseline; business: BusinessCosts | null; ads: AdSpend[] }
-/** Único ponto de busca da base; uma futura foto diária substitui apenas esta leitura. */
+export interface ForecastSource { baseline: ForecastBaseline | null; snapshotAt: string | null; business: BusinessCosts | null; ads: AdSpend[] }
+/** Lê somente a foto pronta; custos e gastos continuam vivos. */
 export async function fetchForecastSource(): Promise<ForecastSource> {
   const [base, business, ads] = await Promise.all([
-    supabase.rpc('admin_forecast_baseline'),
+    supabase.from('admin_forecast_baseline_snapshots').select('payload,computed_at').order('day', {ascending: false}).limit(1).maybeSingle(),
     supabase.from('admin_forecast_business_assumptions').select('*').eq('id', true).maybeSingle(),
     supabase.from('admin_forecast_ad_spend').select('*').order('month', {ascending: false}),
   ]);
   if (base.error) throw base.error;
   if (business.error) throw business.error;
   if (ads.error) throw ads.error;
-  return { baseline: base.data as unknown as ForecastBaseline, business: business.data, ads: ads.data ?? [] };
+  return { baseline: base.data?.payload as unknown as ForecastBaseline ?? null, snapshotAt: base.data?.computed_at ?? null, business: business.data, ads: ads.data ?? [] };
 }
 export async function saveBusinessCosts(row: BusinessCosts) {
   validateBusiness(row);
@@ -37,3 +37,5 @@ export function applyBusiness(a: Assumptions, row: BusinessCosts | null): Assump
   const feesComplete = [row.pix_fee_percent,row.pix_fee_fixed_cents,row.card_fee_percent,row.card_fee_fixed_cents].every(v => v !== null);
   return {...a, fees:saved(a.fees, feesComplete ? {pix:{percent:row.pix_fee_percent!,fixed:row.pix_fee_fixed_cents!/100},card:{percent:row.card_fee_percent!,fixed:row.card_fee_fixed_cents!/100}} : null), taxes:saved(a.taxes,row.tax_percent), fixedCosts:saved(a.fixedCosts,row.fixed_costs_cents === null ? null : row.fixed_costs_cents/100)};
 }
+
+export function forecastSnapshotDelayed(at: string, now = Date.now()) { return now - new Date(at).getTime() > 36 * 60 * 60 * 1000; }

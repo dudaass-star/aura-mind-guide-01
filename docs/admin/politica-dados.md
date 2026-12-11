@@ -210,3 +210,8 @@ Somente admin pode ler, escrita somente service_role da foto; anon sem grant e u
 - A base da Previsão separa cobertura paga de autorização viva. Os dois registros sem perfil continuam fora do estoque projetado; não houve reclassificação especulativa do histórico financeiro nem alteração de pagamentos. Renovação histórica e churn existente permanecem independentes.
 - Tela consulta a base uma vez na abertura. Edições e retorno ao atual são locais; salvamentos administrativos atualizam o cache sem repetir a RPC. Nenhuma foto diária, rotina, cron ou função foi implantada neste lote.
 - Conferência de formulários no navegador interceptou as gravações. Ambas as tabelas administrativas foram verificadas vazias após os testes; nenhum gasto ou custo fictício persistiu.
+
+## Previsão — foto diária (11/12/2026)
+- `admin_forecast_baseline_snapshots`: resultado agregado da RPC, dia BRT, horário, duração e versão; sem nome, contato ou identificador individual, verificado antes da primeira gravação e pela rotina. Guarda indefinida, fora da limpeza pessoal/R1–R4 e do job29255.
+- Leitura somente admin com RLS, escrita/atualização somente serviço; RPC original conserva autorização e cálculo. Rotina SQL `admin-forecast-snapshot-daily` às03:38UTC/00:38BRT, timeout120s. Não altera cron93 nem outras rotinas. Para desligar, desativar apenas esta rotina; tela conserva última foto e avisa após36h.
+- Tela lê foto/cache30min, nunca recalcula automaticamente; custos/gastos permanecem vivos. Sem foto informa base não calculada. Nada publicado ou implantado em função externa.

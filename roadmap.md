@@ -622,3 +622,5 @@ Tudo concluído em 10/09/2026. Funções publicadas; painel de cobrança separad
 - [x] Confirmar execuções agendadas às 03:16:16 e 03:21:08 UTC: uma única linha no dia, `computed_at` avançado, cinco fotos atuais preservadas, leitura admin, zero linhas para não-admin e 401 anônimo.
 
 - [x] Painel instantâneo — etapa 1: cache 30 min/leitura por aba; 2 testes, oj/build e admin1280; Indicadores reabre em 0,95s sem releitura; Previsão indisponível na fonte, cache real não conferido. Sem publicação; parar para conferência.
+
+- [x] Previsão — foto diária SQL03:38UTC (job29793): atualização5,86s, igualdade sem horários/duração, acessos;54 testes/oj/build/admin1280; abertura2,10s/reabertura1,93s sem RPC. Sem publicar; primeira execução agendada ainda pendente.

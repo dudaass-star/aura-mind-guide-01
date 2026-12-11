@@ -78,7 +78,7 @@
 - Sale-origin validation and first-write persistence live in `_shared/sale-origin.ts`; callers must schedule the optional id-scoped null-only update after the payment response, never include context in the critical insert or provider call.
 - New sale-origin page aggregates use `admin_page_metrics_daily_versions` with version in the key; preserve the existing v1 table and exclude both aggregate tables from personal-data retention.
 
-- Forecast reads stay isolated in admin_forecast_baseline and private SQL helpers; only aggregate ad spend persists, so forecasts cannot change billing or existing metrics.
+- Forecast source reads the latest admin-only daily snapshot, never recalculating on open; service-only SQL refresh calls the unchanged baseline with scoped claims, preserving billing and authorization.
 
 - Forecast TypeScript modules keep the typed baseline adapter separate from a network-free pure calendar engine; daily precomputed sources can replace the adapter input without changing projection rules.
 

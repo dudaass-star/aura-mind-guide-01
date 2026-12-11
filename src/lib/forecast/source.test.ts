@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: mocks }));
-import { applyBusiness, fetchForecastSource, saveAdSpend, saveBusinessCosts, validateBusiness } from './source';
+import { applyBusiness, forecastSnapshotDelayed, fetchForecastSource, saveAdSpend, saveBusinessCosts, validateBusiness } from './source';
 import type { BusinessCosts } from './source';
 import { adaptBaseline } from './adapter';
 import fixture from './baseline.fixture.json';
@@ -34,13 +34,23 @@ describe('premissas administrativas isoladas', () => {
     expect(upsert).toHaveBeenCalledWith(row);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
-  it('busca a RPC exatamente uma vez e lê custos/gastos em separado', async () => {
-    mocks.rpc.mockResolvedValue({data:fixture,error:null});
-    mocks.from.mockImplementation((name:string)=>({select:()=>name==='admin_forecast_ad_spend'?{order:async()=>({data:[],error:null})}:{eq:()=>({maybeSingle:async()=>({data:null,error:null})})}}));
+  it('lê foto pronta e custos/gastos separados, sem RPC', async () => {
+    mocks.from.mockImplementation((name:string)=>({select:()=>name==='admin_forecast_baseline_snapshots'?{order:()=>({limit:()=>({maybeSingle:async()=>({data:{payload:fixture,computed_at:'2026-12-11T03:38:00Z'},error:null})})})}:name==='admin_forecast_ad_spend'?{order:async()=>({data:[],error:null})}:{eq:()=>({maybeSingle:async()=>({data:null,error:null})})}}));
     const data=await fetchForecastSource();
     expect(data.baseline).toBe(fixture);
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('admin_forecast_baseline');
+    expect(data.snapshotAt).toBe('2026-12-11T03:38:00Z');
+    expect(mocks.rpc).not.toHaveBeenCalled();
     expect(data.business).toBeNull();
+  });
+  it('sem foto não dispara cálculo', async () => {
+    mocks.from.mockImplementation((name:string)=>({select:()=>name==='admin_forecast_baseline_snapshots'?{order:()=>({limit:()=>({maybeSingle:async()=>({data:null,error:null})})})}:name==='admin_forecast_ad_spend'?{order:async()=>({data:[],error:null})}:{eq:()=>({maybeSingle:async()=>({data:null,error:null})})}}));
+    expect((await fetchForecastSource()).baseline).toBeNull();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it('avisa apenas depois de 36 horas', () => {
+    const at='2026-12-11T03:38:00Z', now=Date.parse(at);
+    expect(forecastSnapshotDelayed(at,now+36*3600000)).toBe(false);
+    expect(forecastSnapshotDelayed(at,now+36*3600000+1)).toBe(true);
   });
 });
 it('recusa negativos e mês inválido antes de acessar a rede', async () => {
