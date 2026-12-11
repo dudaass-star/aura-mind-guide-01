@@ -1,109 +1,150 @@
-# Painel instantâneo
+# Recuperação de clientes no App: PIX, push, convite ativo e conformidade nas lojas
 
-## 1. Objetivo
+## 1. Objetivo e limites
 
-Admin quase imediato, sem recalcular análises na abertura. Fotos diárias; cartões existentes de hoje e filas ao vivo. Personalizado só após escolha explícita. Fórmulas, filtros e churn intactos. Agora só plano, sem implementação/publicação.
+Corrigir a recuperação de débitos PIX perdidos, tornar o canal de push mensurável, reaproveitar convites de retorno válidos e criar uma única abordagem de novidades para quem cancelou por “Não gostei do serviço”. Preparar o fluxo para o app de loja sem antecipar regras do Android para o iPhone.
 
-Metas: estrutura ≤500 ms; foto P95 ≤1 s; cache ≤200 ms; fila ≤1 s. Separar autenticação/rede/consulta/desenho; primeira visita inclui download.
+Não alterar a conversa da AURA, seus agentes, prompts, metodologia ou regras clínicas. Não ampliar cobranças, não reenviar a fila histórica e não usar benchmarks sem fonte. O WhatsApp existente para os demais segmentos não muda neste trabalho; o novo push de novidades nunca terá WhatsApp.
 
-## 2. Auditoria já realizada
+## 2. Diagnóstico confirmado no código e nos dados
 
-Auditoria de código/SQL/acessos/rotinas e prévia admin 1280×1800, Cloud real. Sem envios/pagamentos/defesa. Amostras pequenas, não percentis ou tempos publicados.
+### A. O laço da recuperação PIX
 
-| Tela | Tempo até conteúdo / chamadas medidas | Classificação |
-|---|---|---|
-| Visão geral | 15,07 s; `admin-business-dashboard` atual/anterior 13,10/13,45 s; churn mensal 7,03 s; diagnóstico 6,06 s; métricas 0,95 s | Foto |
-| Previsão | 5,87–8,83 s; RPC 4,52–6,38 s; gastos/custos 0,17–0,28 s | Foto da base |
-| Degustação | 1,38–2,41 s; função 0,73–1,77 s | Números foto, leads vivos |
-| Recuperação | conversão 5,89 s; RPC 1,23–4,89 s; lista 0,10–0,20 s | Conversão foto, fila viva |
-| Conversas carregadas junto | `admin-messages?action=list` 12,07 s | Viva, só aba aberta |
-| Clientes | lista 2,36 s; múltiplas páginas de sessões/avaliações | Viva/paginada |
-| Suporte | lista cerca de 6,79 s; autorização ~4 s; tickets 2,39 s | Viva |
-| Sessões | 1,47 s; leituras 0,17–0,20 s | Viva |
-| Movimento | estrutura/participantes ~1,07 s | Moderação viva; resumo separado |
+Não é uma régua funcionando repetidamente: é uma tarefa criada e invalidada sem nunca chegar ao envio.
 
-Segunda abertura de Clientes falhou com 503 na autorização; causa ainda não confirmada. Saúde: memória 77%, conexões 34/60, sem alerta recente de esgotamento. Não há comprovação para recomendar aumentar instância.
+1. Na varredura de entrada paga, a auditoria considera `approved` somente pelo status atual do mandato. Um mandato que já foi aprovado e depois ficou `REJEITADA` ou `CANCELADA` entra no caminho `mandate_never_authorized`, embora `mandate_approved_at` esteja preenchido.
+2. Depois do prazo, a auditoria cria `woovi_recovery_offer`, mas só procura tarefas anteriores nos estados `pending`, `executing` e `completed`. O executor grava `canceled` ou `executed`, portanto a tarefa anterior não impede a próxima criação.
+3. O executor chama `canRunWooviTask(..., allowPending=true)`. Essa guarda aceita mandato ativo ou, na exceção, apenas `CRIADA`/`PENDENTE`; ela cancela justamente as tarefas dos mandatos `REJEITADA`/`CANCELADA` que precisam de reautorização.
+4. Nesse caminho, `reauth_notified_at` não é preenchido. Na rodada seguinte, a auditoria repete todo o ciclo.
 
-Código: análises com detalhes fechados; conversas três consultas/perfil; Clientes lê 1.000 antes de paginar 20; recuperação 50, suporte 200; Previsão sem cache na saída.
+Os registros fecham a causa: três mandatos concentram 431 tarefas de origem `mandate_never_authorized`; dois tiveram 194 criações cada, quase todas a cada 15 minutos, sem uma oferta executada. Não houve envio correspondente a essas centenas de tentativas.
 
-Estatísticas acumuladas: leitura ampla de `admin_billing_provider_snapshots`, 5.988 chamadas, média/máximo 312 ms/7,23 s; `admin_ai_usage_aggregates`, 1.923, 835 ms/6,54 s; Previsão, 22, 4,12 s/6,37 s. Registrar janela/reset no lote 1; médias concorrentes não somam o tempo da tela.
+### B. Por que somente 10 dos 57 convites saíram por push
 
-Job 93: ativo a cada 5 min, até 288 partidas/1.440 cálculos por dia; últimas fotos 17–73 s/janela, cinco em paralelo. Isso não mede CPU. `admin_metrics_daily` só contém resumo de pagantes/contratos/receita, duas datas; páginas: 289 linhas desde 01/09 até 10/12; tabela versionada vazia. RLS admin confirmada. Fotos atuais não cobrem todos os filtros personalizados.
+A divisão real é: 10 por push, 46 por WhatsApp imediato e 1 suprimido por falta de telefone. Entre os 46 fallbacks imediatos:
 
-## 3. Medição completa
+- 43 não tinham aparelho registrado na conta; somente 2 têm evento histórico de permissão negada, então não se pode chamar todos de “permissão negada”. Para os demais, a ativação não foi concluída ou não há evidência suficiente para distinguir o motivo.
+- 2 tinham token que o provedor respondeu `404/UNREGISTERED`; o backend já desativa esses tokens.
+- 1 tinha somente aparelho desativado, sem falha de token registrada nesse convite.
+- Nenhum caiu no WhatsApp por `app_visible`; portanto, app em primeiro plano não explica estes 46 casos.
 
-Reaproveitar medições; completar três aberturas/reaberturas, separando SQL/função/API/desenho. Confirmar períodos fixos/custo diário; sem estudo de intervalos arbitrários.
+Existe ainda outra métrica, que não deve ser misturada: 7 dos 10 pushes geraram fallback por WhatsApp depois de 48 horas sem abertura. Hoje a entrega final guarda o canal WhatsApp, mas perde o motivo detalhado da tentativa de push, dificultando o diagnóstico sem reconstruir o histórico.
 
-Medir seis abas de Indicadores, `meta-insights`, `admin_billing_retention_conversion`, PIX/disputas só leitura; filas e telas secundárias: Conhecimento, Perguntas sem cobertura, Templates, E-mails, Meditações, Instâncias, Configurações, Instagram, Testes e popup. Faltam esses tempos; inspecionar antes de abrir, sem ações externas/IA.
+### C. “Não gostei do serviço”
 
-Entrega: matriz/orçamento; prioridade por demora, uso não comprovado.
+`winbackSegment` transforma `not_satisfied` em `excluded`, e `readWinbackContext` encerra a elegibilidade. Existem 22 cancelados com esse motivo na consulta atual. Não há hoje qualquer caminho de novidades para eles.
 
-## 4. Arquitetura proposta
+### D. Aviso de assinatura inativa
 
-```text
-Fontes e regras atuais
-        ↓ uma execução diária autorizada
-Cálculos administrativos → validação → fotos agregadas
-                                        ↓ leitura pequena
-Admin → cache → fotos + data; cartões existentes de hoje → agregados vivos
+O botão “Reativar agora” chama `openDegustacaoPlans("reactivate")`, que abre a lista geral de planos. Ele não consulta o convite de retorno. Na consulta havia 34 convites `winback` válidos, de 34 clientes, que poderiam ser reutilizados. Além disso, `portal-retention-offer/current` cria uma nova oferta quando chamado sem código, em vez de primeiro procurar uma válida.
 
-Personalizado → escolha explícita → cálculo atual com aviso
-Filas → consultas paginadas ao vivo
-```
+### E. Consentimento promocional e regras da Apple
 
-Tabela comum por conjunto/versão/data BRT/período: agregado, fontes, cobertura/duração; reutilizar históricos. Conjuntos: negócio, uso/custos, churn, diagnóstico, degustação, funil/Meta, cobrança/recuperação e Previsão.
+Hoje existe permissão de sistema para notificações, botão para desativar o aparelho e opção específica “Não quero receber convites de retorno”, que grava `winback_opted_out_at`. Isso não forma um consentimento promocional completo:
 
-Não copiar respostas com pessoas: fotos sem nomes/contatos/IDs/textos/URLs livres. Cópia de provedores não é foto anônima.
+- O texto de ativação fala em respostas, sessões e jornadas, não em ofertas, descontos ou novidades comerciais.
+- Não há preferência separada para desligar somente notificações promocionais.
+- A recuperação e o incentivo anual não verificam consentimento promocional antes do push; dispensar uma oferta anual não equivale a desligar toda publicidade por push.
 
-Fotos fixas: Indicadores 7/30/90 dias, mês atual completo, mês anterior + atual e comparações anteriores; Panorama isolado também mês anterior fechado; páginas meses desde 01/09/2026; churn 12 meses incluindo atual; diagnóstico 60 dias; Meta/CAPI 7 dias; PIX 14 dias anteriores + hoje; recuperação 7/30 dias/mês atual até hoje; degustação padrão 30 dias; Previsão base única/janelas atuais. Preservar datas e seletores; 14d legado do cron não cria filtro.
+A regra 4.5.4 da Apple exige opt-in explícito por texto de consentimento na interface e uma forma dentro do app de desligar mensagens promocionais. Logo, o desenho atual não atende integralmente a esse requisito para recuperação e incentivo anual. [Diretrizes da Apple, item 4.5.4](https://developer.apple.com/app-store/review/guidelines/#push-notifications)
 
-Personalizado até 366 dias: só após escolha/aplicação explícita, com “calculando, pode levar alguns segundos”; nunca na abertura, mesmo URL salva. Regra atual/cache preservados, sem pré-calcular intervalos. Pessoas únicas/coortes não somam dias/taxas.
+Também foi confirmado que o projeto implementa push nativo somente para Android. Em iOS nativo, a ativação responde `not-configured` e a ponte de abertura retorna antes de configurar listeners. Os aparelhos iOS encontrados no banco têm identificação de Safari; os cinco aparelhos de cancelados são registros web, não comprovação de push nativo de um app de loja.
 
-Mesmas regras, diagnóstico/churn separados. Igualdade campo a campo, fontes congeladas no mesmo instante/precisão atual. Fontes externas têm horário próprio; pagamentos entre medições não são erro.
+No Brasil, a documentação atual para iOS 26.5 ou posterior permite ofertas externas, mas exige o entitlement StoreKit correspondente e os termos comerciais aplicáveis. Quando há link acionável para compra externa, exige também Apple In-App Purchase como opção na mesma tela e com pelo menos a mesma proeminência; preços e benefícios diferentes são permitidos. Portanto, “mostrar preço e abrir o pagamento fora do app”, do jeito implementado para Android, não pode ser considerado conforme no iPhone. Não há projeto iOS, entitlement ou IAP no repositório para comprovar o contrário. [Pagamentos na App Store no Brasil](https://developer.apple.com/support/payment-options-on-the-app-store-in-brazil/)
 
-Leitura admin/escrita serviço; negar demais. Validar formato/versão. Gravação atômica por conjunto, sem sobreposição; falha isolada conserva última foto. Mostrar “atualizado em DD/MM HH:MM”, BRT, e atraso. Sem foto fixa: “não informado”, nunca zero ou recálculo automático.
+## 3. Plano de implementação
 
-Documentar em `docs/admin/politica-dados.md`: somente agregados, guarda indefinida, fora da limpeza pessoal, job 29255 intacto. Logs sem dados pessoais.
+### Fase 1 — Encerrar o laço sem disparar a fila histórica
 
-## 5. Tela e operação
+1. Separar duas autorizações hoje misturadas em `canRunWooviTask`:
+   - débito, reciclagem e confirmação continuam exigindo mandato atual, pertencente ao perfil e vivo;
+   - conversa de reautorização pode executar para o mandato atual não substituído que foi recusado, cancelado ou expirou, desde que não haja pagamento posterior, substituto ou cancelamento voluntário já tratado.
+2. Corrigir a classificação da auditoria: `mandate_approved_at` e a transição real de status distinguem “nunca autorizou” de “autorizou e depois perdeu o mandato”.
+3. Centralizar toda abertura de `woovi_recovery_offer` em uma operação transacional de banco. Ela criará um episódio durável por mandato e falha, com chave de idempotência para mandato + episódio + etapa. Todas as buscas considerarão também `executed` e `canceled`.
+4. Adicionar `reauth_flow_started_at` ao mandato para representar a régua aberta. `reauth_notified_at` passa a significar somente notificação efetivamente aceita para envio, nunca mera criação de tarefa. Pagamento confirmado encerra o episódio e permite um episódio futuro; substituição cria contrato independente.
+5. Preservar os dois degraus existentes, 30% e Lite, cada um no máximo uma vez por episódio. A etapa seguinte só nasce depois da anterior executar de verdade; uma etapa cancelada como obsoleta nunca reinicia a etapa 1. O encerramento final continua sujeito à cobertura paga e não tenta cancelar remotamente um mandato já morto.
+6. Reconciliar os dados antes de reativar a criação: marcar como já tratados os episódios com tarefas históricas, cancelar duplicatas pendentes e não transformar os 430 registros cancelados em mensagens retroativas.
 
-Cache por admin/conjunto/versão/período, limpo no logout/troca de conta. Reabertura usa cache e leitura leve. Sem persistir pessoas/pré-carregar tudo. Esqueleto por cartão, sem bloquear menu/filas. “Atualizar” relê foto. Personalizado só calcula após confirmação, sem bloquear tela. Deduplicar autorização mantendo servidor/RLS.
+**Resultado esperado:** quem perdeu o débito entra em uma única régua por episódio; nenhuma auditoria recria a mesma oferta a cada 15 minutos.
 
-Previsão: trocar só leitura da base em `src/lib/forecast/source.ts`; preservar motor/simulações. Gastos/custos continuam vivos e editáveis, invalidando só seu cache. Mostrar idade da base/fontes.
+### Fase 2 — Consentimento promocional e diagnóstico de canal
 
-Hoje: cartões existentes (PIX Venceram/Pagos/Aguardando/Sem cobrança; vendas/receita/novos pagantes onde houver) usam consulta admin agregada, BRT, sem pessoas, meta SQL <300 ms, rótulo “ao vivo”. Mesma regra/teste de igualdade, nenhuma métrica nova. Demais números vêm da foto; não misturar acumulados defasados.
+1. Criar preferência própria por usuário para `push promocional`, com data do opt-in, data do opt-out e versão do texto aceito. Leitura pelo próprio usuário; alteração por função autenticada que valide o JWT. Não inferir consentimento retroativo da permissão de sistema.
+2. Na janela de notificações, apresentar uma escolha separada, desmarcada por padrão, com texto explícito para convites de retorno, descontos, ofertas de plano e novidades. Criar dois controles independentes:
+   - respostas, sessões, jornadas e avisos de serviço;
+   - ofertas e novidades.
+3. Aplicar a verificação no ponto comum de envio e também nas tarefas anuais, para que nenhum chamador contorne a regra. `winback_opted_out_at` continua bloqueando especificamente toda recuperação, inclusive WhatsApp; o opt-out promocional bloqueia recuperação, anual e novidades sem desligar avisos de serviço.
+4. Suprimir com `marketing_opt_in_required` os pushes promocionais pendentes de quem nunca optou. Não apagar ofertas nem impedir sua apresentação dentro das áreas permitidas do app.
+5. Registrar em cada entrega: aparelhos encontrados, habilitados e aptos em segundo plano; motivo do push não enviado; token inválido; e fallback `immediate` ou `after_48h`. Não registrar conteúdo emocional nem dados sensíveis.
 
-Operação: colunas necessárias, filtros/ordenação globais, páginas 20–50, mensagens progressivas/contadores agrupados. Recuperação sem conversas da Aura; conversão diária independente. Examinar índices; ações/atualização viva intactas.
+### Fase 3 — Abrir o convite válido no aviso de assinatura inativa
 
-Disputas/defesa: só medir, sem alteração.
+1. Adicionar ao `portal-retention-offer` uma consulta somente de leitura ao convite mais recente ainda válido do usuário autenticado, sem criar oferta durante a verificação.
+2. Considerar válido somente convite de retorno do próprio usuário, com expiração futura, estado ainda utilizável, ausência de acesso pago e mesma condição comercial aplicável ao contrato atual.
+3. No clique de “Reativar agora”:
+   - se houver convite válido, abrir `/reativar?r=< código >` ou o conteúdo equivalente já existente com esse mesmo código;
+   - se não houver, manter a lista geral de planos;
+   - manter “Ver todos os planos” como alternativa dentro do convite.
+4. Reutilizar o código também no PIX, sem gerar outra oferta a cada abertura. Registrar no evento do banner apenas o destino escolhido (`offer` ou `plans`) e a origem da oferta.
+5. No Android e na web, preservar a fronteira atual de pagamento externo. No iPhone, esta abertura comercial fica bloqueada até a Fase 5; o acesso ao histórico e à conta continua disponível.
 
-## 6. Rotinas propostas — nenhuma autorizada agora
+### Fase 4 — Um push de novidades para “Não gostei do serviço”
 
-| Rotina | Horário proposto UTC (BRT) / duração e custo |
-|---|---|
-| Nova atualização consolidada | Diária 03:38 (00:38), só com OK. Orçamento provisório 2–5 min; Previsão medida 4–7 s, negócio 13–14 s/período. Custo das janelas fixas no lote 1; concorrência limitada |
-| Job 93 | Após origem das vendas e OK: diário/integrado, em vez de 5 min. Até 288→1 partidas/dia; não equivale a mesma economia de CPU/créditos |
-| Job 29255 | Manter 06:00 (03:00) intacto. Encerrar análise antes de 05:30 UTC, sem nova etapa perto da limpeza |
-| Job 1840 | Só auditar consumidores: nome “6h”, mas frequência real 15 min. Nenhuma alteração proposta sem nova decisão |
+1. Criar um tipo próprio, `winback_product_news`, sem transformar o segmento em elegível para a régua comum de descontos.
+2. Selecionar somente quem tem feedback mais recente `not_satisfied`, cancelamento definitivo e fim de acesso entre D30 e D60, sem entitlement, sem novo pagamento e sem `winback_opted_out_at`.
+3. Exigir o novo opt-in promocional, aparelho habilitado, silêncio noturno, limite de personalização e ausência de interação nas últimas 24 horas, como nas demais regras de recuperação.
+4. Enviar uma única tentativa por cancelamento, com chave própria baseada no fim do acesso. Falha ou token inválido não gera nova tentativa nem WhatsApp.
+5. Não criar `retention_offers`, não mostrar preço, não oferecer desconto e não usar urgência. A primeira peça será sobre as novas orações, com texto natural e abertura do catálogo real em `/meu-espaco?tab=oracoes`; não criar Central de Notificações nem uma página fictícia de novidades.
+6. A abertura registra somente métricas neutras de entrega e abertura, sem inferir interesse clínico ou usar o motivo do cancelamento na conversa da AURA.
 
-Um agendamento; piloto Previsão só com OK. Job 93 só após origem das vendas/OK; preservar autenticação (sem metadados gerenciados). Confirmar dependências/execução antes de reduzir frequência; sem dois responsáveis. Preservar hoje/ontem, revisão e versões.
+### Fase 5 — iPhone: push nativo e decisão comercial obrigatória
 
-Foto até ~24 h defasada; hoje vivo separado. Tardios/coortes atualizam na próxima rodada. Atendimento nunca depende da foto. Menos partidas não garante mesma economia de créditos.
+1. Implementar e testar separadamente push nativo iOS: APNs/Capacitor, registro do token como `ios`, presença, token inválido, abertura da rota e desativação no aparelho. Não contar os tokens Safari existentes como cobertura nativa.
+2. Antes de qualquer tela iOS com preço, desconto ou CTA para site, escolher e viabilizar uma destas configurações:
+   - **Comércio completo no Brasil:** obter o entitlement aplicável, aceitar os termos, implementar StoreKit e apresentar Apple IAP junto da opção externa com a proeminência exigida, incluindo relatórios e comissões aplicáveis.
+   - **App apenas de acesso:** não exibir preços, descontos, merchandising nem links/CTAs de compra no iOS; manter histórico, conta e uso do que já foi contratado. Não usar o push como artifício para contornar essa restrição.
+3. Até uma dessas configurações estar comprovada, bloquear por plataforma a exibição das ofertas de recuperação e anual no iOS nativo. Não basta abrir o mesmo checkout externo usado no Android.
+4. Validar em iPhone físico a permissão, o recebimento em segundo plano, a abertura, o opt-out e a tela de compra escolhida. A aprovação do entitlement e dos termos na conta Apple não pode ser confirmada pelo repositório.
 
-## 7. Botão “atualizar agora”
+## 4. Mudanças técnicas previstas
 
-Padrão: só “reler foto”, sem recálculo manual. Pró: recuperação após incidente; contras: custo, concorrência e espera. Se pedido depois, admin autenticado/assíncrono, sem bloquear tela; fora deste escopo.
+- `woovi_subscriptions`: estado durável do episódio de reautorização; operação transacional e índice/idempotência para impedir duplicação concorrente.
+- Nova preferência por usuário para push promocional, com RLS e gravação autenticada; nenhum consentimento retroativo.
+- Ajustes delimitados em `woovi-pix-audit`, `execute-scheduled-tasks`, `woovi-task-policy`, `winback-policy`, `winback-context`, `winback-canceled-users`, `notification-router`, `annual-upgrade` e `push-notifications`.
+- Consulta de convite válido em `portal-retention-offer` e redirecionamento condicional no banner de `UserPortal`, reutilizando `ReactivationContent`.
+- Preferências explícitas na janela de notificações e no envio compartilhado; app iOS nativo somente na fase específica.
+- Nenhuma alteração em `aura-agent`, agentes de conversa, prompts ou regras terapêuticas.
 
-## 8. Lotes, pausas e estimativas
+## 5. Testes e verificação
 
-1. Ganhos rápidos somente frontend: cache analítico de 30 minutos, limpeza ao sair/trocar conta e carregamento por aba/detalhe. Sem foto ou rotina; meta 3–6 créditos. Parar para conferência.
-2. Foto diária somente Visão geral e Previsão, após lote 4 da origem das vendas e OK explícito da rotina. Parar para conferência.
-3. Reduzir frequência do cron 93, após lote 4 da origem das vendas e OK explícito. Sem ampliar para telas secundárias; não publicar sem autorização.
+### Recuperação PIX
 
-## 9. Conferência
+- Mandato aprovado e depois `REJEITADA`: uma régua, uma execução da etapa 1 e nenhuma recriação na auditoria seguinte.
+- Mandato `CANCELADA`: reautorização permitida quando cabível, sem nova chamada de cancelamento remoto no final.
+- Duas auditorias concorrentes criam no máximo uma tarefa por etapa; estados `executed` e `canceled` também deduplicam.
+- Pagamento, mandato substituído, outro perfil ou cancelamento voluntário bloqueiam a ação; novo pagamento permite apenas um episódio futuro.
+- Backfill não produz envios retroativos; contagem de tarefas permanece estável em duas rodadas consecutivas.
 
-Antes de origem das vendas lote 4 concluir, não tocar `admin-engagement-metrics-snapshot`, `admin-page-metrics`, `admin-page-history`, `admin-page-rates`, `ConversionTab`/helpers. Depois preservar v1/v2/marcos/regras; Previsão/filas independentes.
+### Push e consentimento
 
-Testes sem rede: igualdade/precisão/BRT/coortes/pessoas únicas/cancelamento prevalecente/tardios; acesso, anonimato, falha/atraso/idempotência; tipos/compilação. Navegador 1280/393/320: cache/filas, sem chamadas pesadas na abertura/fixos; personalizado explícito com aviso, hoje <300 ms. Sem pagamentos/envios/IA reais.
+- Sem opt-in: recuperação, anual e novidades são suprimidos; aviso transacional continua.
+- Opt-out promocional não desativa respostas e sessões; “parar” no WhatsApp e `winback_opted_out_at` continuam respeitados.
+- Dispositivo ausente, desativado, em primeiro plano, token `UNREGISTERED` e falha genérica gravam motivos distintos.
+- `winback_product_news`: somente D30–D60, uma tentativa, sem desconto, sem oferta e sem fallback; fora da janela ou com opt-out, zero envio.
 
-Intocáveis: pagamentos, webhooks, aura-agent, aura-tts, micro-agentes, prompts, `system_config.ai_model`, templates e defesa/painel de disputas. Definições/churn intactos. Nada publicado automaticamente.
+### Convite no app
+
+- Convite válido abre o mesmo código; convite expirado, pago ou incompatível abre planos; a verificação não cria oferta.
+- Web e Android mantêm o pagamento externo; iOS não recebe merchandising enquanto a conformidade não estiver resolvida.
+- Conferência em computador e celular, sem chamadas de cobrança ou envios reais durante os testes de interface.
+
+## 6. Ordem de ativação e critérios de conclusão
+
+1. Implantar primeiro as guardas que impedem novos loops e pushes sem consentimento.
+2. Reconciliar o histórico em modo de inspeção e só depois executar a limpeza de duplicatas, sem fila retroativa.
+3. Rodar testes e uma inspeção dry-run; ativar a recuperação somente quando duas rodadas não criarem duplicatas.
+4. Publicar as telas de convite e preferências depois da validação no app web e Android.
+5. Ativar o push de novidades somente para quem tiver opt-in comprovado.
+6. Tratar iOS como etapa bloqueada até comprovar push nativo e a configuração comercial escolhida.
+
+A conclusão exigirá registros de envio real apenas em uma validação controlada e autorizada, sem usar a base histórica como teste. Nenhuma publicação, cobrança ou disparo está autorizado por este plano.
