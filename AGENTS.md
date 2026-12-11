@@ -81,3 +81,5 @@
 - Forecast reads stay isolated in admin_forecast_baseline and private SQL helpers; only aggregate ad spend persists, so forecasts cannot change billing or existing metrics.
 
 - Forecast TypeScript modules keep the typed baseline adapter separate from a network-free pure calendar engine; daily precomputed sources can replace the adapter input without changing projection rules.
+
+- Forecast unit economics, cohort payback, sensitivity and bounded inverse goals live in the network-free insights module; reusing the calendar engine keeps local scenarios isolated from billing and preserves finite horizons.

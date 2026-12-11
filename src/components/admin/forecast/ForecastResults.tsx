@@ -2,11 +2,12 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
 import { Card } from '@/components/ui/card';
 import { AdminMetricCard } from '@/components/admin/dashboard/AdminMetricCard';
 import { formatMoney, formatNumber } from './ForecastField';
+import { equilibrium as forecastEquilibrium } from '@/lib/forecast/insights';
 import type { Projection } from '@/lib/forecast/types';
 const total=(v:Array<number|null>)=>v.some(x=>x===null)?null:v.reduce<number>((s,x)=>s+x!,0);
 export function ForecastResults({projection}:{projection:Projection}) {
   const m=projection.months, last=m[11], revenue=total(m.map(r=>r.revenue)), result=total(m.map(r=>r.result));
-  const equilibrium=m.some(r=>r.result===null)?'Não informado':m.find(r=>r.result!>=0)?.month ?? 'Não alcançado';
+  const equilibrium=forecastEquilibrium(m);
   const data=m.map((r,i)=>({month:r.month,central:r.active,faixa:projection.low[i].active===null||projection.high[i].active===null?null:[projection.low[i].active,projection.high[i].active]}));
   return <div className="min-w-0 space-y-5">
     <section aria-label="Resumo da projeção" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
