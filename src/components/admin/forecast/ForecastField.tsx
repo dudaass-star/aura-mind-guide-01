@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Premise } from '@/lib/forecast/types';
 export const formatNumber = (v: number | null | undefined) => v === null || v === undefined ? 'Não informado' : new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(v);
-export const formatMoney = (v: number | null | undefined) => v === null || v === undefined ? 'Não informado' : new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v);
+export const formatMoney = (v: number | null | undefined) => v === null || v === undefined ? 'Não informado' : new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:2}).format(v);
 export const formatTime = (s?: string | null) => s ? new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}) + ' BRT' : 'Não informado';
 export function ForecastField({title, premise, current, onChange, onReset, percent=false, money=false, min=0, max}: {
   title:string; premise:Premise<number>; current:Premise<number>; onChange:(v:number|null)=>void; onReset:()=>void; percent?:boolean; money?:boolean; min?:number; max?:number;

@@ -6,9 +6,10 @@ export function adaptBaseline(b: ForecastBaseline): Assumptions {
   const cohortFrom = new Date(Date.UTC(costMonth.getUTCFullYear(), costMonth.getUTCMonth() - 3, 1)).toISOString().slice(0, 10);
   const cohortTo = new Date(Date.UTC(costMonth.getUTCFullYear(), costMonth.getUTCMonth(), 0)).toISOString().slice(0, 10);
   const acquisitionPeriod = `${b.periods.acquisition_from} — ${b.periods.acquisition_to}`;
+  const financialUpdate = [b.sources.woovi_local?.updated_at, b.sources.woovi_snapshot?.latest_fetched_at, b.sources.stripe_snapshot?.fetched_at].filter((v): v is string => Boolean(v)).sort().slice(-1)[0] ?? null;
   const p = <T>(value: T | null, source: string, period: string | null, n: number | null, confidence: Confidence, note?: string): Premise<T> => ({
     value, source, period, n, confidence: value === null ? 'não informado' : confidence, note,
-    updatedAt: source.includes('ai_') ? b.sources.token_usage_logs?.latest_record_at ?? null : source.includes('funnel') ? b.sources.events?.latest_record_at ?? null : null,
+    updatedAt: source.includes('ai_') ? b.sources.token_usage_logs?.latest_record_at ?? null : source.startsWith('ad_spend') ? b.sources.ad_spend?.updated_at ?? null : source.includes('funnel') ? b.sources.events?.latest_record_at ?? null : source === 'current_base' || source.startsWith('renewal') || source.startsWith('ticket') || source === 'entries' || source.includes('reautorização') ? financialUpdate : null,
   });
   const manual = <T>(note: string) => p<T>(null, 'manual', null, null, 'manual', note);
   const latest = b.funnel.find(f => f.month === b.periods.cost_from);

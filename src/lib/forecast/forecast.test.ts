@@ -158,3 +158,33 @@ describe('motor puro mensal BRT', () => {
     expect(r.months[11].revenue).not.toBeNull(); expect(ms).toBeLessThan(50);
   });
 });
+
+
+describe('autorização da base inicial', () => {
+  it('aplica volta a autorizar uma única vez, além da renovação por vida', () => {
+    const a=scenario(); a.reauthorize.value=.5;
+    a.base.value=[{life:1,plan:'essencial',provider:'pix',people:10,monthly_cents:30000,authorization_class:'no_authorization'}];
+    a.r2.value=.8;
+    const r=project(a).months;
+    expect(r[0].active).toBeCloseTo(4);
+    expect(r[1].active).toBeCloseTo(4);
+    expect(r[0].recurringRevenue!).toBeGreaterThan(120);
+  });
+  it('zero conservador preserva cobertura já paga sem cobrar renovação', () => {
+    const a=scenario(); a.reauthorize.value=0;
+    a.base.value=[{life:1,plan:'essencial',provider:'pix',people:10,monthly_cents:30000,authorization_class:'no_authorization'}];
+    const r=project(a).months;
+    expect(r[0].active).toBe(0);
+    expect(r[0].recurringRevenue!).toBeGreaterThan(0);
+    expect(r[1].recurringRevenue).toBe(0);
+  });
+  it('contrato normal não depende da premissa de reautorização', () => {
+    const a=scenario(); a.reauthorize.value=0;
+    a.base.value=[{life:1,plan:'essencial',provider:'card',people:10,monthly_cents:30000,authorization_class:'normal'}];
+    expect(project(a).months[0].active).toBeCloseTo(10);
+  });
+  it('metadados financeiros usam a atualização real das fontes', () => {
+    const a=adaptBaseline(baseline);
+    for (const k of ['ticket','base','mix','r1','r2','r3','tail'] as const) expect(a[k].updatedAt).toBe(baseline.sources.woovi_snapshot.latest_fetched_at);
+  });
+});

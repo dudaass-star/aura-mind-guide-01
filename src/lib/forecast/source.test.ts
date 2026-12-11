@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: mocks }));
+import { applyBusiness, fetchForecastSource, saveAdSpend, saveBusinessCosts, validateBusiness } from './source';
+import type { BusinessCosts } from './source';
+import { adaptBaseline } from './adapter';
+import fixture from './baseline.fixture.json';
+import type { ForecastBaseline } from './types';
+const costs: BusinessCosts = { id:true, pix_fee_percent:null, pix_fee_fixed_cents:null, card_fee_percent:null, card_fee_fixed_cents:null, tax_percent:null, fixed_costs_cents:null };
+beforeEach(() => vi.resetAllMocks());
+describe('premissas administrativas isoladas', () => {
+  it('custos ausentes continuam incompletos; zero informado é válido', () => {
+    const a=adaptBaseline(fixture as ForecastBaseline);
+    expect(applyBusiness(a,costs).fees.value).toBeNull();
+    const complete={...costs,pix_fee_percent:0,pix_fee_fixed_cents:0,card_fee_percent:0,card_fee_fixed_cents:0,tax_percent:0,fixed_costs_cents:0};
+    validateBusiness(complete);
+    expect(applyBusiness(a,complete).fees.value).toEqual({pix:{percent:0,fixed:0},card:{percent:0,fixed:0}});
+  });
+  it('percentuais fora de 0–100% e centavos fracionados são recusados antes da gravação', async () => {
+    await expect(saveBusinessCosts({...costs,tax_percent:1.1})).rejects.toThrow();
+    await expect(saveBusinessCosts({...costs,fixed_costs_cents:1.5})).rejects.toThrow();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+  it('campanha sem venda não pode superar investimento', async () => {
+    await expect(saveAdSpend({month:'2026-11-01',amount_cents:100,non_sales_cents:101,observation:null})).rejects.toThrow();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+  it('grava somente a tabela administrativa de gasto, sem chamar a RPC', async () => {
+    const row={month:'2026-11-01',amount_cents:2000000,non_sales_cents:100000,observation:'Campanha institucional'};
+    const upsert=vi.fn().mockReturnValue({select:()=>({single:async()=>({data:row,error:null})})});
+    mocks.from.mockReturnValue({upsert});
+    expect(await saveAdSpend(row)).toEqual(row);
+    expect(mocks.from).toHaveBeenCalledWith('admin_forecast_ad_spend');
+    expect(upsert).toHaveBeenCalledWith(row);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it('busca a RPC exatamente uma vez e lê custos/gastos em separado', async () => {
+    mocks.rpc.mockResolvedValue({data:fixture,error:null});
+    mocks.from.mockImplementation((name:string)=>({select:()=>name==='admin_forecast_ad_spend'?{order:async()=>({data:[],error:null})}:{eq:()=>({maybeSingle:async()=>({data:null,error:null})})}}));
+    const data=await fetchForecastSource();
+    expect(data.baseline).toBe(fixture);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('admin_forecast_baseline');
+    expect(data.business).toBeNull();
+  });
+});

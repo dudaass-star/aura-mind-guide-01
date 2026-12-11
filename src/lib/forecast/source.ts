@@ -33,7 +33,7 @@ export function validateBusiness(row: BusinessCosts) {
 }
 export function applyBusiness(a: Assumptions, row: BusinessCosts | null): Assumptions {
   if (!row) return a;
-  const saved = <T>(p: Premise<T>, value: T | null): Premise<T> => ({...p, value, source:'premissas do negócio salvas', updatedAt:row.updated_at ?? null, confidence:value === null ? 'não informado' : 'manual'});
+  const saved = <T>(p: Premise<T>, value: T | null): Premise<T> => ({...p, value, source:'premissas do negócio salvas', updatedAt:row.updated_at ?? null, confidence:value === null ? 'não informado' : 'manual', period:'mensal', n:null});
   const feesComplete = [row.pix_fee_percent,row.pix_fee_fixed_cents,row.card_fee_percent,row.card_fee_fixed_cents].every(v => v !== null);
   return {...a, fees:saved(a.fees, feesComplete ? {pix:{percent:row.pix_fee_percent!,fixed:row.pix_fee_fixed_cents!/100},card:{percent:row.card_fee_percent!,fixed:row.card_fee_fixed_cents!/100}} : null), taxes:saved(a.taxes,row.tax_percent), fixedCosts:saved(a.fixedCosts,row.fixed_costs_cents === null ? null : row.fixed_costs_cents/100)};
 }

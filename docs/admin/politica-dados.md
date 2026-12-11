@@ -202,3 +202,11 @@ Somente admin pode ler, escrita somente service_role da foto; anon sem grant e u
 - Leitura/criação/edição/exclusão somente admin por RLS; anon sem grants. A infraestrutura service_role mantém o acesso previsto. Não há gastos fictícios nem reais preenchidos neste lote.
 - `admin_forecast_baseline` é somente leitura e devolve agregados. Identidades são resolvidas transitóriamente dentro do banco a partir das fontes existentes; não são retornadas nem persistidas em nova tabela. A guarda das fontes pessoais não muda. Exclusões/anonimizações podem reduzir a capacidade de ligar históricos; a RPC informa lacunas em vez de reconstruir identidade.
 - Regras da Previsão não substituem a Visão geral, churn ou históricos existentes. Sem atualização de provedor, envio, IA ou publicação. Testes SQL de anúncios foram revertidos internamente e a tabela terminou vazia.
+
+
+## Previsão — lote 4 (11/12/2026)
+- `admin_forecast_business_assumptions` guarda uma linha do negócio: taxas percentuais e fixas por PIX/cartão, impostos, custos fixos mensais e atualização. Valores ausentes são nulos; não há tarifas ou custos presumidos. Guarda indefinida de fatos administrativos, fora de R1–R4, sem identificadores de clientes e sem inclusão no job 29255.
+- RLS habilitada: leitura/criação/edição/exclusão apenas para administrador autenticado; sem privilégios anônimos. Service role mantém acesso de infraestrutura. Formulários não alteram provedores ou configurações de pagamento.
+- A base da Previsão separa cobertura paga de autorização viva. Os dois registros sem perfil continuam fora do estoque projetado; não houve reclassificação especulativa do histórico financeiro nem alteração de pagamentos. Renovação histórica e churn existente permanecem independentes.
+- Tela consulta a base uma vez na abertura. Edições e retorno ao atual são locais; salvamentos administrativos atualizam o cache sem repetir a RPC. Nenhuma foto diária, rotina, cron ou função foi implantada neste lote.
+- Conferência de formulários no navegador interceptou as gravações. Ambas as tabelas administrativas foram verificadas vazias após os testes; nenhum gasto ou custo fictício persistiu.
