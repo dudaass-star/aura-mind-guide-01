@@ -26,6 +26,7 @@ import { buildFixedPixRecurringOptions } from "../_shared/woovi-subscription-pay
 import { saveMetaIdentity } from "../_shared/meta-identity.ts";
 import { saveCheckoutAccessClaim } from "../_shared/checkout-access.ts";
 import { createWithWooviReconciliation } from "../_shared/woovi-create-recovery.ts";
+import { releaseExpiredWooviRequest } from "../_shared/woovi-request-key.ts";
 
 import { validateSaleOrigin, recordFirstSaleOrigin, type SaleOriginClient } from "../_shared/sale-origin.ts";
 
@@ -400,11 +401,17 @@ Deno.serve(async (req) => {
         .eq("user_id", tokenRow.user_id).maybeSingle();
       if (!prof?.id) return json({ error: "Cadastro não encontrado" }, 404);
       reauthUserId = prof.id;
-      const { data: prev } = await supabase
+      let previousQuery = supabase
         .from("woovi_subscriptions")
         .select("subscription_id, plan, billing_period, customer_cpf, customer_name, customer_email, customer_phone")
-        .eq("user_id", reauthUserId).is("replaced_by_subscription_id", null)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        .eq("user_id", reauthUserId).is("replaced_by_subscription_id", null);
+      // Troca pelo App parte do contrato vivo, nunca de um QR abandonado mais recente.
+      if (mode === "reauthorize" && deferReplacement) previousQuery = previousQuery.in("status", ["ATIVA", "APROVADA"]);
+      const { data: prev, error: previousError } = await previousQuery.order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (previousError) throw previousError;
+      if (mode === "reauthorize" && deferReplacement && !prev?.subscription_id) {
+        return json({ error: "Sua assinatura mudou. Atualize a tela antes de tentar a troca novamente." }, 409);
+      }
       previousSubscriptionId = prev?.subscription_id || null;
 
       plan = plan || prev?.plan || prof?.plan || "";
@@ -474,11 +481,13 @@ Deno.serve(async (req) => {
     // intenção de checkout.
     let priorIntent: Record<string, any> | null = null;
     if (requestKey) {
-      const { data: prior } = await supabase
+      const { data: prior, error: priorError } = await supabase
         .from("woovi_subscriptions")
-        .select("id, subscription_id, correlation_id, entry_charge_correlation_id, plan, billing_period, is_trial, trial_value_cents, value_cents, qr_payload, qr_encoded_image, qr_expires_at, status, creation_status, next_charge_date, updated_at")
+        .select("id, subscription_id, correlation_id, entry_charge_correlation_id, plan, billing_period, is_trial, trial_value_cents, value_cents, qr_payload, qr_encoded_image, qr_expires_at, status, creation_status, next_charge_date, updated_at, entry_paid_at, mandate_approved_at, access_granted_at")
         .eq("request_key", requestKey).maybeSingle();
+      if (priorError) throw priorError;
       const reusable = prior?.creation_status === "completed"
+        && !(isReauth && deferReplacement && prior.subscription_id === previousSubscriptionId)
         && prior.plan === plan && prior.billing_period === billing && prior.value_cents === amountCents
         && prior.qr_payload
         && prior.subscription_id
@@ -513,6 +522,19 @@ Deno.serve(async (req) => {
       }
       if (prior && ["creating", "reconciling"].includes(String(prior.creation_status))) {
         priorIntent = prior;
+      } else if (prior) {
+        const currentSource = isReauth && deferReplacement ? previousSubscriptionId : null;
+        const currentContract = currentSource && prior.subscription_id === currentSource;
+        if (!currentContract && prior.qr_expires_at && Date.parse(prior.qr_expires_at) > Date.now()
+            && !["CANCELADA", "REJEITADA", "ABANDONADA", "CANCELED", "REJECTED", "INACTIVE"].includes(String(prior.status))) {
+          return json({ error: "Já existe uma autorização válida para outra escolha. Aguarde a expiração antes de gerar uma nova." }, 409);
+        }
+        const released = await releaseExpiredWooviRequest(supabase, prior, requestKey, currentSource);
+        if (released !== "released") {
+          return json({ error: released === "committed"
+            ? "Esta autorização já foi aprovada ou paga. Atualize seu plano antes de tentar novamente."
+            : "Sua autorização está sendo atualizada. Tente novamente em alguns segundos." }, 409);
+        }
       }
     }
 

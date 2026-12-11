@@ -8,7 +8,7 @@ ROOT.mkdir(parents=True,exist_ok=True)
 expect.set_options(timeout=15000)
 UID='d2d4526a-0094-4e26-a435-429ed074b102'
 OID='00000000-0000-4000-8000-000000000002'
-profile={'id':'00000000-0000-4000-8000-000000000003','user_id':UID,'name':'Pessoa fictícia','status':'active','plan':'essencial','billing_cycle':'monthly','card_gateway':'stripe','plan_tier':None,'plan_expires_at':'2026-12-31T16:00:00Z','created_at':'2026-09-01T16:00:00Z','journeys_completed':0,'current_episode':0,'sessions_used_this_month':0,'messages_used_this_month':0}
+profile={'id':'00000000-0000-4000-8000-000000000003','user_id':UID,'name':'Pessoa fictícia','status':'active','plan':'essencial','billing_cycle':'monthly','card_gateway':'woovi','plan_tier':None,'plan_expires_at':'2026-12-31T16:00:00Z','created_at':'2026-09-01T16:00:00Z','journeys_completed':0,'current_episode':0,'sessions_used_this_month':0,'messages_used_this_month':0}
 async def main():
  async with async_playwright() as pw:
   browser=await pw.chromium.launch(headless=True)
@@ -51,14 +51,14 @@ async def main():
    await expect(dialog).to_be_visible();await expect(dialog.get_by_role('radio',name=re.compile('^Anual'))).to_have_attribute('aria-checked','true')
    await expect(dialog.get_by_role('radio',name=re.compile('^Essencial'))).to_have_attribute('aria-checked','true')
    await dialog.get_by_role('button',name='Continuar',exact=True).click();await expect(dialog.get_by_role('button',name='Confirmar troca',exact=True)).to_be_visible();await expect(dialog).to_contain_text('118,80')
-   await dialog.screenshot(path=str(ROOT/'annual-confirmation.png'));await page.keyboard.press('Escape');print('check 2: abre anual selecionado, mostra total e confirmação sem cobrar')
+   await expect(dialog).to_contain_text('à vista pelo período de 12 meses');await expect(dialog).to_contain_text('Renovação automática anual');await expect(dialog).to_contain_text('sem multa');await expect(dialog).to_contain_text('até o fim do período pago');await dialog.screenshot(path=str(ROOT/'annual-confirmation.png'));await page.keyboard.press('Escape');print('check 2: abre anual selecionado, mostra total e confirmação sem cobrar')
    await page.get_by_role('button',name='Abrir menu da conta',exact=True).click();await page.get_by_role('menuitem',name='Gerenciar assinatura',exact=True).click()
    manage=page.get_by_role('dialog').filter(has=page.get_by_role('heading',name='Sua assinatura',exact=True))
    await expect(manage.get_by_role('region',name='Plano Anual',exact=True)).to_be_visible();await manage.get_by_role('button',name='Ver plano anual',exact=True).click()
    await expect(dialog).to_be_visible();await expect(dialog.get_by_role('radio',name=re.compile('^Anual'))).to_have_attribute('aria-checked','true');await page.keyboard.press('Escape');print('check 3: Gerenciar assinatura abre o mesmo fluxo, cancelamento preservado')
    for width in [393,320]:
     await page.set_viewport_size({'width':width,'height':852});await expect(home).to_be_visible();await home.screenshot(path=str(ROOT/f'card-{width}.png'))
-    await home.get_by_role('button',name='Ver plano anual',exact=True).click();await expect(dialog).to_be_visible();await expect(dialog.get_by_role('button',name='Continuar',exact=True)).to_be_visible();await dialog.screenshot(path=str(ROOT/f'dialog-{width}.png'));await page.keyboard.press('Escape')
+    await home.get_by_role('button',name='Ver plano anual',exact=True).click();await expect(dialog).to_be_visible();await dialog.get_by_role('button',name='Continuar',exact=True).click();await expect(dialog.get_by_text('Renovação automática anual',exact=False)).to_be_visible();await dialog.screenshot(path=str(ROOT/f'dialog-{width}.png'));await page.keyboard.press('Escape')
     assert await page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
    print('check 4: 393/320px, sem transbordamento; controles e total visíveis')
    await home.get_by_role('button',name='Dispensar',exact=True).click();await expect(home).to_have_count(0)

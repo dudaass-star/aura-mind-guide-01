@@ -367,6 +367,11 @@ export function ChangePlanDialog({
               <p className="text-xs text-muted-foreground pt-1">
                 {copyConfirm}
               </p>
+              {billing === "yearly" && <p className="text-xs text-muted-foreground">
+                Cobrança de {fmtBRL(annualPlanSavings(selected).total)} à vista pelo período de 12 meses.
+                {" "}Renovação automática anual pelo valor total do plano, não pelo equivalente mensal.
+                {" "}Você pode cancelar a renovação pelo App, sem multa, mantendo o acesso até o fim do período pago.
+              </p>}
             </div>
 
             <DialogFooter className="gap-2 sm:gap-2">

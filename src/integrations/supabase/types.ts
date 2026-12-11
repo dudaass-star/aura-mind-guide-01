@@ -5974,6 +5974,10 @@ export type Database = {
         Returns: string
       }
       annual_upgrade_context: { Args: { _user_id: string }; Returns: Json }
+      annual_upgrade_practice_ready: {
+        Args: { _count: number; _latest: string; _now: string }
+        Returns: boolean
+      }
       claim_chat_response_recovery: {
         Args: Record<PropertyKey, never>
         Returns: {

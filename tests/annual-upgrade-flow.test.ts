@@ -78,3 +78,11 @@ test('sem push configurado não existe fallback para WhatsApp nem falsa entrega'
   expect(h.writes).toContainEqual({ table: 'annual_upgrade_offers', value: { push_status: 'suppressed' } });
   expect(h.writes.some(w => ['dunning_attempts','messages'].includes(w.table))).toBe(false);
 });
+test('recuperação detectada impede criação de oferta e suprime envio já pendente', async () => {
+  const h = harness({payment_problem:true});
+  expect((await readAnnualOffer(h.admin,'owner')).eligible).toBe(false);
+  expect(h.calls.some(c=>c.name==='manage_annual_upgrade')).toBe(false);
+  await deliverAnnualPush(h.admin,'owner','offer');
+  expect(h.writes).toContainEqual({table:'annual_upgrade_offers',value:{push_status:'suppressed'}});
+  expect(h.writes.some(w=>w.table==='notification_deliveries')).toBe(false);
+});

@@ -1,3 +1,9 @@
+## Correções do incentivo anual — 11/12
+- [x] Corrigir retomada de PIX expirado e troca posterior do contrato vigente, mantendo reserva única e histórico.
+- [x] Informar total à vista, renovação automática anual e cancelamento na confirmação.
+- [x] Excluir recuperação do mandato PIX atual e exigir três práticas em 30 dias; migração 0065 aplicada.
+- [x] 33 testes/123 asserções, 14 casos SQL e telas PIX em 1280/393/320px; função PIX implantada, sem cobrança, push real ou publicação.
+
 ## Incentivo anual — plano aprovado
 - [x] Persistir elegibilidade, ofertas e cadência por cliente; gatilhos neutros e push sem WhatsApp.
 - [x] Cartão de 48h no Início e incentivo em Gerenciar assinatura; abrir anual, mantendo pagamento externo nas lojas.

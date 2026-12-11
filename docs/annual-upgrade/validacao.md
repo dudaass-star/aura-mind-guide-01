@@ -45,3 +45,12 @@ No Android, links de plano mantêm a intenção anual e a atribuição, abrindo 
 Foram implantados apenas os serviços envolvidos. A rotina gerenciada `annual-upgrade-daily-managed` (29954), às 11h BRT, está ativa, com lotes pequenos e continuidade no executor existente. A primeira rodada está prevista para 12/12/2026; não houve varredura manual, push real nem compra de teste.
 
 As telas não foram publicadas nesta entrega. A primeira execução da rotina, a entrega física de push e o comportamento de uma compra real permanecem não verificados. A versão Android instalada depende de novo empacotamento e validação em aparelho.
+
+## Correções aprovadas em 11/12, após revisão
+
+- Reserva PIX: QR válido reutilizado; expirado não pago libera somente a chave, com atualização condicional. Troca posterior pode liberar a chave do próprio contrato vigente sem cancelar o mandato nem apagar pagamento. QR incompatível ainda válido é recusado; tentativa financeira em reconciliação preserva os identificadores. Origem da troca vem do contrato vivo, não de QR abandonado recente.
+- Confirmação anual: total à vista, 12 meses, renovação pelo total anual e cancelamento sem multa com acesso até o fim do período pago; sem destaque espontâneo de garantia/estorno.
+- Migração 0065: prática exige três conclusões de orações/meditações combinadas em 30 dias e uma na última hora. Jornada permanece separada. Recuperação pendente só bloqueia quando pertence ao mandato atual, não substituído. Consulta real identificou 12 clientes nessa condição; o total amplo de 13 incluía um caso fora desse vínculo.
+- 33 testes Bun e 123 asserções passaram, incluindo o bloco real de reserva. `deno check` da função PIX passou. Sete casos SQL reproduziram a expressão pura aplicada de prática, sete casos verificaram vínculos de recuperação. A execução direta da função privada pela ferramenta de leitura foi recusada, como esperado; nenhuma permissão foi ampliada para testar.
+- Navegador autenticado com pessoas fictícias e rede interceptada: PIX, texto completo, controles, Início, assinatura, dispensa e três planos em 1280/393/320px, sem transbordamento nem erro de página. Nenhuma troca confirmada, cobrança ou envio. A função PIX foi implantada; chamada com token fictício retornou 400 antes do provedor.
+- Nenhuma oferta anual existia na consulta, portanto não havia oferta legada de prática a suprimir. Performance e classificação de entrada permanecem fora deste ajuste. Sem publicação das telas, compra real ou teste em aparelho Android.
