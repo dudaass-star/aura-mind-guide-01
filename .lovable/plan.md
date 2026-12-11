@@ -43,7 +43,7 @@ Elegíveis: vencimento seguinte +7 dias; censurados fora. Comparar turmas comple
 
 Cartão disponível: stripe:billing, 323 contratos/865 faturas/188 entradas. SQL por contrato (entrada/1ª/2ª/3ª/4ª): ago 5/4/3/2/1; set 16/10/4/4/1; out 12/8/6/2/0. Incluir unindo pessoas, sem prorrata/zero/legado.
 
-Preservar churn: **“Cancelamentos recorrentes confirmados no mês”** = perdas/(base inicial + convertidos). Ao lado **“Renovação paga por mês de vida”** para previsão. Calendário/fim contratual ≠ sobrevivência econômica: inadimplência sem cancelamento explica parte da diferença; não trocar 15–20% por ~40%.
+Preservar churn: **“Cancelamentos recorrentes confirmados no mês”** = perdas/(base inicial + convertidos). Ao lado **“Renovação paga por mês de vida”** para previsão. Calendário/fim contratual ≠ sobrevivência econômica: inadimplência sem cancelamento pode explicar diferenças; não trocar 15–20% por ~40%.
 
 ## 4. Contaminações e tratamento
 
