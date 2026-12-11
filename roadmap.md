@@ -1,3 +1,9 @@
+## Previsão — plano aprovado (11/12/2026)
+- [x] Lote 1: auditoria somente leitura (docs/admin/previsao-lote-1.md): livro-razão por pessoa, retenção madura PIX/cartão, ATIVA vencidas e exclusões. Parado para conferência.
+- [ ] Lote 2: RPC `admin_forecast_baseline` viva + registro de anúncios; aguarda conferência do lote 1.
+- [ ] Lotes 3–5: motor, tela, metas/LTV.
+- Não publicar.
+
 ## Origem das vendas novas — plano aprovado
 - [x] Lote 1: migração 0041, validador/primeira origem e guarda; testes simulados e tipos verificados, apenas os dois consumidores da guarda reimplantados. Sem origem em checkout nem foto v2; parado para conferência.
 - [x] Lote 2: origem pós-resposta conectada nas duas funções e implantação aceita; 73 testes simulados e deno check passaram. Frontend intacto; parado antes do lote 3.
