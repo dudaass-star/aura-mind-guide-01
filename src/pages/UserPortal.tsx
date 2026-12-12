@@ -86,6 +86,7 @@ const UserPortal = () => {
         : "conversar";
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(() => new Set(["conversar", initialTab]));
+  const [reactivationLoading, setReactivationLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [changePlanOpen, setChangePlanOpen] = useState(false);
   const [annualIntent, setAnnualIntent] = useState(false);
@@ -692,11 +693,22 @@ const UserPortal = () => {
             <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">Sua assinatura está inativa</p>
-                <p className="text-xs text-muted-foreground">Seu espaço e seu histórico continuam salvos aqui.</p>
+                <p className="text-xs text-muted-foreground">Confira suas opções para voltar à Olá Aura.</p>
               </div>
-              <Button size="sm" className="shrink-0 rounded-full" onClick={() => {
-                void supabasePortal.from("portal_value_events").insert({ user_id: userId, feature: "session", event_type: "reactivation_banner_clicked", source: "app", metadata: { tab: activeTab } }).then(() => undefined);
-                openDegustacaoPlans("reactivate");
+              <Button size="sm" className="shrink-0 rounded-full" disabled={reactivationLoading} onClick={async () => {
+                setReactivationLoading(true);
+                try {
+                  const { data, error } = await supabasePortal.functions.invoke('portal-retention-offer', { body: { action: 'existing' } });
+                  if (error || data?.error) throw new Error();
+                  const offer = data?.offer;
+                  void supabasePortal.from('portal_value_events').insert({ user_id: userId, feature: 'session', event_type: 'reactivation_banner_clicked', source: 'app', metadata: { tab: activeTab, destination: offer ? 'offer' : 'plans', origin: offer?.origin || null } }).then(() => undefined);
+                  if (offer?.code) {
+                    const path = `/reativar?r=${encodeURIComponent(offer.code)}`;
+                    if (isNativeApp()) openInExternalBrowser(path);
+                    else window.location.assign(path);
+                  } else openDegustacaoPlans('reactivate');
+                } catch { toast({ title: 'Não foi possível conferir seu convite', description: 'Tente novamente em instantes.', variant: 'destructive' }); }
+                finally { setReactivationLoading(false); }
               }}>Reativar agora</Button>
             </div>
           </div>

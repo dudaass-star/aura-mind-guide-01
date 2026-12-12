@@ -1,3 +1,11 @@
+## Recuperação de clientes — plano aprovado
+- [x] Deduplicação PIX após pagamento do próprio mandato, classificação de mandato perdido e proteções de contrato/cancelamento voluntário.
+- [x] Limpeza conferida: 439 tarefas antigas já canceladas, duas ofertas únicas e dois encerramentos agendados; cancelamento voluntário permanece excluído.
+- [x] Convite válido no banner por consulta somente leitura, controle Ofertas e novidades e motivos de não envio.
+- [x] Novidades únicas, domingos adaptativos, Lite D60 e janeiro somente push; WhatsApp de winback termina em D90. Cron semanal 20h30 BRT ativo.
+- [x] 79 testes / 318 asserções; funções conferidas e implantadas; cinco verificações de tela com respostas controladas em celular/computador; leitura autenticada real de preferência/convite e duas inspeções dry-run com 7 elegíveis cada.
+- Aguarda publicação das telas e conferência de entrega/tap em aparelho Android real; nenhum envio manual, cobrança ou alteração de agentes/conversa da AURA.
+
 ## Incentivo anual — alcance aprovado
 - [x] Considerar atividade no ciclo atual, janela de sete dias e marco de 60 dias; preservar exclusões e cadência.
 - [x] Testar limites e fluxo, aplicar e conferir regra privada, implantar os quatro consumidores sem disparar ofertas manualmente.

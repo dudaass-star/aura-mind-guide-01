@@ -1,13 +1,11 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { z } from "npm:zod@3.25.76";
 import { canRecordPushEvent } from "../_shared/push-event-validation.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const BodySchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("promotional_preference"), enabled: z.boolean().optional() }),
   z.object({
     action: z.literal("register"),
     token: z.string().min(20).max(4096),
@@ -53,6 +51,15 @@ Deno.serve(async (req) => {
     if (!parsed.success) return json({ error: "Dados inválidos" }, 400);
 
     const admin = createClient(url, serviceKey);
+    if (parsed.data.action === 'promotional_preference') {
+      if (parsed.data.enabled !== undefined) {
+        const { error } = await admin.from('profiles').update({ promotional_push_disabled_at: parsed.data.enabled ? null : new Date().toISOString() }).eq('user_id', userId);
+        if (error) throw error;
+      }
+      const { data, error } = await admin.from('profiles').select('promotional_push_disabled_at').eq('user_id',userId).single();
+      if (error) throw error;
+      return json({ enabled: !data.promotional_push_disabled_at });
+    }
     if (parsed.data.action === "presence") {
       await admin.from("push_devices").update({
         is_foreground: parsed.data.foreground,

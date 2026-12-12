@@ -1,10 +1,12 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { enqueueWooviRecovery, recoveryPaymentBoundary, recoveryAlreadyHandled, voluntarilyCanceled } from '../_shared/woovi-recovery.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanPhoneNumber, getPhoneVariations } from "../_shared/zapi-client.ts";
 import { sendMessage, sendAudio, sendProactive } from "../_shared/whatsapp-provider.ts";
 import { getInstanceConfigForUser } from "../_shared/instance-helper.ts";
 import { sendDunningWhatsApp } from "../_shared/dunning-whatsapp.ts";
 import { routeNotification } from "../_shared/notification-router.ts";
-import { canRunWooviTask } from './woovi-task-policy.ts';
+import { canRunWooviTask, canRunLostMandateTask } from './woovi-task-policy.ts';
 import { recordAIUsage } from "../_shared/ai-usage.ts";
 import { shouldSkipTasterForHuman } from './taster-human-takeover.ts';
 import { deliverAnnualPush, scanAnnualOffers } from '../_shared/annual-upgrade.ts';
@@ -112,7 +114,8 @@ async function scheduleWooviRetryConfirm(
 async function cancelWooviRecovery(supabase: any, subscriptionId: string) {
   await supabase.from('scheduled_tasks')
     .update({ status: 'canceled', executed_at: new Date().toISOString() })
-    .in('task_type', ['woovi_cycle_recycle', 'woovi_next_cycle_cobr', 'woovi_recovery_offer', 'woovi_recovery_final', 'woovi_retry_confirm'])
+    .in('task_type', ['woovi_cycle_recycle', 'woovi_next_cycle_cobr', 'woovi_recovery_offer', 'woovi_recovery_final',
+  'woovi_recovery_offer', 'woovi_retry_confirm'])
     .eq('status', 'pending')
     .contains('payload', { subscription_id: subscriptionId });
 }
@@ -221,10 +224,6 @@ async function createShortLink(url: string, phone: string): Promise<string> {
   return url; // fallback to original URL
 }
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -307,7 +306,7 @@ Deno.serve(async (req) => {
         // Get user profile for phone and instance config
         const { data: profileRow, error: profileError } = await supabase
           .from('profiles')
-          .select('id, phone, name, whatsapp_instance_id, card_gateway, plan_expires_at')
+          .select('id,user_id,status,converted_at, phone, name, whatsapp_instance_id, card_gateway, plan_expires_at')
           .eq('user_id', task.user_id)
           .maybeSingle();
         if (profileError) throw profileError;
@@ -318,9 +317,14 @@ Deno.serve(async (req) => {
         if (isWooviRecovery) {
           const subscriptionId = String(payload.subscription_id || '');
           const { data: mandate, error: mandateError } = await supabase.from('woovi_subscriptions')
-            .select('user_id,status,replaced_by_subscription_id').eq('subscription_id', subscriptionId).maybeSingle();
+            .select('user_id,status,replaced_by_subscription_id,mandate_approved_at,created_at,entry_paid_at,subscription_id').eq('subscription_id', subscriptionId).maybeSingle();
           if (mandateError) throw mandateError;
-          if (!canRunWooviTask(profileRow, mandate, payload.source === 'mandate_never_authorized')) {
+          const voluntary = profileRow ? await voluntarilyCanceled(supabase, profileRow) : true;
+          const lostSource = ['mandate_lost_after_approval','loop_corrected_once','mandate_revoked_backfill'].includes(String(payload.source));
+          const boundary = mandate ? await recoveryPaymentBoundary(supabase, mandate) : null;
+          const laterPayment = boundary && Date.parse(boundary) > Date.parse(task.created_at);
+          if (voluntary || laterPayment || (!canRunWooviTask(profileRow, mandate, payload.source === 'mandate_never_authorized')
+              && !(lostSource && canRunLostMandateTask(profileRow, mandate, task.task_type, voluntary)))) {
             await cancelWooviRecovery(supabase, subscriptionId);
             const { error } = await supabase.from('scheduled_tasks')
               .update({ status: 'canceled', executed_at: new Date().toISOString() }).eq('id', task.id);
@@ -828,7 +832,7 @@ Deno.serve(async (req) => {
                 // lá: mantemos a régua de recuperação normal, 8 dias depois do
                 // vencimento, como em qualquer ciclo não pago.
                 if (lead > 12) {
-                  await supabase.from('scheduled_tasks').insert({
+                  await enqueueWooviRecovery(supabase, {
                     user_id: task.user_id,
                     task_type: 'woovi_recovery_offer',
                     execute_at: new Date(Date.now() + 8 * 24 * 3600 * 1000).toISOString(),
@@ -916,7 +920,7 @@ Deno.serve(async (req) => {
 
             // Fim da janela silenciosa (ou mandato já morto): abre a conversa
             // de oferta no próximo dia útil de marketing.
-            await supabase.from('scheduled_tasks').insert({
+            await enqueueWooviRecovery(supabase, {
               user_id: task.user_id,
               task_type: 'woovi_recovery_offer',
               execute_at: new Date(Date.now() + 60 * 1000).toISOString(),
@@ -961,7 +965,7 @@ Deno.serve(async (req) => {
                 .contains('payload', { subscription_id: subscriptionId })
                 .limit(1);
               if (!offerPendente?.length) {
-                await supabase.from('scheduled_tasks').insert({
+                await enqueueWooviRecovery(supabase, {
                   user_id: task.user_id,
                   task_type: 'woovi_recovery_offer',
                   execute_at: new Date(Date.now() + 60 * 1000).toISOString(),
@@ -1060,7 +1064,7 @@ Deno.serve(async (req) => {
               break;
             }
 
-            await supabase.from('scheduled_tasks').insert({
+            await enqueueWooviRecovery(supabase, {
               user_id: task.user_id,
               task_type: 'woovi_recovery_offer',
               execute_at: new Date(Date.now() + offerInDays * 24 * 3600 * 1000).toISOString(),
@@ -1162,7 +1166,7 @@ Deno.serve(async (req) => {
               if (Array.isArray(pending) && pending.length > 0) break;
 
               if (!win.allowed && !win.retryAt) {
-                await supabase.from('scheduled_tasks').insert({
+                await enqueueWooviRecovery(supabase, {
                   user_id: task.user_id,
                   task_type: 'woovi_recovery_offer',
                   execute_at: new Date(Date.now() + 60 * 1000).toISOString(),
@@ -1236,9 +1240,9 @@ Deno.serve(async (req) => {
               `📨 woovi_recovery_offer #${step} tier=${offerRes.tier} sent=${offerRes.sent} skip=${offerRes.skipped ?? '-'}`,
             );
 
-            if (step === 1) {
+            if (step === 1 && !payload.single_offer && !['mandate_lost_after_approval','loop_corrected_once','mandate_revoked_backfill'].includes(String(payload.source)) && offerRes.sent) {
               // Reforço com o degrau seguinte (Lite) em D+3.
-              await supabase.from('scheduled_tasks').insert({
+              await enqueueWooviRecovery(supabase, {
                 user_id: task.user_id,
                 task_type: 'woovi_recovery_offer',
                 execute_at: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
@@ -1246,6 +1250,9 @@ Deno.serve(async (req) => {
                 payload: { ...payload, offer_step: 2 },
               });
             } else {
+              const { data: finalPending, error: finalError } = await supabase.from('scheduled_tasks').select('id').eq('task_type','woovi_recovery_final').in('status',['pending','executing','executed','completed']).contains('payload',{subscription_id:subscriptionId}).gt('created_at',payload.recovery_payment_boundary || '1970-01-01T00:00:00Z').limit(1);
+              if (finalError) throw finalError;
+              if (finalPending?.length) break;
               await supabase.from('scheduled_tasks').insert({
                 user_id: task.user_id,
                 task_type: 'woovi_recovery_final',
@@ -1262,7 +1269,9 @@ Deno.serve(async (req) => {
             // Esgotado tudo: aí sim marca a inadimplência e encerra o mandato.
             const { findUnpaidInstallment, wooviFetch } = await import('../_shared/woovi.ts');
             const subscriptionId = String(payload.subscription_id || '');
-            const stillUnpaid = await findUnpaidInstallment(subscriptionId);
+            const { data: finalMandate } = await supabase.from('woovi_subscriptions').select('status').eq('subscription_id', subscriptionId).maybeSingle();
+            const alreadyDead = ['CANCELADA','REJEITADA'].includes(String(finalMandate?.status));
+            const stillUnpaid = alreadyDead ? true : await findUnpaidInstallment(subscriptionId);
             if (!stillUnpaid) {
               console.log(`✅ woovi ${subscriptionId} regularizado antes do encerramento`);
               break;
@@ -1270,7 +1279,7 @@ Deno.serve(async (req) => {
             // A Woovi só cancela mandato com PUT .../cancel (DELETE devolve 405).
             // Se ela recusar, NÃO marcamos CANCELADA: mandato vivo com status
             // morto sai do radar da auditoria e pode debitar sem contrato local.
-            const canceled = await wooviFetch(
+            const canceled = alreadyDead ? { ok: true, status: 200 } : await wooviFetch(
               `/api/v1/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
               { method: 'PUT' },
             ).catch(() => null);
@@ -1475,6 +1484,11 @@ Deno.serve(async (req) => {
             failed++;
             continue;
           }
+        }
+        if (task.task_type === 'notification_delivery' && ['winback_product_news','winback_weekly'].includes(String(task.payload?.type))) {
+          await supabase.from('notification_deliveries').update({ status:'failed',metadata:{reason:'one_attempt_failed'} }).eq('id',task.payload?.scheduledDeliveryId).eq('user_id',task.user_id);
+          await supabase.from('scheduled_tasks').update({status:'failed',executed_at:new Date().toISOString()}).eq('id',task.id);
+          failed++; continue;
         }
         if (task.task_type === 'notification_delivery') {
           const attempt = Number(task.payload?.delivery_retry_attempt || 0);

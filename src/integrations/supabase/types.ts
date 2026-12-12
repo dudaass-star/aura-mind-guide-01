@@ -3113,6 +3113,7 @@ export type Database = {
           preferred_session_time: string | null
           preferred_support_style: string | null
           primary_topic: string | null
+          promotional_push_disabled_at: string | null
           schedule_reminder_first_sent_at: string | null
           schedule_reminder_urgent_sent_at: string | null
           sessions_paused_until: string | null
@@ -3213,6 +3214,7 @@ export type Database = {
           preferred_session_time?: string | null
           preferred_support_style?: string | null
           primary_topic?: string | null
+          promotional_push_disabled_at?: string | null
           schedule_reminder_first_sent_at?: string | null
           schedule_reminder_urgent_sent_at?: string | null
           sessions_paused_until?: string | null
@@ -3312,6 +3314,7 @@ export type Database = {
           preferred_session_time?: string | null
           preferred_support_style?: string | null
           primary_topic?: string | null
+          promotional_push_disabled_at?: string | null
           schedule_reminder_first_sent_at?: string | null
           schedule_reminder_urgent_sent_at?: string | null
           sessions_paused_until?: string | null
@@ -6079,6 +6082,15 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      enqueue_woovi_recovery: {
+        Args: {
+          _execute_at: string
+          _payload: Json
+          _subscription_id: string
+          _user_id: string
+        }
+        Returns: boolean
       }
       get_admin_metrics_snapshot_secret: {
         Args: Record<PropertyKey, never>

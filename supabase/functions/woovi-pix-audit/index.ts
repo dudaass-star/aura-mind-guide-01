@@ -1,3 +1,5 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { enqueueWooviRecovery, recoveryPaymentBoundary, recoveryAlreadyHandled, voluntarilyCanceled } from '../_shared/woovi-recovery.ts';
 // Edge function (cron): auditoria/reconciliação do trilho PIX Automático da Woovi
 // na jornada COMPOSTA (cobrança de entrada `cob` + mandato `rec` no mesmo QR).
 //
@@ -29,10 +31,6 @@ import { sendProactive } from "../_shared/whatsapp-provider.ts";
 import { normalizeBrazilianPhone } from "../_shared/zapi-client.ts";
 import { installmentAliases } from "../_shared/woovi-recurring-payment.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 // Tempo mínimo antes de cutucar: dá folga pra quem está no meio do fluxo do banco.
 const PARTIAL_GRACE_MINUTES = 20;
@@ -223,8 +221,13 @@ async function openReauthOffer(
   const { authUid, subscriptionId, source, urgent } = opts;
   if (!authUid || !subscriptionId) return "sem_perfil";
 
+  const { data: current, error: currentError } = await supabase.from('woovi_subscriptions').select('subscription_id,created_at,entry_paid_at,mandate_approved_at').eq('subscription_id',subscriptionId).maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) return 'sem_mandato';
+  const boundary = await recoveryPaymentBoundary(supabase,current);
   const { data: pending } = await supabase.from("scheduled_tasks")
     .select("id, execute_at")
+    .gt('created_at',boundary)
     .in("task_type", ["woovi_recovery_offer", "woovi_recovery_final"])
     .eq("status", "pending")
     .contains("payload", { subscription_id: subscriptionId })
@@ -242,7 +245,7 @@ async function openReauthOffer(
     return "antecipada";
   }
 
-  await supabase.from("scheduled_tasks").insert({
+  const created = await enqueueWooviRecovery(supabase, {
     user_id: authUid,
     task_type: "woovi_recovery_offer",
     execute_at: new Date(Date.now() + 60 * 1000).toISOString(),
@@ -255,7 +258,7 @@ async function openReauthOffer(
       urgent,
     },
   });
-  return "criada";
+  return created ? "criada" : "ja_tratada";
 }
 
 
@@ -406,7 +409,7 @@ Deno.serve(async (req) => {
     for (const sub of (skipVarreduras ? [] : composed) || []) {
       const created = String(sub.created_at || "");
       if (created > graceBefore) continue;
-      const approved = MANDATE_ACTIVE_STATUSES.includes(String(sub.status));
+      const approved = !!sub.mandate_approved_at || MANDATE_ACTIVE_STATUSES.includes(String(sub.status));
       const entryPaid = !!sub.entry_paid_at;
 
       // ---- 1a) Mandato aprovado, entrada não paga -------------------------
@@ -499,13 +502,15 @@ Deno.serve(async (req) => {
               .from("profiles").select("user_id").eq("id", sub.user_id).maybeSingle();
             authUid = (p?.user_id as string) || null;
           }
+          const boundary = await recoveryPaymentBoundary(supabase,sub);
           const { data: pending } = await supabase.from("scheduled_tasks")
             .select("id").eq("task_type", "woovi_recovery_offer")
-            .in("status", ["pending", "executing", "completed"])
+            .gt('created_at',boundary)
+            .in("status", ["pending", "executing", "completed", "executed", "canceled"])
             .contains("payload", { subscription_id: sub.subscription_id }).limit(1);
           const already = Array.isArray(pending) && pending.length > 0;
           if (authUid && !already && !dryRun) {
-            await supabase.from("scheduled_tasks").insert({
+            await enqueueWooviRecovery(supabase, {
               user_id: authUid,
               task_type: "woovi_recovery_offer",
               execute_at: new Date().toISOString(),
@@ -609,7 +614,7 @@ Deno.serve(async (req) => {
     const REVOKED = ["CANCELADA", "REJEITADA", "EXPIRADA", "CANCELLED", "REJECTED", "EXPIRED"];
     let liveQuery = supabase
       .from("woovi_subscriptions")
-      .select("id, user_id, subscription_id, customer_phone, customer_email, status, plan, value_cents, reauth_notified_at, mandate_approved_at")
+      .select("id, user_id, subscription_id, customer_phone, customer_email, status, plan, value_cents, reauth_notified_at, mandate_approved_at, entry_paid_at, created_at")
       .in("status", MANDATE_ACTIVE_STATUSES)
       .is("replaced_by_subscription_id", null)
       .not("subscription_id", "is", null);
@@ -670,7 +675,7 @@ Deno.serve(async (req) => {
             acao = await openReauthOffer(supabase, {
               authUid: authUserId,
               subscriptionId: String(sub.subscription_id),
-              source: "mandate_not_approved",
+              source: sub.mandate_approved_at ? "mandate_lost_after_approval" : "mandate_not_approved",
               urgent,
             });
             if (acao === "criada" || acao === "antecipada") {
@@ -690,60 +695,20 @@ Deno.serve(async (req) => {
       }
       if (!REVOKED.includes(remoteStatus)) continue;
 
-      // Cancelamento pedido no nosso portal já marca o profile — não é churn silencioso.
-      // ATENÇÃO: woovi_subscriptions.user_id guarda o ID DA LINHA de profiles
-      // (é assim que o webhook-woovi grava), não o uid de autenticação.
-      const { authUid, status: profileStatus } = await resolveAuthUid(supabase, sub);
-      const userStillActive = ["active", "trial", "trialing", "past_due"].includes(String(profileStatus));
-
+      const { authUid, planExpiresAt, status: profileStatus } = await resolveAuthUid(supabase,sub);
+      const { data: currentProfile, error: profileError } = await supabase.from('profiles').select('user_id,status,converted_at').eq('user_id',authUid).maybeSingle();
+      if (profileError) throw profileError;
+      if (!currentProfile || await voluntarilyCanceled(supabase,currentProfile)) continue;
+      const boundary = await recoveryPaymentBoundary(supabase,sub);
       if (!dryRun) {
-        await supabase.from("woovi_subscriptions").update({
-          status: "CANCELADA",
-          last_error: `Mandato ${remoteStatus} no banco do pagador (detectado pela auditoria)`,
-        }).eq("id", sub.id);
-        // Mandato morto não tem o que cobrar: encerra a cadência silenciosa
-        // para o cliente não receber a oferta duas vezes (aqui e no dunning).
-        await supabase.from("scheduled_tasks")
-          .update({ status: "canceled", executed_at: new Date().toISOString() })
-          .in("task_type", [
-            "woovi_cycle_recycle", "woovi_next_cycle_cobr",
-            "woovi_recovery_offer", "woovi_recovery_final",
-          ])
-          .eq("status", "pending")
-          .contains("payload", { subscription_id: sub.subscription_id });
+        await supabase.from('woovi_subscriptions').update({status:'CANCELADA',last_error:`Mandato ${remoteStatus} no banco do pagador (detectado pela auditoria)`}).eq('id',sub.id);
+        await cancelCycleTasks(supabase,String(sub.subscription_id));
       }
-
-      let sent = false;
-      if (userStillActive && !sub.reauth_notified_at) {
-        // Quem estava ativo e teve o mandato derrubado no banco volta pelo
-        // primeiro degrau da escada de retenção (30% off), não pelo preço
-        // cheio de /v2.
-        let offerLink = "https://olaaura.com.br/v2";
-        if (authUid) {
-          await supabase.from("user_portal_tokens")
-            .upsert({ user_id: authUid }, { onConflict: "user_id" });
-          const { data: tk } = await supabase.from("user_portal_tokens")
-            .select("token").eq("user_id", authUid).maybeSingle();
-          if (tk?.token) {
-            offerLink = `https://olaaura.com.br/cancelar?t=${tk.token}&offer=discount_30`;
-          }
-        }
-        const text = [
-          "Oi! O débito automático da sua assinatura foi cancelado no seu banco, então a próxima renovação não vai acontecer.",
-          `Se você quiser continuar comigo, dá pra reautorizar em 1 minuto aqui: ${offerLink}`,
-          "Se foi você que cancelou de propósito, tudo bem — só me avisa que eu paro de te lembrar.",
-        ].join("\n\n");
-        if (!dryRun) {
-          sent = await notify(supabase, sub, text);
-          await supabase.from("woovi_subscriptions")
-            .update({ reauth_notified_at: new Date().toISOString() })
-            .eq("id", sub.id);
-        }
+      let acao = 'ja_tratada';
+      if (!recoveryAlreadyHandled(sub.reauth_notified_at,boundary)) {
+        acao = dryRun ? 'dryRun' : await openReauthOffer(supabase,{authUid,subscriptionId:String(sub.subscription_id),source:sub.mandate_approved_at?'mandate_lost_after_approval':'mandate_not_approved',urgent:accessEndsSoon(planExpiresAt)});
       }
-      report.reautorizacao.push({
-        sub: sub.subscription_id, email: sub.customer_email,
-        remoteStatus, userStillActive, sent, dryRun,
-      });
+      report.reautorizacao.push({sub:sub.subscription_id,email:sub.customer_email,remoteStatus,profileStatus,acao,dryRun});
     }
 
     // ---- 4b) Recusados/cancelados que nunca foram avisados ------------------
@@ -762,7 +727,6 @@ Deno.serve(async (req) => {
       .in("status", ["REJEITADA", "CANCELADA", "EXPIRADA"])
       .is("replaced_by_subscription_id", null)
       .not("subscription_id", "is", null)
-      .is("reauth_notified_at", null)
       .not("entry_paid_at", "is", null)
       .gte("entry_paid_at", reauthSince)
       .order("entry_paid_at", { ascending: false })
@@ -772,7 +736,11 @@ Deno.serve(async (req) => {
     for (const sub of (skipVarreduras ? [] : deadSubs) || []) {
       const { authUid: deadUid, planExpiresAt, status: pstatus } = await resolveAuthUid(supabase, sub);
       // Quem já pediu cancelamento no portal não é abordado de novo.
-      if (String(pstatus) === "canceled_by_user") continue;
+      const { data: recoveryProfile, error: recoveryProfileError } = await supabase.from('profiles').select('user_id,status,converted_at').eq('user_id', deadUid).maybeSingle();
+      if (recoveryProfileError) throw recoveryProfileError;
+      if (!recoveryProfile || await voluntarilyCanceled(supabase, recoveryProfile)) continue;
+      const boundary = await recoveryPaymentBoundary(supabase, sub);
+      if (recoveryAlreadyHandled(sub.reauth_notified_at, boundary)) continue;
       const urgent = accessEndsSoon(planExpiresAt);
       let acao = "dryRun";
       if (!dryRun) {
@@ -780,7 +748,7 @@ Deno.serve(async (req) => {
         acao = await openReauthOffer(supabase, {
           authUid: deadUid,
           subscriptionId: String(sub.subscription_id),
-          source: "mandate_revoked_backfill",
+          source: "mandate_lost_after_approval",
           urgent,
         });
         if (acao === "criada" || acao === "antecipada") {

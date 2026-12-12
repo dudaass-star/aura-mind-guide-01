@@ -3,6 +3,8 @@ import { Bell, BellOff, ExternalLink, Loader2, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { disablePushNotifications, enablePushNotifications, getPushPermission, isIosPushInstallRequired, refreshNativePushPermission, type PushActivationResult } from "@/lib/push-notifications";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { isNativeApp } from "@/lib/native-platform";
 import { supabasePortal } from "@/integrations/supabase/portal-client";
 
@@ -22,6 +24,9 @@ const messages: Record<Exclude<PushActivationResult["status"], "registered">, st
 };
 
 export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }: Props) {
+  const [promotional, setPromotional] = useState(true);
+  const [preferenceBusy, setPreferenceBusy] = useState(false);
+  const [preferenceError, setPreferenceError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PushActivationResult | null>(null);
   const [, refresh] = useState(0);
@@ -31,6 +36,11 @@ export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }:
   useEffect(() => {
     if (open) {
       setResult(null);
+      setPreferenceBusy(true); setPreferenceError('');
+      void supabasePortal.functions.invoke('register-push-device', { body: { action: 'promotional_preference' } }).then(({data,error}) => {
+        if (error || typeof data?.enabled !== 'boolean') setPreferenceError('Não foi possível carregar sua preferência. Tente novamente.');
+        else setPromotional(data.enabled);
+      }).catch(() => setPreferenceError('Não foi possível carregar sua preferência.')).finally(() => setPreferenceBusy(false));
       void refreshNativePushPermission().then(() => refresh((value) => value + 1)).catch(() => {});
       void supabasePortal.functions.invoke("register-push-device", { body: { action: "event", eventType: "invite_shown" } });
     }
@@ -87,6 +97,22 @@ export function PushNotificationsDialog({ open, onOpenChange, onInstallNeeded }:
           </div>
         )}
 
+        <div className="space-y-2 border-y border-border py-4">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="promotional-push">Ofertas e novidades</Label>
+            <Switch id="promotional-push" checked={promotional} disabled={preferenceBusy || !!preferenceError} onCheckedChange={async (enabled) => {
+              setPreferenceBusy(true); setPreferenceError('');
+              try {
+                const {data,error} = await supabasePortal.functions.invoke('register-push-device',{body:{action:'promotional_preference',enabled}});
+                if (error || data?.enabled !== enabled) throw new Error();
+                setPromotional(enabled);
+              } catch { setPreferenceError('Não foi possível guardar sua escolha. Feche e tente novamente.'); }
+              finally { setPreferenceBusy(false); }
+            }} />
+          </div>
+          <p className="text-xs text-muted-foreground">Convites de volta, plano anual e novidades por notificação. Não altera seus avisos de serviço nem mensagens de pagamento.</p>
+          {preferenceError && <p role="alert" className="text-sm text-destructive">{preferenceError}</p>}
+        </div>
         <div className="mt-2 space-y-2">
           {!enabled && status !== "registered" && (
             <Button type="button" className="h-11 w-full font-body" onClick={() => void activate()} disabled={loading}>

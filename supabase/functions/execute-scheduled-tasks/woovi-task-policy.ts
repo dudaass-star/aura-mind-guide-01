@@ -10,3 +10,11 @@ export function canRunWooviTask(
     && (['APROVADA', 'ATIVA'].includes(String(mandate.status).toUpperCase())
       || (allowPending && ['CRIADA', 'PENDENTE'].includes(String(mandate.status).toUpperCase())));
 }
+// Somente oferta e conclusão local podem tratar um mandato perdido; nunca novo débito.
+export function canRunLostMandateTask(profile: any, mandate: any, taskType: string, voluntary: boolean): boolean {
+  return !voluntary && ['woovi_recovery_offer','woovi_recovery_final'].includes(taskType)
+    && !!profile && !!mandate && profile.id === mandate.user_id
+    && (!profile.card_gateway || profile.card_gateway === 'woovi')
+    && !mandate.replaced_by_subscription_id && !!mandate.mandate_approved_at
+    && ['REJEITADA','CANCELADA'].includes(String(mandate.status).toUpperCase());
+}

@@ -1,5 +1,5 @@
 import { eligibleWinback, cancellationEnd, winbackSegment, winbackStage, winbackTier } from './winback-policy.ts';
-export async function readWinbackContext(db: any, userId: string) {
+export async function readWinbackContext(db: any, userId: string, allowNews = false) {
   const { data: profile, error } = await db.from('profiles').select('id,user_id,name,phone,email,status,plan,plan_tier,billing_cycle,card_gateway,canceled_at,plan_expires_at,payment_failed_at,converted_at,last_user_message_at,winback_opted_out_at,winback_d3_sent_at,winback_d14_sent_at,winback_d30_sent_at').eq('user_id', userId).maybeSingle();
   if (error) throw error;
   if (!profile || !eligibleWinback(profile)) return null;
@@ -11,7 +11,7 @@ export async function readWinbackContext(db: any, userId: string) {
   const { data: feedback, error: feedbackError } = await feedbackQuery.maybeSingle();
   if (feedbackError) throw feedbackError;
   const segment = winbackSegment(feedback?.reason || null, Boolean(profile.payment_failed_at));
-  if (segment === 'excluded') return null;
+  if (segment === 'excluded' && !allowNews) return null;
   // Não confundir autorização ainda aguardando aprovação com cancelamento definitivo.
   if (profile.card_gateway === 'woovi') {
     const { data: mandate, error: mandateError } = await db.from('woovi_subscriptions').select('status').eq('user_id', profile.id).is('replaced_by_subscription_id', null).order('created_at', { ascending: false }).limit(1).maybeSingle();

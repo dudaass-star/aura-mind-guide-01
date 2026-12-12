@@ -1,3 +1,4 @@
+import { winbackWhatsappAllowed } from './winback-cadence.ts';
 import { readWinbackContext } from "./winback-context.ts";
 import { winbackPush, winbackTier, weeklyCopy } from "./winback-policy.ts";
 import { sendPushToUser } from "./push-notifications.ts";
@@ -29,6 +30,8 @@ type NotificationRequest = {
   fallback?: "whatsapp" | "none";
   scheduledDeliveryId?: string;
   first14StateAlreadyValidated?: boolean;
+  pushCopy?: { title: string; body: string };
+  noPushOnlyWhatsapp?: boolean;
 };
 
 const SAFE_PUSH_COPY = {
@@ -46,6 +49,9 @@ const SAFE_PUSH_COPY = {
   winback_d3: () => ({ title: "Olá Aura", body: "Seu espaço continua aqui." }),
   winback_d14: () => ({ title: "Olá Aura", body: "Um convite para retomar." }),
   winback_d30: () => ({ title: "Olá Aura", body: "Plano Lite por R$ 19,90/mês." }),
+  winback_product_news: () => ({ title: 'Novidades na Olá Aura', body: 'Conheça as novas orações na voz da AURA. Toque para explorar.' }),
+  winback_d60: () => ({ title: 'Um convite para voltar', body: 'Conheça o Plano Lite por R$ 19,90/mês.' }),
+  winback_january: () => ({ title: 'Um novo ano, no seu ritmo', body: 'Confira seu convite de volta à Olá Aura.' }),
   winback_weekly: () => ({ title: "Olá Aura", body: "Um espaço para você." }),
   first14_progress: () => ({ title: "Seu percurso começa a ganhar forma", body: "Veja o que já ficou registrado na sua experiência com a AURA." }),
 } as const;
@@ -104,7 +110,7 @@ async function scheduleDelivery(
 
 export async function routeNotification(supabase: any, request: NotificationRequest): Promise<RoutedNotificationResult> {
   const winback = request.type.startsWith("winback_");
-  const context = winback ? await readWinbackContext(supabase, request.userId) : null;
+  const context = winback ? await readWinbackContext(supabase, request.userId, request.type === 'winback_product_news') : null;
   if (winback && !context) return { success: true, channel: "none", reason: "winback_ineligible" };
   const priority = request.priority || "normal";
   const scopedIdempotencyKey = `${request.userId}:${request.idempotencyKey}`;
@@ -183,6 +189,17 @@ export async function routeNotification(supabase: any, request: NotificationRequ
   }
   if (deliveryError || !delivery) throw deliveryError || new Error("Falha ao registrar entrega");
 
+  // As preferências não adiam o domingo para outro dia nem a campanha para fora de janeiro.
+  const brtNow = new Date(Date.now()-10800000);
+  if (request.type === 'winback_weekly' && (brtNow.getUTCDay() !== 0 || brtNow.getUTCHours() !== 20 || brtNow.getUTCMinutes() < 30)) {
+    await supabase.from('notification_deliveries').update({ status:'suppressed',selected_channel:'none',metadata:{reason:'weekly_window_ended'} }).eq('id',delivery.id);
+    return {success:true,channel:'none',reason:'weekly_window_ended'};
+  }
+  if (request.type === 'winback_january' && (brtNow.getUTCMonth() !== 0 || brtNow.getUTCDate() > 7)) {
+    await supabase.from('notification_deliveries').update({ status:'suppressed',selected_channel:'none',metadata:{reason:'january_window_ended'} }).eq('id',delivery.id);
+    return {success:true,channel:'none',reason:'january_window_ended'};
+  }
+
   if (actionFromNotificationType(request.type) && !request.first14StateAlreadyValidated && !(await isFirst14NotificationCurrent(supabase, request.userId, request.type))) {
     await supabase.from("notification_deliveries").update({
       selected_channel: "none",
@@ -235,15 +252,27 @@ export async function routeNotification(supabase: any, request: NotificationRequ
     }
   }
 
+  if (winback && context?.profile.last_user_message_at && Date.now()-Date.parse(context.profile.last_user_message_at)<86400000) {
+    if (request.type === 'winback_d60' && !request.scheduledDeliveryId) {
+      const earliest = new Date(Date.parse(context.profile.last_user_message_at)+86400000+60000);
+      const planned = nextPreferredDeliveryAt(personalization.preferredHourBrt, request.userId, earliest);
+      planned.setTime(Math.max(earliest.getTime(),planned.getTime()));
+      if (await scheduleDelivery(supabase,request,delivery.id,planned,'recent_interaction')) return {success:true,channel:'none',reason:'scheduled_after_interaction'};
+    }
+    await supabase.from('notification_deliveries').update({status:'suppressed',selected_channel:'none',metadata:{reason:'recent_interaction'}}).eq('id',delivery.id);
+    return {success:true,channel:'none',reason:'recent_interaction'};
+  }
+  let pushFailure: Record<string, unknown> = {};
+  let pushReason: string | undefined;
   const silentHours = isSilentHours();
   const mayNotifyNow = !silentHours || request.priority === "high";
   // Lembretes de sessão de alta prioridade preservam a entrega no horário agendado.
   if (mayNotifyNow) {
     const stage = request.type === "winback_d3" ? "d3" : request.type === "winback_d14" ? "d14" : "d30";
-    const safeCopy = context ? request.type === "winback_weekly"
+    const safeCopy = request.pushCopy || (context ? request.type === "winback_weekly"
       ? { title: context.profile.name?.trim().split(/\s+/)[0] ? `${context.profile.name.trim().split(/\s+/)[0]}, um convite para você` : "Um convite para você", body: weeklyCopy[Math.floor((Date.now() - (context.end || Date.now())) / (7 * 86400000)) % weeklyCopy.length] }
       : winbackPush(stage, context.segment, winbackTier(stage, context.segment, context.profile.card_gateway || ''), context.profile.name || '')
-      : SAFE_PUSH_COPY[request.type](request.firstName);
+      : SAFE_PUSH_COPY[request.type](request.firstName));
     const push = await sendPushToUser(supabase, request.userId, {
       title: safeCopy.title,
       body: safeCopy.body,
@@ -251,12 +280,14 @@ export async function routeNotification(supabase: any, request: NotificationRequ
       type: request.type,
       deliveryId: delivery.id,
     });
+    pushReason = push.reason;
+    pushFailure = { push_reason: push.reason || null, ...push.diagnostics };
     if (push.sent > 0) {
       await supabase.from("notification_deliveries").update({
         selected_channel: "push",
         status: "sent",
-        metadata: { privacy_safe: true, devices_sent: push.sent,
-          ...(winback && request.fallback !== "none" ? { fallback_text: request.whatsappText, fallback_due_at: new Date(Date.now() + 48 * 3600000).toISOString(), offer_sent_at: new Date().toISOString() } : {}),
+        metadata: { privacy_safe: true, devices_sent: push.sent, ...push.diagnostics,
+          ...(winback && request.fallback !== "none" && !request.noPushOnlyWhatsapp ? { fallback_text: request.whatsappText, fallback_due_at: new Date(Date.now() + 48 * 3600000).toISOString(), offer_sent_at: new Date().toISOString() } : {}),
         },
       }).eq("id", delivery.id);
       await supabase.from("push_notification_events").insert({
@@ -269,7 +300,7 @@ export async function routeNotification(supabase: any, request: NotificationRequ
       return { success: true, channel: "push" };
     }
     if (push.reason === "app_visible") {
-      await supabase.from("notification_deliveries").update({ selected_channel: "in_app", status: "suppressed", metadata: { reason: "app_visible" } }).eq("id", delivery.id);
+      await supabase.from("notification_deliveries").update({ selected_channel: "in_app", status: "suppressed", metadata: { ...pushFailure, reason: "app_visible" } }).eq("id", delivery.id);
       await supabase.from("push_notification_events").insert({
         user_id: request.userId,
         delivery_id: delivery.id,
@@ -289,9 +320,11 @@ export async function routeNotification(supabase: any, request: NotificationRequ
       return { success: true, channel: "none", reason: "scheduled_after_silent_hours" };
     }
   }
-  if (silentHours || request.fallback === "none") {
-    const reason = silentHours ? "silent_hours" : "push_unavailable";
-    await supabase.from("notification_deliveries").update({ selected_channel: "none", status: "suppressed", metadata: { reason } }).eq("id", delivery.id);
+  const age = context?.end ? (Date.now()-context.end)/86400000 : 0;
+  if (silentHours || request.fallback === "none" || (winback && !winbackWhatsappAllowed(age,request.type.replace('winback_',''),pushReason==='no_devices'))
+      || pushReason === 'promotional_push_disabled' || (request.noPushOnlyWhatsapp && pushReason !== 'no_devices')) {
+    const reason = silentHours ? 'silent_hours' : winback && age > 90 ? 'winback_after_d90' : pushReason || 'push_unavailable';
+    await supabase.from("notification_deliveries").update({ selected_channel: "none", status: "suppressed", metadata: { ...pushFailure, reason } }).eq("id", delivery.id);
     return { success: true, channel: "none", reason };
   }
 
@@ -299,7 +332,7 @@ export async function routeNotification(supabase: any, request: NotificationRequ
     await supabase.from("notification_deliveries").update({
       selected_channel: "none",
       status: "suppressed",
-      metadata: { reason: "whatsapp_unavailable" },
+      metadata: { ...pushFailure, reason: "whatsapp_unavailable" },
     }).eq("id", delivery.id);
     return { success: true, channel: "none", reason: "whatsapp_unavailable" };
   }
@@ -316,7 +349,7 @@ export async function routeNotification(supabase: any, request: NotificationRequ
   await supabase.from("notification_deliveries").update({
     selected_channel: "whatsapp",
     status: whatsapp.success ? "sent" : "failed",
-    metadata: whatsapp.success ? { fallback: true } : { fallback: true, error: whatsapp.error?.slice(0, 300) },
+    metadata: whatsapp.success ? { ...pushFailure, fallback: true, fallback_kind: 'immediate' } : { ...pushFailure, fallback: true, fallback_kind: 'immediate', error: whatsapp.error?.slice(0, 300) },
   }).eq("id", delivery.id);
   await supabase.from("push_notification_events").insert({
     user_id: request.userId,

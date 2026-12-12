@@ -1,3 +1,5 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { enqueueWooviRecovery } from '../_shared/woovi-recovery.ts';
 // Edge function: webhook da Woovi/OpenPix — trilho PIX Automático (Bacen), Jornada 3.
 //
 // Eventos que importam (a Woovi envia tudo para a mesma URL):
@@ -34,11 +36,6 @@ import {
   MANDATE_ACTIVE_STATUSES,
 } from "../_shared/woovi.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-};
 
 const PLAN_NAMES: Record<string, string> = {
   essencial: "Essencial", direcao: "Direção", transformacao: "Transformação", oracoes: "Orações e Meditações",
@@ -1051,7 +1048,7 @@ Deno.serve(async (req) => {
                     .contains("payload", { subscription_id: sub.subscription_id })
                     .limit(1);
                   if (!pend?.length) {
-                    await supabase.from("scheduled_tasks").insert({
+                    await enqueueWooviRecovery(supabase, {
                       user_id: prof.user_id,
                       task_type: "woovi_recovery_offer",
                       execute_at: new Date(Date.now() + 60 * 1000).toISOString(),

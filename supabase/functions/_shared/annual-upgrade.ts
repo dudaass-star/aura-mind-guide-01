@@ -81,7 +81,7 @@ export async function deliverAnnualPush(admin: any, userId: string, offerId: str
     const status = result.sent > 0 ? 'sent' : result.reason === 'delivery_failed' ? 'failed' : 'suppressed';
     const { error: updateError } = await admin.from('annual_upgrade_offers').update({ push_status: status }).eq('id', offerId);
     if (updateError) throw updateError;
-    await admin.from('notification_deliveries').update({ status, selected_channel: result.sent > 0 ? 'push' : 'none', metadata: { privacy_safe: true, reason: result.reason || null } }).eq('id', delivery.id);
+    await admin.from('notification_deliveries').update({ status, selected_channel: result.sent > 0 ? 'push' : 'none', metadata: { privacy_safe: true, reason: result.reason || null, ...result.diagnostics } }).eq('id', delivery.id);
   } catch (error) {
     await admin.from('annual_upgrade_offers').update({ push_status: 'failed' }).eq('id', offerId);
     await admin.from('notification_deliveries').update({ status: 'failed', selected_channel: 'none' }).eq('id', delivery.id);
