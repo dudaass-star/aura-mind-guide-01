@@ -1,8 +1,23 @@
 import {test,expect} from 'bun:test';
+import {readFileSync} from 'node:fs';
 import {canRunLostMandateTask,canRunWooviTask} from '../supabase/functions/execute-scheduled-tasks/woovi-task-policy';
 import {recoveryAlreadyHandled,recoveryPaymentBoundary,enqueueWooviRecovery,voluntarilyCanceled} from '../supabase/functions/_shared/woovi-recovery';
 const profile={id:'p',user_id:'auth',card_gateway:'woovi'};
 const mandate={user_id:'p',status:'CANCELADA',mandate_approved_at:'2026-12-01',replaced_by_subscription_id:null};
+test('mandate_revoked_webhook entra na exceção sem liberar débito ou cancelamento voluntário',()=>{
+  const source=readFileSync(new URL('../supabase/functions/execute-scheduled-tasks/index.ts',import.meta.url),'utf8');
+  const expression=source.match(/const lostSource = ([^;]+);/)?.[1];
+  expect(expression).toBeDefined();
+  const lostSource=new Function('payload',`return ${expression}`)({source:'mandate_revoked_webhook'});
+  expect(lostSource).toBe(true);
+  const allowed=(type:string,voluntary=false,laterPayment=false)=>!voluntary && !laterPayment
+    && (canRunWooviTask(profile,mandate,false) || (lostSource && canRunLostMandateTask(profile,mandate,type,voluntary)));
+  expect(allowed('woovi_recovery_offer')).toBe(true);
+  expect(allowed('woovi_recovery_final')).toBe(true);
+  expect(allowed('woovi_cycle_recycle')).toBe(false);
+  expect(allowed('woovi_recovery_offer',true)).toBe(false);
+  expect(allowed('woovi_recovery_offer',false,true)).toBe(false);
+});
 test('mandato morto só permite reautorização comprovada e encerramento local',()=>{
   expect(canRunWooviTask(profile,mandate,true)).toBe(false);
   for(const status of ['CANCELADA','REJEITADA']) {

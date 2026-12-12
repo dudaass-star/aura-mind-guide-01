@@ -320,7 +320,7 @@ Deno.serve(async (req) => {
             .select('user_id,status,replaced_by_subscription_id,mandate_approved_at,created_at,entry_paid_at,subscription_id').eq('subscription_id', subscriptionId).maybeSingle();
           if (mandateError) throw mandateError;
           const voluntary = profileRow ? await voluntarilyCanceled(supabase, profileRow) : true;
-          const lostSource = ['mandate_lost_after_approval','loop_corrected_once','mandate_revoked_backfill'].includes(String(payload.source));
+          const lostSource = ['mandate_lost_after_approval','mandate_revoked_webhook','loop_corrected_once','mandate_revoked_backfill'].includes(String(payload.source));
           const boundary = mandate ? await recoveryPaymentBoundary(supabase, mandate) : null;
           const laterPayment = boundary && Date.parse(boundary) > Date.parse(task.created_at);
           if (voluntary || laterPayment || (!canRunWooviTask(profileRow, mandate, payload.source === 'mandate_never_authorized')
